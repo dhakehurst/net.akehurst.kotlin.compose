@@ -44,8 +44,6 @@ The JVM window demos live in each module's `src/jvmDemo` source set and run with
 
 ## Documentation
 
-Changes per release are in [CHANGELOG.md](CHANGELOG.md).
-
 Design notes for the graph layout are in `net.akehurst.kotlin.compose/5_Documentation/graph-layout`. The options of
 `CompoundGraphLayoutView` are listed in its "Compound Layout Specification", §5.9. Ladder diagrams are described in
 `net.akehurst.kotlin.compose/5_Documentation/ladder-layout`.
