@@ -52,7 +52,7 @@ Missing content is shown as a red placeholder, except part labels.
 LadderLayoutView(state, viewState, updateView, modifier, colors = LadderLayoutColors(), style = LadderLayoutStyle(), config = LadderLayoutConfig(), initialView = InitialViewPlacement.AS_GIVEN)
 ```
 
-Pan and zoom work as in `CompoundGraphLayoutView`, with the same `GraphLayoutViewState` and `InitialViewPlacement`.
+Pan and zoom work as in `CompoundGraphLayoutView`, with the same `GraphLayoutViewState`, `InitialViewPlacement` and `minZoom`/`maxZoom` (by default the diagram can be zoomed out until it fits, or to 0.5 if smaller, and in to 5).
 `LadderLayoutConfig` holds the spacing, `LadderLayoutStyle` the line widths and dashes the view draws itself, and
 `LadderLayoutColors` their colours. All lengths are in dp.
 

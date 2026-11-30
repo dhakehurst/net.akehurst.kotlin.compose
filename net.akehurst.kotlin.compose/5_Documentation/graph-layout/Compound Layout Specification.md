@@ -81,9 +81,13 @@ Use these ideas:
 - hierarchical layout as a preset
 - series-parallel handling for tree-like subregions where useful
 
-## 4. Problems in the current implementation
+## 4. Problems in the original implementation
 
-The current `layout-graph/src/commonMain/kotlin/SugiyamaLayout.kt` implementation:
+This section records why the compound layout was written. It describes the flat layout as it was before the compound
+engine (`CompoundLayoutEngine`, `CompoundGraphLayoutView`) replaced it; the flat view in `GraphLayout.kt` is deprecated
+since 2.4.10. `SugiyamaLayout` is still used, per graph level, by `SugiyamaChildLayout`.
+
+The original flat use of `layout-graph/src/commonMain/kotlin/SugiyamaLayout.kt`:
 - assumes a single flat graph
 - has no representation for containment or child graphs
 - treats all edges as ordinary adjacency edges
@@ -92,7 +96,7 @@ The current `layout-graph/src/commonMain/kotlin/SugiyamaLayout.kt` implementatio
 - routes edges without respecting container boundaries
 - cannot make nested diagrams visually compact or stable
 
-The current `layout-graph/src/commonMain/kotlin/GraphLayout.kt` rendering code also assumes a flat coordinate space.
+The flat `layout-graph/src/commonMain/kotlin/GraphLayout.kt` rendering code also assumed a flat coordinate space.
 
 ## 5. Proposed architecture
 
@@ -307,7 +311,8 @@ data class GraphLayoutEdgeContent(
     val endSymbol: GraphLayoutEdgeSymbol? = null,
     val texts: List<GraphLayoutEdgeText> = emptyList(),
     val lineColor: Color? = null,   // null: CompoundGraphLayoutColors.edgeLine of the view
-    val lineWidth: Float = 2f       // dp
+    val lineWidth: Float = 2f,      // dp
+    val lineDash: List<Float>? = null // dp, on, off, ...; null is a solid line
 )
 ```
 
@@ -318,12 +323,43 @@ View options of `CompoundGraphLayoutView` (all default to the earlier look and b
   content-origin overlays. Pass colours from the app theme to match light and dark themes.
 - `initialView: InitialViewPlacement` — `AS_GIVEN` (default: the view state is left as passed in),
   `CENTRE` (zoom 1, centred), or `FIT_AND_CENTRE` (zoomed out so the graph fits, never zoomed in beyond 1,
-  and not below the view's minimum zoom of 0.5, then centred). The view calls `updateView` with the placement
+  and not below `minZoom`, then centred). The view calls `updateView` with the placement
   until the user pans or zooms.
 - `avoidLabelOverlap: Boolean = true` — an edge label that would overlap an earlier edge label slides along
   its own edge to the nearest place where it overlaps no label and no leaf node. Labels that do not overlap
   are not moved. The layout does not reserve space for labels, so in a tight layout a moved label can still
   cover part of another edge's line.
+- `layoutKey: Any` — change it to lay out again after changing the graph in place (for example after
+  `toggleCollapsed`): the model is plain mutable data that the view cannot observe.
+- `directEdgeEndGap: Dp = 2.dp` — for `EdgeRouting.DIRECT`, the gap between each edge end and the drawn node border.
+
+Since 2.4.10:
+
+- The layout runs off the UI thread (`Dispatchers.Default`). The input is copied first, so the caller can change
+  the graph meanwhile; a layout superseded by newer measurements or a new `layoutKey` is cancelled.
+  `layingOutPlaceholder: @Composable () -> Unit` is shown, centred, until the first layout of a state id is ready;
+  later layouts keep the previous one on screen. While a layout is computed or a transition runs, the view carries
+  the test tag `CompoundGraphLayoutViewTags.LAYING_OUT`.
+- `focusNodeId: String? = null` — when a new layout replaces the one shown, this node keeps its screen position:
+  the view changes the offset (not the zoom) and calls `updateView` with it, instead of applying `initialView`.
+- `relayoutAnimationMillis: Int = 0` — animated transition to a new layout of the same state id: nodes move and
+  resize, new nodes fade in growing out of their container or a connected node, removed nodes and edges fade out,
+  edge ends stay on the drawn node borders. The transition waits (up to 1 s) for new nodes to be measured. Clicks
+  are ignored while it runs. 0 switches at once.
+- `stableRelayout: Boolean = false` — a new layout of the same state id starts from the one shown
+  (`CompoundLayoutEngine.layout(previous = ...)`, `ChildLayoutInput.previousBoundsById`): for layered layouts nodes
+  keep their layer where the edges allow and their order in a layer unless a full crossing reduction finds fewer
+  crossings. The layout then depends on what was shown before.
+- `layoutErrorContent: @Composable (Throwable) -> Unit` and `onLayoutError: (Throwable) -> Unit` — when a layout
+  throws (for example an invalid graph, see `validateInvariants`), the error content is shown instead of the graph
+  (default: the message in `CompoundGraphLayoutColors.error`), with test tag
+  `CompoundGraphLayoutViewTags.LAYOUT_ERROR`, and the callback is called. The graph comes back when a later layout
+  succeeds. Before 2.4.10 the exception ended the composition.
+- `minZoom: Float? = null`, `maxZoom: Float = 5f` — the zoom range of pinch and scroll-wheel zoom, also used by
+  `FIT_AND_CENTRE`. Null `minZoom` is the zoom at which the whole graph fits, or 0.5 for a graph smaller than that,
+  so a large graph can always be zoomed out to be seen whole. (Before 2.4.10 the range was fixed at 0.5 to 5.)
+  `LadderLayoutView` has the same two parameters.
+- Scroll-wheel zoom consumes the scroll event, so a scrolling parent does not scroll as well.
 
 This mirrors the pattern of the earlier flat-state API while extending it so both node visuals and edge visuals are externally supplied and remain stable across recomputations. The algorithm receives only `root: GraphLayoutCompoundGraph`; the renderer looks up node composables and edge rendering entries by the same stable IDs present in the layout result and applies them to the computed node bounds and edge routes. This keeps the boundary clean without preventing the library from being used as a Compose layout engine.
 
@@ -364,7 +400,7 @@ A child graph should:
 - be positioned relative to its parent container
 - contribute to the parent container’s size
 
-### 6.6 Region-based layout contract
+### 6.3 Region-based layout contract
 
 When a container's effective `childLayout` is `TessellateChildLayout`, the local level should use tessellated placement semantics:
 
@@ -378,7 +414,7 @@ When a container's effective `childLayout` is `TessellateChildLayout`, the local
 
 This keeps region diagrams visually stable and prevents "double wall" artifacts.
 
-### 6.5 Collapse/expand behavior
+### 6.4 Collapse/expand behavior
 
 Containers must support two states:
 - expanded: children and internal edges are visible and laid out normally
@@ -391,14 +427,14 @@ Rules:
 - edges from/to hidden descendants are rerouted to the collapsed container boundary
 - expanding a container restores child layout with stable relative ordering where possible
 
-### 6.3 Cross-container edges
+### 6.5 Cross-container edges
 Edges between nodes in different containers should:
 - attach to boundary ports
 - avoid passing through unrelated containers
 - use dummy points if needed
 - preserve readability over compactness when those conflict
 
-### 6.4 Containment semantics
+### 6.6 Containment semantics
 Containment must be explicit and acyclic.
 
 - Every node belongs to exactly one direct parent graph.
@@ -409,7 +445,7 @@ Containment must be explicit and acyclic.
 
 ## 7. Routing and ports
 
-### Routing modes
+### 7.1 Routing modes
 - `DIRECT`
 - `RECTILINEAR`
 - compound-aware rectilinear routing
@@ -429,7 +465,7 @@ Endpoint boundary attachment contract:
 - For `DIRECT`, compute each endpoint as the intersection of the straight center-to-center ray with the source/target boundary.
 - For `RECTILINEAR` (including compound-aware rectilinear), choose boundary touch points that reduce overlap and ambiguity; default to the center of the closest border side when no stronger separation heuristic applies.
 
-### Port rules
+### 7.2 Port rules
 - ordinary nodes use node-side ports
 - containers use boundary ports
 - port side should depend on edge direction and layer placement
@@ -440,14 +476,14 @@ Endpoint boundary attachment contract:
 Region routing refinement:
 - (historical) region containers used to opt out of boundary routing with `routeBoundary = false`. Boundary points are no longer added (§13, Q2), so the option was removed in 2.4.10.
 
-### Edge handling rules
+### 7.3 Edge handling rules
 - self-loops should be local and readable
 - long edges should use dummy nodes
 - internal edges should stay inside the container if possible
 - external edges should leave and enter via container boundaries
 - edges may be rerouted around a container if that reduces crossings or bends
 
-### 7.5 Deterministic endpoint geometry notes
+### 7.4 Deterministic endpoint geometry notes
 
 To keep endpoint clipping deterministic across JVM/JS/Wasm, use the following rules:
 
@@ -461,7 +497,7 @@ To keep endpoint clipping deterministic across JVM/JS/Wasm, use the following ru
 - **Parallel-edge separation**: apply deterministic slot offsets indexed by stable edge ID ordering to avoid stacked endpoints.
 - **Output normalization**: snap values with absolute magnitude `< epsilon` to `0.0` to reduce floating-point drift in snapshots.
 
-### 7.4 Routing preferences by `SugiyamaChildLayout` preset
+### 7.5 Routing preferences by `SugiyamaChildLayout` preset
 
 - `DEFAULT`: balanced crossing and bend minimization.
 - `HIERARCHY_BIASED`: stronger directional alignment and layer stability.
