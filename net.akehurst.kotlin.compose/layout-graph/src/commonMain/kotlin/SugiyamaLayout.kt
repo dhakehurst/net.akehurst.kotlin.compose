@@ -618,50 +618,11 @@ class SugiyamaLayout<NT : Any>(
         return crossings.toInt()
     }
 
-    private fun computeNodeBorderIntersection(
-        nodeCenter: Pair<Double, Double>,
-        nodeSize: Pair<Double, Double>,
-        externalPoint: Pair<Double, Double>
-    ): Pair<Double, Double> {
-        val (nodeCenterX, nodeCenterY) = nodeCenter
-        val (nodeWidth, nodeHeight) = nodeSize
-        val (externalX, externalY) = externalPoint
 
-        val dx = externalX - nodeCenterX
-        val dy = externalY - nodeCenterY
 
-        if (dx == 0.0 && dy == 0.0) return nodeCenter
 
-        val halfWidth = nodeWidth / 2
-        val halfHeight = nodeHeight / 2
-
-        if (halfWidth == 0.0 || halfHeight == 0.0) return nodeCenter
-
-        // Calculate the slope of the line from the node center to the external point
-        val slope = if (dx != 0.0) dy / dx else Double.POSITIVE_INFINITY
-
-        // Calculate the slope of the diagonals of the node's bounding box
-        val diagonalSlope = halfHeight / halfWidth
-
-        val intersectX: Double
-        val intersectY: Double
-
-        if (abs(slope) < diagonalSlope) {
-            // Intersection is with a vertical edge (left or right)
-            intersectX = if (dx > 0) halfWidth else -halfWidth
-            intersectY = slope * intersectX
-        } else {
-            // Intersection is with a horizontal edge (top or bottom)
-            intersectY = if (dy > 0) halfHeight else -halfHeight
-            intersectX = if (slope.isFinite() && slope != 0.0) intersectY / slope else 0.0
-        }
-
-        return Pair(nodeCenterX + intersectX, nodeCenterY + intersectY)
-    }
 
     private data class Rect(val left: Double, val top: Double, val right: Double, val bottom: Double)
-
-
 
     private fun getSide(nodePos: Pair<Double, Double>, nodeSize: Pair<Double, Double>, externalPoint: Pair<Double, Double>): ConnectionSide {
         val (nodeX, nodeY) = nodePos

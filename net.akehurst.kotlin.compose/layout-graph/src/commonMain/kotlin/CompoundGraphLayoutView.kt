@@ -242,58 +242,6 @@ internal fun effectiveMinZoom(minZoom: Float?, graphWidth: Float, graphHeight: F
 }
 private const val scrollZoomSensitivity = 0.06f
 
-private fun clipRayToRectBoundary(from: Offset, to: Offset, rect: Rect): Offset {
-    val dx = to.x - from.x
-    val dy = to.y - from.y
-    if (kotlin.math.abs(dx) < boundaryEpsilon && kotlin.math.abs(dy) < boundaryEpsilon) {
-        return Offset(rect.right, rect.center.y)
-    }
-
-    val candidates = mutableListOf<Triple<Float, Int, Offset>>()
-
-    if (kotlin.math.abs(dx) >= boundaryEpsilon) {
-        val tRight = (rect.right - from.x) / dx
-        if (tRight > boundaryEpsilon) {
-            val y = from.y + tRight * dy
-            if (y >= rect.top - boundaryEpsilon && y <= rect.bottom + boundaryEpsilon) {
-                candidates.add(Triple(tRight, 0, Offset(rect.right, y)))
-            }
-        }
-        val tLeft = (rect.left - from.x) / dx
-        if (tLeft > boundaryEpsilon) {
-            val y = from.y + tLeft * dy
-            if (y >= rect.top - boundaryEpsilon && y <= rect.bottom + boundaryEpsilon) {
-                candidates.add(Triple(tLeft, 2, Offset(rect.left, y)))
-            }
-        }
-    }
-    if (kotlin.math.abs(dy) >= boundaryEpsilon) {
-        val tBottom = (rect.bottom - from.y) / dy
-        if (tBottom > boundaryEpsilon) {
-            val x = from.x + tBottom * dx
-            if (x >= rect.left - boundaryEpsilon && x <= rect.right + boundaryEpsilon) {
-                candidates.add(Triple(tBottom, 1, Offset(x, rect.bottom)))
-            }
-        }
-        val tTop = (rect.top - from.y) / dy
-        if (tTop > boundaryEpsilon) {
-            val x = from.x + tTop * dx
-            if (x >= rect.left - boundaryEpsilon && x <= rect.right + boundaryEpsilon) {
-                candidates.add(Triple(tTop, 3, Offset(x, rect.top)))
-            }
-        }
-    }
-
-    if (candidates.isEmpty()) {
-        return from
-    }
-
-    val minT = candidates.minOf { it.first }
-    return candidates
-        .filter { kotlin.math.abs(it.first - minT) <= boundaryEpsilon }
-        .minBy { it.second }
-        .third
-}
 
 private fun nodeBoundsInLayer(
     graphLayerCoordinates: LayoutCoordinates?,
@@ -350,7 +298,6 @@ internal fun routeAnchor(route: List<Pair<Double, Double>>, position: EdgeConten
         }
     }
 }
-/** @param distance how far START and END texts sit from the route end, in pixels */
 /** The point [distance] along [route] from its start, with the direction of the segment it is on. */
 internal fun pointAlongRoute(route: List<Pair<Double, Double>>, distance: Double): Pair<Pair<Double, Double>, Float> {
     if (route.isEmpty()) return (0.0 to 0.0) to 0f
@@ -458,44 +405,6 @@ private fun edgeTextOffset(position: EdgeContentPosition, angleRadians: Float, d
     }
 }
 
-private fun lineRectIntersection(
-    from: Pair<Double, Double>,
-    to: Pair<Double, Double>,
-    rectLeft: Double,
-    rectTop: Double,
-    rectRight: Double,
-    rectBottom: Double
-): Pair<Double, Double> {
-    // Clip a line segment to a rectangle boundary.
-    // Returns the first boundary intersection point going from 'from' towards 'to'.
-    if (from == to) return from
-
-    val dx = to.first - from.first
-    val dy = to.second - from.second
-
-    // Parametric line: p(t) = from + t * (to - from), where t in [0, 1]
-    var tEnter = 0.0
-
-    // Check intersection with vertical lines (left, right)
-    if (dx.absoluteValue > 1e-9) {
-        val tLeft = (rectLeft - from.first) / dx
-        val tRight = (rectRight - from.first) / dx
-        val tMin = minOf(tLeft, tRight)
-        tEnter = maxOf(tEnter, tMin)
-    }
-
-    // Check intersection with horizontal lines (top, bottom)
-    if (dy.absoluteValue > 1e-9) {
-        val tTop = (rectTop - from.second) / dy
-        val tBottom = (rectBottom - from.second) / dy
-        val tMin = minOf(tTop, tBottom)
-        tEnter = maxOf(tEnter, tMin)
-    }
-
-    // Use tEnter to find boundary intersection in direction of 'to'
-    val t = tEnter.coerceIn(0.0, 1.0)
-    return (from.first + t * dx) to (from.second + t * dy)
-}
 
 /** Default for the `directEdgeEndGap` of [CompoundGraphLayoutView]. */
 val DEFAULT_DIRECT_EDGE_END_GAP: Dp = 2.dp
@@ -602,7 +511,6 @@ private fun composeLayout(
     contentOriginY: Double,
     onContentMeasured: (String, Pair<Double, Double>) -> Unit
 ): MeasurePolicy = MeasurePolicy { measurables, constraints ->
-    // println("composeLayout: $nodeId")
     val placeables = childNodes.mapIndexed { i, childNode ->
         val measurable = measurables[i]
         // The content's own size, reported so the next layout pass can size the node to fit it.
@@ -629,9 +537,6 @@ private fun composeLayout(
         constraints.hasBoundedHeight -> constraints.maxHeight
         else -> requiredChildHeight.roundToInt().coerceAtLeast(constraints.minHeight)
     }
-   // println("${nodeId}: constraints = $constraints")
-   // println("${nodeId}: requiredChildWidth = $requiredChildWidth, requiredChildHeight = $requiredChildHeight")
-   // println("${nodeId}: layoutWidth = $layoutWidth, layoutHeight = $layoutHeight")
 
     layout(layoutWidth, layoutHeight) {
         childNodes.forEachIndexed { i, childNode ->
@@ -820,9 +725,6 @@ internal fun resolveContainerChildHostMetrics(
 }
 
 /**
- * @param childWidths measured width of each child, in the same order as [childNodes]
- */
-/**
  * Containers first, then leaves, then ports; a port on a port after the port it is on,
  * so each is drawn on top of what it sits on.
  */
@@ -837,6 +739,9 @@ private fun drawOrder(node: CompoundNodeLayout, layoutResult: CompoundLayoutResu
     return 1 + depth
 }
 
+/**
+ * @param childWidths measured width of each child, in the same order as [childNodes]
+ */
 internal fun requiredChildHostWidth(
     childWidths: List<Double>,
     childNodes: List<CompoundNodeLayout>,

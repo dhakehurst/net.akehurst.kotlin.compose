@@ -98,7 +98,7 @@ fun TableView(
 
 
 @Composable
-fun lazyBody(state: TableState, bodyModifier: Modifier, bodyContent: @Composable TableBodyScope.() -> Unit = {}) {
+private fun lazyBody(state: TableState, bodyModifier: Modifier, bodyContent: @Composable TableBodyScope.() -> Unit = {}) {
     // Create a fresh list for this composition (not remembered, so it's recreated on each composition)
     val rowConfigs = mutableListOf<Pair<@Composable () -> Modifier, @Composable TableRowScope.() -> Unit>>()
 
@@ -140,7 +140,7 @@ fun lazyBody(state: TableState, bodyModifier: Modifier, bodyContent: @Composable
 
 
 @Composable
-fun staticBody(state: TableState, bodyModifier: Modifier, bodyContent: @Composable TableBodyScope.() -> Unit = {}) {
+private fun staticBody(state: TableState, bodyModifier: Modifier, bodyContent: @Composable TableBodyScope.() -> Unit = {}) {
     // Create a fresh list for this composition (not remembered, so it's recreated on each composition)
     val rowConfigs = mutableListOf<Pair<@Composable () -> Modifier, @Composable TableRowScope.() -> Unit>>()
 

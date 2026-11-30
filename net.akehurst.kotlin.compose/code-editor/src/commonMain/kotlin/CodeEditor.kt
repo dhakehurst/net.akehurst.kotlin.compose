@@ -597,7 +597,7 @@ fun CodeEditorView(
 }
 
 @Composable
-fun annotationMargin(state: MarginItemListState, marginItemHoverModifier: Modifier = Modifier) {
+internal fun annotationMargin(state: MarginItemListState, marginItemHoverModifier: Modifier = Modifier) {
     Box(
         modifier = Modifier
             .width(state.marginWidth)
@@ -635,7 +635,7 @@ fun annotationMargin(state: MarginItemListState, marginItemHoverModifier: Modifi
 }
 
 @Composable
-fun textEditor(
+internal fun textEditor(
     state: CodeEditorState,
     outputTransformation: OutputTransformation,
     textStyle: TextStyle,
