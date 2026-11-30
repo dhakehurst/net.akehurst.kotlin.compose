@@ -134,9 +134,11 @@ kotlin {
         }
         jvmTest.dependencies {
             //implementation(libs.kotest.runner.junit5)
-            implementation("org.junit.jupiter:junit-jupiter")
-            runtimeOnly("org.junit.platform:junit-platform-launcher")
-            runtimeOnly("org.junit.jupiter:junit-jupiter-params")
+            // versions from the JUnit BOM in the catalogue (DEP-02)
+            implementation(project.dependencies.platform(libs.junit.bom))
+            implementation(libs.junit.jupiter)
+            runtimeOnly(libs.junit.platform.launcher)
+            runtimeOnly(libs.junit.jupiter.params)
         }
     }
 }
