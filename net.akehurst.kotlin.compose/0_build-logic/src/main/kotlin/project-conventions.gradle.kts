@@ -111,8 +111,18 @@ kotlin {
         // Compose UI tests on JS and wasm need an executable binary, so that webpack bundles the
         // Skiko runtime for the tests (CMP-4906). The executable is not published.
         binaries.executable()
-        nodejs()
-        browser()
+        // some layout tests take longer than Mocha's default 2 s timeout
+        nodejs {
+            testTask { useMocha { timeout = "120s" } }
+        }
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                    useConfigDirectory(rootProject.file("karma.config.d"))
+                }
+            }
+        }
         generateTypeScriptDefinitions()
         compilerOptions {
             target.set("es2015")
@@ -122,7 +132,14 @@ kotlin {
     wasmJs {
         binaries.library()
         binaries.executable()
-        browser()
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                    useConfigDirectory(rootProject.file("karma.config.d"))
+                }
+            }
+        }
     }
     //macosArm64()
 
