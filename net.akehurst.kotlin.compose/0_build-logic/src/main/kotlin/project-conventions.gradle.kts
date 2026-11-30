@@ -134,6 +134,8 @@ kotlin {
         }
         jvmTest.dependencies {
             //implementation(libs.kotest.runner.junit5)
+            // kotlin-test for JUnit 5 stated explicitly: a clean build did not infer it
+            implementation(kotlin("test-junit5"))
             // versions from the JUnit BOM in the catalogue (DEP-02)
             implementation(project.dependencies.platform(libs.junit.bom))
             implementation(libs.junit.jupiter)
