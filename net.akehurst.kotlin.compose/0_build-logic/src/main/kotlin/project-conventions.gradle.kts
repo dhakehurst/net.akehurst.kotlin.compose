@@ -108,6 +108,9 @@ kotlin {
     }
     js {
         binaries.library()
+        // Compose UI tests on JS and wasm need an executable binary, so that webpack bundles the
+        // Skiko runtime for the tests (CMP-4906). The executable is not published.
+        binaries.executable()
         nodejs()
         browser()
         generateTypeScriptDefinitions()
@@ -118,6 +121,7 @@ kotlin {
     }
     wasmJs {
         binaries.library()
+        binaries.executable()
         browser()
     }
     //macosArm64()
@@ -137,6 +141,10 @@ kotlin {
     }
 }
 
+
+// The library and the executable distributions write to the same folder. Only the klib is
+// published, so the library distribution is not needed.
+tasks.matching { it.name.endsWith("LibraryDistribution") }.configureEach { enabled = false }
 
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform()
