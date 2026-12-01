@@ -1,5 +1,6 @@
 package net.akehurst.kotlin.compose.layout.graph
 
+import net.akehurst.kotlinx.collections.MutableStack
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -200,12 +201,12 @@ class SugiyamaLayout<NT : Any>(
         // depth-first search with an explicit stack (a recursive one overflowed the stack on long chains,
         // notably on JS); it visits nodes and edges in the same order as the recursive search did
         fun findBackEdges(root: NT) {
-            val stack = ArrayDeque<Pair<NT, Iterator<SugiyamaEdge<NT>>>>()
+            val stack = MutableStack<Pair<NT, Iterator<SugiyamaEdge<NT>>>>()
             visitedNodes.add(root)
             recursionStackNodes.add(root)
-            stack.addLast(Pair(root, adj[root].orEmpty().iterator()))
-            while (stack.isNotEmpty()) {
-                val (u, outEdges) = stack.last()
+            stack.push(Pair(root, adj[root].orEmpty().iterator()))
+            while (stack.isNotEmpty) {
+                val (u, outEdges) = stack.peek()
                 if (outEdges.hasNext()) {
                     val edge = outEdges.next()
                     val v = edge.finish
@@ -214,11 +215,11 @@ class SugiyamaLayout<NT : Any>(
                     } else if (v !in visitedNodes) {
                         visitedNodes.add(v)
                         recursionStackNodes.add(v)
-                        stack.addLast(Pair(v, adj[v].orEmpty().iterator()))
+                        stack.push(Pair(v, adj[v].orEmpty().iterator()))
                     }
                 } else {
                     recursionStackNodes.remove(u)
-                    stack.removeLast()
+                    stack.pop()
                 }
             }
         }
