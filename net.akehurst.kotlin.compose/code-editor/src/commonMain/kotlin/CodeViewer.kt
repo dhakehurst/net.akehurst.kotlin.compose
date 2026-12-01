@@ -57,6 +57,9 @@ data class CodeViewerState(
     val textMarkersVisible: List<TextMarkerDefault>,
 )
 
+/** The state with the fields that change on every layout or scroll left out; the styling does not read them. */
+internal fun CodeViewerState.forStyling(): CodeViewerState = copy(lastTextLayoutResult = null, viewFirstLine = 0, viewLastLine = 0, lineScrollOffset = 0f)
+
 class CodeViewerStateHolder(
     initialText: String = "",
     val defaultTextStyle: SpanStyle = SpanStyle(color = Color.Black, background = Color.White),
@@ -163,15 +166,21 @@ fun CodeViewerView(
         state.lastTextLayoutResult
     )
 
+    // one output transformation for the life of the viewer, see CodeEditorView
+    val currentStylingState = rememberUpdatedState(state.forStyling())
+    val outputTransformation = remember(editorState) {
+        OutputTransformation {
+            ComposeEditorUtils.annotateTextFieldBuffer(this, currentStylingState.value, null, { editorState.lastAnnotatedText = it })
+        }
+    }
+
     Row(
         modifier = modifier
     ) {
         annotationMargin(marginItemsState, marginItemHoverModifier)
         BasicCodeViewer(
             state = state,
-            outputTransformation = {
-                ComposeEditorUtils.annotateTextFieldBuffer(this, state, null,{ editorState.lastAnnotatedText = it })
-            },
+            outputTransformation = outputTransformation,
             textStyle = textStyle,
             onTextLayout = { r ->
                 r.invoke()?.let { editorState.onInputTextLayout(it) }

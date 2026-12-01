@@ -16,57 +16,65 @@
 
 package net.akehurst.kotlin.compose.editor
 
+/**
+ * Where the lines (split on '\n') of a text start and finish.
+ * Built in one pass over the text (a String is searched with indexOf, which is much faster than going
+ * through a regular expression or a CharSequence one character at a time); lookups are binary searches.
+ */
 class LineMetrics(
     initialText: CharSequence
 ) {
     companion object {
         val eol = Regex("\n")
+
+        private fun eolPositions(text: CharSequence): IntArray {
+            var result = IntArray(64)
+            var count = 0
+            fun add(p: Int) {
+                if (count == result.size) result = result.copyOf(result.size * 2)
+                result[count++] = p
+            }
+            if (text is String) {
+                var p = text.indexOf('\n')
+                while (p >= 0) {
+                    add(p)
+                    p = text.indexOf('\n', p + 1)
+                }
+            } else {
+                for (p in 0 until text.length) if (text[p] == '\n') add(p)
+            }
+            return result.copyOf(count)
+        }
     }
 
-    //private val mutex = Mutex()
-    private var lineEndsAt = eol.findAll(initialText).toList()
+    /** Positions of the '\n' characters, in order. */
+    private val lineEndsAt: IntArray = eolPositions(initialText)
 
     val lineCount get() = lineEndsAt.size + 1
     val firstPosition = 0
     var lastPosition = initialText.length; private set
 
-//    fun update(newText: String) {
-////        mutex.withLock {
-//        lastPosition = newText.length
-//        lineEndsAt = eol.findAll(newText).toList()
-////        }
-//    }
-
     fun lineForPosition(position: Int): Int {
-        val ln = lineEndsAt.indexOfLast { it.range.first < position }
-        return when (ln) {
-            -1 -> 0 // position must be on first line
-            else -> ln + 1
+        // the number of line ends before position (a '\n' at position itself ends the line position is on)
+        var lo = 0
+        var hi = lineEndsAt.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (lineEndsAt[mid] < position) lo = mid + 1 else hi = mid
         }
+        return lo
     }
 
     /**
      * start of firstLine
      * finish of lastLine
      */
-    fun viewEnds(firstLine: Int, lastLine: Int): Pair<Int, Int> {
-//        mutex.withLock {
-        val s = lineStart(firstLine)
-        val f = lineFinish(lastLine)
-        return Pair(s, f)
-//        }
-    }
+    fun viewEnds(firstLine: Int, lastLine: Int): Pair<Int, Int> = Pair(lineStart(firstLine), lineFinish(lastLine))
 
     /**
      * line start and finish
      */
-    fun lineEnds(lineNumber: Int): Pair<Int, Int> {
-//        mutex.withLock {
-        val s = lineStart(lineNumber)
-        val f = lineFinish(lineNumber)
-        return Pair(s, f)
-//        }
-    }
+    fun lineEnds(lineNumber: Int): Pair<Int, Int> = Pair(lineStart(lineNumber), lineFinish(lineNumber))
 
     /**
      * index/position in text where lineNumber starts (after previous line EOL)
@@ -74,7 +82,7 @@ class LineMetrics(
     private fun lineStart(lineNumber: Int) = when {
         0 == lineNumber -> 0
         lineNumber >= (lineCount) -> lastPosition
-        else -> lineEndsAt[lineNumber - 1].range.last + 1
+        else -> lineEndsAt[lineNumber - 1] + 1
     }
 
     /**
@@ -82,6 +90,6 @@ class LineMetrics(
      */
     private fun lineFinish(lineNumber: Int) = when {
         lineNumber >= (lineCount - 1) -> lastPosition
-        else -> lineEndsAt[lineNumber].range.first
+        else -> lineEndsAt[lineNumber]
     }
 }

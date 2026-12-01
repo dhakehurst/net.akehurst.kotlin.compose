@@ -59,6 +59,7 @@ import net.akehurst.kotlin.compose.components.akehurstButtonShape
 import net.akehurst.kotlin.compose.components.flowHolder.mutableStateFlowHolderOf
 import net.akehurst.kotlin.compose.editor.api.*
 import net.akehurst.kotlin.compose.viewer.CodeViewerState
+import net.akehurst.kotlin.compose.viewer.forStyling
 import kotlin.comparisons.minOf
 import kotlin.math.roundToInt
 import kotlin.ranges.coerceIn
@@ -109,6 +110,9 @@ data class CodeEditorState(
     val ghostTextState: GhostTextState?,
     val giveFocus: Boolean,
 )
+
+/** The state with the fields that change on every layout or scroll left out; the styling does not read them. */
+internal fun CodeEditorState.forStyling(): CodeEditorState = copy(viewerState = viewerState.forStyling())
 
 class CodeEditorStateHolder(
     initialText: String = "",
@@ -563,13 +567,21 @@ fun CodeEditorView(
         state.viewerState.lastTextLayoutResult
     )
 
+    // One output transformation for the life of the editor. A new one on each recomposition made the text field
+    // lay out the whole text again after every layout, which doubled the cost of a keystroke in a large text.
+    // The transformation reads the state it needs through a snapshot state, so it still re-runs when that changes.
+    val currentStylingState = rememberUpdatedState(state.forStyling())
+    val outputTransformation = remember(editorState) {
+        OutputTransformation { editorState.performOutputTransformation(this, currentStylingState.value) }
+    }
+
     Row(modifier = modifier) {
         annotationMargin(marginItemsState, marginItemHoverModifier)
         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             textEditor(
                 state = state,
                 textStyle = textStyle,
-                outputTransformation = { editorState.performOutputTransformation(this, state) },
+                outputTransformation = outputTransformation,
                 onTextLayout = { r ->
                     r.invoke()?.let { editorState.onInputTextLayout(it) }
                 },

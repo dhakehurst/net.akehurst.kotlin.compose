@@ -101,7 +101,9 @@ object ComposeEditorUtils {
         ghostState: GhostTextState?,
         annotatedTextChange: (AnnotatedString) -> Unit
     ) {
-        val rawText = buffer.asCharSequence()
+        // One copy to a String: reading the buffer one character at a time (to find the lines, and to copy it into
+        // the annotated string) is far slower, which made typing in a large text slow.
+        val rawText = buffer.toString()
         if (rawText.isEmpty()) {
             viewerState.extendedSpans.stringAnnotations = emptyList()
         } else {
