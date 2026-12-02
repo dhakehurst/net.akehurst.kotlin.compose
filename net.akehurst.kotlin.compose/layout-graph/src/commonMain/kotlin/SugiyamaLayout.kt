@@ -1,5 +1,6 @@
 package net.akehurst.kotlin.compose.layout.graph
 
+import net.akehurst.kotlinx.collections.MutableStack
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -188,7 +189,7 @@ class SugiyamaLayout<NT : Any>(
 
     /**
      * Step 1: Makes the graph acyclic by reversing edges that form cycles.
-     * This implementation uses a DFS-based approach to find and reverse back edges.
+     * A depth-first search finds the back edges, which are reversed.
      * return edges, reveresedEdges
      */
     private fun makeAcyclic(nodes: List<NT>, edges: List<SugiyamaEdge<NT>>): Pair<List<SugiyamaEdge<NT>>, List<SugiyamaEdge<NT>>> {
@@ -197,18 +198,30 @@ class SugiyamaLayout<NT : Any>(
         val recursionStackNodes = mutableSetOf<NT>()
         val adj = edges.groupBy { it.start }
 
-        fun findBackEdges(u: NT) {
-            visitedNodes.add(u)
-            recursionStackNodes.add(u)
-            adj[u]?.forEach { edge ->
-                val v = edge.finish
-                if (v in recursionStackNodes) {
-                    backEdges.add(edge)
-                } else if (v !in visitedNodes) {
-                    findBackEdges(v)
+        // depth-first search with an explicit stack (a recursive one overflowed the stack on long chains,
+        // notably on JS); it visits nodes and edges in the same order as the recursive search did
+        fun findBackEdges(root: NT) {
+            val stack = MutableStack<Pair<NT, Iterator<SugiyamaEdge<NT>>>>()
+            visitedNodes.add(root)
+            recursionStackNodes.add(root)
+            stack.push(Pair(root, adj[root].orEmpty().iterator()))
+            while (stack.isNotEmpty) {
+                val (u, outEdges) = stack.peek()
+                if (outEdges.hasNext()) {
+                    val edge = outEdges.next()
+                    val v = edge.finish
+                    if (v in recursionStackNodes) {
+                        backEdges.add(edge)
+                    } else if (v !in visitedNodes) {
+                        visitedNodes.add(v)
+                        recursionStackNodes.add(v)
+                        stack.push(Pair(v, adj[v].orEmpty().iterator()))
+                    }
+                } else {
+                    recursionStackNodes.remove(u)
+                    stack.pop()
                 }
             }
-            recursionStackNodes.remove(u)
         }
 
         for (node in nodes) {
@@ -217,10 +230,12 @@ class SugiyamaLayout<NT : Any>(
             }
         }
 
-        val newEdges = edges.toMutableList()
+        // drop the first occurrence of each back edge (one pass, rather than a list remove per back edge),
+        // then add the back edges reversed
+        val toDrop = backEdges.toMutableSet()
+        val newEdges = edges.filterTo(mutableListOf()) { !toDrop.remove(it) }
         val reversedEdges = mutableListOf<SugiyamaEdge<NT>>()
         backEdges.forEach {
-            newEdges.remove(it)
             newEdges.add(SugiyamaEdge<NT>(it.id, it.finish, it.start))
             reversedEdges.add(it)
         }
