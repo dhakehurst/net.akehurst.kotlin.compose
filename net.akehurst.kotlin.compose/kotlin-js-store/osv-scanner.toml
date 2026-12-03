@@ -1,10 +1,15 @@
 # Not-affected assessments for the vulnerability scan (DEP-05), owner-approved 2026-12-03.
 #
 # All packages below are npm tooling that the Kotlin Gradle plug-in uses to build and run the
-# JS/wasm tests and the dev server (mocha, karma, karma-webpack, webpack-dev-server). None of it
-# is part of the published library. It only runs on this repository's own reviewed code, in CI
-# and on the developer's computer, so the attacker-controlled inputs these advisories need do not
-# reach it. Fixing them needs major-version updates that mocha, karma and sockjs do not allow.
+# JS/wasm tests and the dev server (mocha, karma, karma-webpack, webpack, webpack-dev-server). None
+# of it is part of the published library. Each advisory needs attacker-controlled input to the
+# affected function (see each reason). The inputs here are this repository's own code, tests and
+# build files; anyone who could change those to feed the tools crafted input could already run
+# their own code in the same CI job or on the same computer, so the advisories add no risk.
+#
+# Why not fixed: the mocha, karma and sockjs fixes need major-version updates that those packages
+# do not allow. The webpack fix (5.104) is the same major version but breaks the Kotlin wasm test
+# bundle; remove the two webpack entries when the Kotlin Gradle plug-in moves to a fixed webpack.
 #
 # No expiry: check again when the dependency is updated, when an advisory changes, or when the
 # library starts to use the affected code (DEP-05).
