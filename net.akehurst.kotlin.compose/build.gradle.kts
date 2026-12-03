@@ -24,3 +24,23 @@ plugins {
     alias(libs.plugins.vanniktech.maven.publish) apply false
 }
 project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${project.name}")
+
+// Newer webpack-dev-server than the Kotlin Gradle plug-in's default, to pick up security fixes in
+// the JS/wasm dev-server tooling (DEP-05). Remove when the plug-in's default is at least this.
+// webpack itself stays at the plug-in's default: 5.104 breaks the wasm test bundle
+// ("Cannot use 'import.meta' outside a module"); its findings are assessed in osv-scanner.toml.
+plugins.withType<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin> {
+    the<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootExtension>().versions.apply {
+        webpackDevServer.version = "5.2.6"
+    }
+}
+// websocket-driver 0.7.x (via sockjs and faye-websocket in webpack-dev-server) has known
+// vulnerabilities fixed in 0.8.x; 0.8 only turns off the old draft-75/76 protocols by default.
+plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
+    the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().resolution("websocket-driver", "0.8.3")
+}
+plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootPlugin> {
+    the<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootExtension>().versions.apply {
+        webpackDevServer.version = "5.2.6"
+    }
+}
