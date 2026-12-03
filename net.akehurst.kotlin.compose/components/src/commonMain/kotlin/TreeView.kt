@@ -193,9 +193,11 @@ fun TreeView(
         onSelectItem(node)
     }
 
-    // index is into visibleNodes, which matches the LazyColumn item index
+    // index is into visibleNodes, which matches the LazyColumn item index;
+    // a key that keeps the same row (Down at the last row, Up at the first) does not select it again
     val selectAt: (Int) -> Unit = { index ->
-        selectNode(visibleNodes[index].node)
+        val node = visibleNodes[index].node
+        if (node !== stateHolder.selectedItem) selectNode(node)
         coroutineScope.launch { stateHolder.lazyListState.animateScrollToItem(index) }
     }
 

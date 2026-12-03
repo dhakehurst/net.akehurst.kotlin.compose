@@ -99,8 +99,8 @@ class test_TreeView {
         assertEquals("a", state.selectedItem?.id)
         keys { pressKey(Key.DirectionLeft) } // a is expanded: Left collapses it
         assertFalse(roots[0].expanded)
-        // onSelectItem is called for each move (also when Down at the last row keeps the same row)
-        assertEquals(listOf("a", "a1", "a2", "b", "a2", "a"), selected.zipWithNext().filter { (x, y) -> x != y }.map { it.second }.let { listOf(selected.first()) + it })
+        // onSelectItem is called once per change of selection (not when Down at the last row keeps the same row)
+        assertEquals(listOf("a", "a1", "a2", "b", "a2", "a"), selected)
     }
 
     @Test
