@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalDensity
@@ -116,7 +117,6 @@ internal fun CodeEditorState.forStyling(): CodeEditorState = copy(viewerState = 
 
 class CodeEditorStateHolder(
     initialText: String = "",
-    val defaultTextStyle: SpanStyle = SpanStyle(color = Color.Black, background = Color.White),
 ) : ComposeCodeEditor {
 
     companion object {
@@ -517,6 +517,7 @@ class CodeEditorStateHolder(
 
 /**
  * @param editorState the editor state; when null, a state is created and remembered by this composable
+ * @param textStyle style of the text; when it sets no colour, the text is drawn in the Material colour scheme's `onSurface`
  * @param buttonShape shape of the buttons the editor draws (find/replace bar); defaults to [LocalAkehurstButtonShape] or the Material 3 button shape
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -529,13 +530,7 @@ fun CodeEditorView(
     marginItemHoverModifier: Modifier = Modifier,
     buttonShape: Shape = akehurstButtonShape(),
 ) {
-    val defaultTextColor = MaterialTheme.colorScheme.onBackground
-    val editorState = editorState ?: remember {
-        CodeEditorStateHolder(
-            initialText = "",
-            defaultTextStyle = SpanStyle(color = defaultTextColor)
-        )
-    }
+    val editorState = editorState ?: remember { CodeEditorStateHolder(initialText = "") }
     val state: CodeEditorState = editorState.collectAsState()
     val composableScope = rememberCoroutineScope()
     SideEffect { editorState._composableScope = composableScope }
@@ -668,7 +663,8 @@ internal fun textEditor(
 
         BasicTextField(
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            textStyle = textStyle,
+            // text with no colour set would be black, unreadable on a dark theme
+            textStyle = textStyle.merge(color = textStyle.color.takeOrElse { MaterialTheme.colorScheme.onSurface }),
             state = state.viewerState.inputTextFieldState.value,
             modifier = Modifier
                 .fillMaxSize()
