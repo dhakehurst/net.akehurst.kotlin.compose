@@ -166,13 +166,11 @@ kotlin {
 // The library and the executable distributions write to the same folder. Only the klib is
 // published, so the library distribution is not needed.
 tasks.matching { it.name.endsWith("LibraryDistribution") }.configureEach { enabled = false }
-// The library compile sync writes to the folder that the production webpack task reads. Without an
-// order between them, Gradle fails 'assemble' and 'build' (implicit dependency).
-listOf("js", "wasmJs").forEach { target ->
-    tasks.matching { it.name == "${target}BrowserProductionWebpack" }.configureEach {
-        mustRunAfter(tasks.matching { it.name == "${target}ProductionLibraryCompileSync" })
-    }
-}
+// The library compile sync copies the library output into the same package folder that the
+// executable compile sync fills and the webpack tasks read, so the result would depend on task
+// order (Gradle fails 'assemble' and 'build' on this). It only feeds the library distribution,
+// which is disabled above, so it is disabled too.
+tasks.matching { it.name.endsWith("LibraryCompileSync") }.configureEach { enabled = false }
 
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform()
