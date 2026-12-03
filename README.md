@@ -34,11 +34,14 @@ Dependencies are checked against `gradle/verification-metadata.xml` (checksums a
 `gradle/verification-keyring.keys`). When you add or update a dependency, update both files in the same change:
 
 ```sh
-./gradlew --write-verification-metadata sha256,pgp --export-keys allTests dokkaGenerate
+GRADLE_USER_HOME=$(mktemp -d) ./gradlew --write-verification-metadata sha256,pgp --export-keys allTests dokkaGenerate assemble
 ```
 
-and check the new entries before you commit them. Delete the `verification-keyring.gpg` file that Gradle also writes;
-only the text `.keys` file is used.
+Use an empty Gradle user home as shown: with a filled cache Gradle does not record imported BOMs and parent POMs, and
+CI then fails. Check the new entries before you commit them. Delete the `verification-keyring.gpg` file that Gradle also
+writes; only the text `.keys` file is used. Gradle only records the Node.js and Binaryen downloads for the computer it
+runs on; when their versions change, add the other platforms' checksums from nodejs.org (`SHASUMS256.txt`) and the
+Binaryen GitHub release (`.sha256` files).
 
 ## Demos
 
