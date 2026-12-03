@@ -19,19 +19,7 @@ plugins {
     `kotlin-dsl`
 }
 
-repositories {
-    mavenLocal {
-        content {
-            includeGroupByRegex("net\\.akehurst.+")
-        }
-        mavenContent {
-            snapshotsOnly()
-        }
-    }
-    mavenCentral()
-    google()
-    gradlePluginPortal()
-}
+// Repositories are declared only in settings.gradle.kts (KMP-03).
 
 project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${project.name}")
 
