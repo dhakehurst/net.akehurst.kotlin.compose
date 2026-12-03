@@ -25,12 +25,12 @@ plugins {
 }
 project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${project.name}")
 
-// Newer webpack and webpack-dev-server than the Kotlin Gradle plug-in's defaults, to pick up
-// security fixes in the JS/wasm test and dev-server tooling (DEP-05). Remove when the plug-in's
-// defaults are at least these versions.
+// Newer webpack-dev-server than the Kotlin Gradle plug-in's default, to pick up security fixes in
+// the JS/wasm dev-server tooling (DEP-05). Remove when the plug-in's default is at least this.
+// webpack itself stays at the plug-in's default: 5.104 breaks the wasm test bundle
+// ("Cannot use 'import.meta' outside a module"); its findings are assessed in osv-scanner.toml.
 plugins.withType<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin> {
     the<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootExtension>().versions.apply {
-        webpack.version = "5.104.1"
         webpackDevServer.version = "5.2.6"
     }
 }
@@ -41,7 +41,6 @@ plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
 }
 plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootPlugin> {
     the<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootExtension>().versions.apply {
-        webpack.version = "5.104.1"
         webpackDevServer.version = "5.2.6"
     }
 }

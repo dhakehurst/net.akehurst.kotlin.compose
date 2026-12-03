@@ -40,3 +40,11 @@ reason = "uuid 8.3.2 (via sockjs in webpack-dev-server): needs an attacker-contr
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4"
 reason = "minimatch 9.0.9 (via glob): needs attacker-controlled text passed through minimatch.escape() and used in an allow/deny decision; the tooling only matches fixed patterns over the build directory."
+
+[[IgnoredVulns]]
+id = "GHSA-38r7-794h-5758"
+reason = "webpack 5.101.3: allowedUris bypass via redirects, only with experiments.buildHttp, which this build does not use. 5.104 breaks the Kotlin wasm test bundle, so webpack stays at the Kotlin Gradle plug-in's version."
+
+[[IgnoredVulns]]
+id = "GHSA-8fgc-7cc6-rx7x"
+reason = "webpack 5.101.3: allowedUris bypass via URL userinfo, only with experiments.buildHttp, which this build does not use. 5.104 breaks the Kotlin wasm test bundle, so webpack stays at the Kotlin Gradle plug-in's version."
