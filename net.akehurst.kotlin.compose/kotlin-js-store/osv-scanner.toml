@@ -1,0 +1,38 @@
+# Not-affected assessments for the vulnerability scan (DEP-05), owner-approved 2026-12-03.
+#
+# All packages below are npm tooling that the Kotlin Gradle plug-in uses to build and run the
+# JS/wasm tests and the dev server (mocha, karma, karma-webpack, webpack-dev-server). None of it
+# is part of the published library. It only runs on this repository's own reviewed code, in CI
+# and on the developer's computer, so the attacker-controlled inputs these advisories need do not
+# reach it. Fixing them needs major-version updates that mocha, karma and sockjs do not allow.
+#
+# No expiry: check again when the dependency is updated, when an advisory changes, or when the
+# library starts to use the affected code (DEP-05).
+
+[[IgnoredVulns]]
+id = "GHSA-5c6j-r48x-rmvq"
+reason = "serialize-javascript 6.0.2 (via mocha): needs attacker-controlled objects passed to serialize() and the output evaluated; mocha only serializes our own test results."
+
+[[IgnoredVulns]]
+id = "GHSA-qj8w-gfj5-8c6v"
+reason = "serialize-javascript 6.0.2 (via mocha): CPU exhaustion needs an attacker-supplied array-like object passed to serialize(); mocha only serializes our own test results."
+
+[[IgnoredVulns]]
+id = "GHSA-m5mm-p8h7-m29v"
+reason = "serialize-javascript 6.0.2 (via mocha): needs attacker-controlled function source embedded in a script element; not how mocha uses it on our own tests."
+
+[[IgnoredVulns]]
+id = "GHSA-73rr-hh4g-fpgx"
+reason = "diff 7.0.0 (via mocha): needs an attacker-supplied patch string to parsePatch/applyPatch; mocha only diffs our own test assertion values."
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+reason = "glob 10.5.0 (via mocha, karma, karma-webpack): needs attacker-influenced patterns or directory trees with an abort signal; globs here are fixed patterns over the build directory."
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+reason = "minimatch 9.0.9 (via glob): needs an attacker-supplied pattern with optimizationLevel >= 2; patterns here are fixed in the build tooling."
+
+[[IgnoredVulns]]
+id = "GHSA-w5hq-g745-h8pq"
+reason = "uuid 8.3.2 (via sockjs in webpack-dev-server): needs an attacker-controlled buffer/offset passed to v3/v5/v6; sockjs does not pass caller buffers, and the dev server only runs locally."

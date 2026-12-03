@@ -24,3 +24,19 @@ plugins {
     alias(libs.plugins.vanniktech.maven.publish) apply false
 }
 project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${project.name}")
+
+// Newer webpack and webpack-dev-server than the Kotlin Gradle plug-in's defaults, to pick up
+// security fixes in the JS/wasm test and dev-server tooling (DEP-05). Remove when the plug-in's
+// defaults are at least these versions.
+plugins.withType<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin> {
+    the<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootExtension>().versions.apply {
+        webpack.version = "5.104.1"
+        webpackDevServer.version = "5.2.6"
+    }
+}
+plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootPlugin> {
+    the<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootExtension>().versions.apply {
+        webpack.version = "5.104.1"
+        webpackDevServer.version = "5.2.6"
+    }
+}
