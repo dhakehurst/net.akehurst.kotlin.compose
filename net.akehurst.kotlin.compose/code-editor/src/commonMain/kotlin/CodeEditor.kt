@@ -115,11 +115,19 @@ data class CodeEditorState(
 /** The state with the fields that change on every layout or scroll left out; the styling does not read them. */
 internal fun CodeEditorState.forStyling(): CodeEditorState = copy(viewerState = viewerState.forStyling())
 
+/**
+ * @param initialText the text the editor starts with
+ * @param indent the text Tab inserts, see [CodeEditorStateHolder.indent]
+ */
 class CodeEditorStateHolder(
     initialText: String = "",
+    indent: String = DEFAULT_INDENT,
 ) : ComposeCodeEditor {
 
     companion object {
+        /** Four spaces. */
+        const val DEFAULT_INDENT = "    "
+
         /**
          * Find the start offset of the line containing [offset].
          */
@@ -140,7 +148,31 @@ class CodeEditorStateHolder(
 
     }
 
-    private val INDENT = "    " // 4 spaces TODO: make this configurable
+    /**
+     * The text Tab inserts (at the cursor, or at the start of each selected line), e.g. four spaces or a tab.
+     * Shift+Tab removes one indent from the start of the line: this text if the line starts with it, otherwise
+     * a leading tab, or up to as many leading spaces as the indent has (four when the indent has none).
+     */
+    var indent: String = indent
+        set(value) {
+            require(value.isNotEmpty()) { "indent must not be empty" }
+            field = value
+        }
+
+    init {
+        require(indent.isNotEmpty()) { "indent must not be empty" }
+    }
+
+    /** How many characters Shift+Tab removes from the start of a line, given what follows [lineStart]. */
+    private fun outdentLength(text: CharSequence, lineStart: Int): Int {
+        val ind = indent
+        if (lineStart + ind.length <= text.length && text.subSequence(lineStart, lineStart + ind.length).toString() == ind) return ind.length
+        if (lineStart < text.length && text[lineStart] == '\t') return 1
+        val maxSpaces = ind.count { it == ' ' }.takeIf { it > 0 } ?: 4
+        var n = 0
+        while (n < maxSpaces && lineStart + n < text.length && text[lineStart + n] == ' ') n++
+        return n
+    }
 
     private var _giveFocus by mutableStateOf(false)
 
@@ -333,16 +365,13 @@ class CodeEditorStateHolder(
                 while (pos >= firstLine) {
                     val lineStart = text.lineStartOffset(pos)
                     if (outdent) {
-                        // Remove up to INDENT.length leading spaces
-                        var removeCount = 0
-                        while (removeCount < INDENT.length && lineStart + removeCount < length && charAt(lineStart + removeCount) == ' ') {
-                            removeCount++
-                        }
+                        // only lines after this one are changed yet, so this line can be read from the original text
+                        val removeCount = outdentLength(text, lineStart)
                         if (removeCount > 0) {
                             replace(lineStart, lineStart + removeCount, "")
                         }
                     } else {
-                        replace(lineStart, lineStart, INDENT)
+                        replace(lineStart, lineStart, indent)
                     }
                     // Move to previous line
                     pos = if (lineStart > 0) lineStart - 1 else break
@@ -351,17 +380,13 @@ class CodeEditorStateHolder(
                 // No selection
                 val lineStart = text.lineStartOffset(selStart)
                 if (outdent) {
-                    // Remove up to INDENT.length leading spaces from current line
-                    var removeCount = 0
-                    while (removeCount < INDENT.length && lineStart + removeCount < length && charAt(lineStart + removeCount) == ' ') {
-                        removeCount++
-                    }
+                    val removeCount = outdentLength(text, lineStart)
                     if (removeCount > 0) {
                         replace(lineStart, lineStart + removeCount, "")
                     }
                 } else {
                     // Insert indent at cursor position
-                    replace(selStart, selStart, INDENT)
+                    replace(selStart, selStart, indent)
                 }
             }
         }
