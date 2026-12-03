@@ -59,6 +59,8 @@ class test_GhostText {
         val state = editor("fun f() = ", cursor = 10) { _, cursor -> inline("42", cursor) }
         assertEquals("fun f() = ", state.rawText)
         assertEquals("fun f() = 42", shownText())
+        // annotatedText is the text without the ghost text, so its offsets match rawText
+        assertEquals("fun f() = ", state.annotatedText.text)
     }
 
     @Test

@@ -165,7 +165,7 @@ fun CodeViewerView(
     val currentStylingState = rememberUpdatedState(state.forStyling())
     val outputTransformation = remember(editorState) {
         OutputTransformation {
-            ComposeEditorUtils.annotateTextFieldBuffer(this, currentStylingState.value, null, { editorState.lastAnnotatedText = it })
+            ComposeEditorUtils.annotateTextFieldBuffer(this, currentStylingState.value, null)
         }
     }
 

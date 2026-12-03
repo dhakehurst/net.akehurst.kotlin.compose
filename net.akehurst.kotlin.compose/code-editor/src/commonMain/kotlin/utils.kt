@@ -99,7 +99,6 @@ object ComposeEditorUtils {
         buffer: TextFieldBuffer,
         viewerState: CodeViewerState,
         ghostState: GhostTextState?,
-        annotatedTextChange: (AnnotatedString) -> Unit
     ) {
         // One copy to a String: reading the buffer one character at a time (to find the lines, and to copy it into
         // the annotated string) is far slower, which made typing in a large text slow.
@@ -154,8 +153,8 @@ object ComposeEditorUtils {
             }
             // the buffer cannot hold string annotations, so pass the underline annotations to the painters directly
             viewerState.extendedSpans.stringAnnotations = annotatedText.getStringAnnotations(0, annotatedText.length)
-
-            //annotatedTextChange.invoke(annotatedText)
+            // the drawn text (with any ghost text) is not kept: annotatedText is kept by
+            // CodeViewCore.KeepAnnotatedTextUpdated from the text alone, so its offsets match rawText
         }
     }
 

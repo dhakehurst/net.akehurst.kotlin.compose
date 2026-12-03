@@ -466,16 +466,14 @@ class CodeEditorStateHolder(
             ComposeEditorUtils.annotateTextFieldBuffer(
                 buffer = buffer,
                 viewerState = state.viewerState,
-                ghostState = ghostState,
-                annotatedTextChange = { this.lastAnnotatedText = it }
+                ghostState = ghostState
             )
         } else {
             // Baseline styling pass
             ComposeEditorUtils.annotateTextFieldBuffer(
                 buffer = buffer,
                 viewerState = state.viewerState,
-                ghostState = null,
-                annotatedTextChange = { this.lastAnnotatedText = it }
+                ghostState = null
             )
         }
     }
