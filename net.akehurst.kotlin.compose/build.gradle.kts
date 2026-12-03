@@ -34,6 +34,11 @@ plugins.withType<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin>
         webpackDevServer.version = "5.2.6"
     }
 }
+// websocket-driver 0.7.x (via sockjs and faye-websocket in webpack-dev-server) has known
+// vulnerabilities fixed in 0.8.x; 0.8 only turns off the old draft-75/76 protocols by default.
+plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
+    the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().resolution("websocket-driver", "0.8.3")
+}
 plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootPlugin> {
     the<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootExtension>().versions.apply {
         webpack.version = "5.104.1"

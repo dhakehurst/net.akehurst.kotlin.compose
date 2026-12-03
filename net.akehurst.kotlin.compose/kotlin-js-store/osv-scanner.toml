@@ -36,3 +36,7 @@ reason = "minimatch 9.0.9 (via glob): needs an attacker-supplied pattern with op
 [[IgnoredVulns]]
 id = "GHSA-w5hq-g745-h8pq"
 reason = "uuid 8.3.2 (via sockjs in webpack-dev-server): needs an attacker-controlled buffer/offset passed to v3/v5/v6; sockjs does not pass caller buffers, and the dev server only runs locally."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+reason = "minimatch 9.0.9 (via glob): needs attacker-controlled text passed through minimatch.escape() and used in an allow/deny decision; the tooling only matches fixed patterns over the build directory."
