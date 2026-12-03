@@ -108,8 +108,21 @@ kotlin {
     }
     js {
         binaries.library()
-        nodejs()
-        browser()
+        // Compose UI tests on JS and wasm need an executable binary, so that webpack bundles the
+        // Skiko runtime for the tests (CMP-4906). The executable is not published.
+        binaries.executable()
+        // some layout tests take longer than Mocha's default 2 s timeout
+        nodejs {
+            testTask { useMocha { timeout = "120s" } }
+        }
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                    useConfigDirectory(rootProject.file("karma.config.d"))
+                }
+            }
+        }
         generateTypeScriptDefinitions()
         compilerOptions {
             target.set("es2015")
@@ -118,7 +131,15 @@ kotlin {
     }
     wasmJs {
         binaries.library()
-        browser()
+        binaries.executable()
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                    useConfigDirectory(rootProject.file("karma.config.d"))
+                }
+            }
+        }
     }
     //macosArm64()
 
@@ -130,13 +151,21 @@ kotlin {
         }
         jvmTest.dependencies {
             //implementation(libs.kotest.runner.junit5)
-            implementation("org.junit.jupiter:junit-jupiter")
-            runtimeOnly("org.junit.platform:junit-platform-launcher")
-            runtimeOnly("org.junit.jupiter:junit-jupiter-params")
+            // kotlin-test for JUnit 5 stated explicitly: a clean build did not infer it
+            implementation(kotlin("test-junit5"))
+            // versions from the JUnit BOM in the catalogue (DEP-02)
+            implementation(project.dependencies.platform(libs.junit.bom))
+            implementation(libs.junit.jupiter)
+            runtimeOnly(libs.junit.platform.launcher)
+            runtimeOnly(libs.junit.jupiter.params)
         }
     }
 }
 
+
+// The library and the executable distributions write to the same folder. Only the klib is
+// published, so the library distribution is not needed.
+tasks.matching { it.name.endsWith("LibraryDistribution") }.configureEach { enabled = false }
 
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform()
