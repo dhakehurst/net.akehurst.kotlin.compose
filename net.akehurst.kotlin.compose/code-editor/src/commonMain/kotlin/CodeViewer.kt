@@ -27,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -62,7 +63,6 @@ internal fun CodeViewerState.forStyling(): CodeViewerState = copy(lastTextLayout
 
 class CodeViewerStateHolder(
     initialText: String = "",
-    val defaultTextStyle: SpanStyle = SpanStyle(color = Color.Black, background = Color.White),
 ) : ComposeCodeViewer {
 
     private val _core = CodeViewCore(initialText)
@@ -140,6 +140,7 @@ class CodeViewerStateHolder(
 
 /**
  * @param editorState the viewer state; when null, a state is created and remembered by this composable
+ * @param textStyle style of the text; when it sets no colour, the text is drawn in the Material colour scheme's `onSurface`
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -150,13 +151,7 @@ fun CodeViewerView(
     autocompleteModifier: Modifier = Modifier,
     marginItemHoverModifier: Modifier = Modifier,
 ) {
-    val defaultTextColor = MaterialTheme.colorScheme.onBackground
-    val editorState = editorState ?: remember {
-        CodeViewerStateHolder(
-            initialText = "",
-            defaultTextStyle = SpanStyle(color = defaultTextColor)
-        )
-    }
+    val editorState = editorState ?: remember { CodeViewerStateHolder(initialText = "") }
     val state: CodeViewerState = editorState.collectAsState()
     editorState.KeepAnnotatedTextUpdated()
     val marginItemsState = editorState.collectVisibleMarginItemsAsState( //TODO: maybe pass the CodeEditorState !
@@ -170,7 +165,7 @@ fun CodeViewerView(
     val currentStylingState = rememberUpdatedState(state.forStyling())
     val outputTransformation = remember(editorState) {
         OutputTransformation {
-            ComposeEditorUtils.annotateTextFieldBuffer(this, currentStylingState.value, null, { editorState.lastAnnotatedText = it })
+            ComposeEditorUtils.annotateTextFieldBuffer(this, currentStylingState.value, null)
         }
     }
 
@@ -205,7 +200,8 @@ fun BasicCodeViewer(
 
         BasicTextField(
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            textStyle = textStyle,
+            // text with no colour set would be black, unreadable on a dark theme
+            textStyle = textStyle.merge(color = textStyle.color.takeOrElse { MaterialTheme.colorScheme.onSurface }),
             state = state.inputTextFieldState.value,
             readOnly = true, // a viewer: text can be selected and copied, not changed
             modifier = Modifier
