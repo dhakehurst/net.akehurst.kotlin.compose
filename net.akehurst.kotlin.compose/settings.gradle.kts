@@ -21,12 +21,12 @@ println("===============================================")
 
 pluginManagement {
     repositories {
-        mavenLocal {
-            content {
-                includeGroupByRegex("net\\.akehurst.+")
-            }
-            mavenContent {
-                snapshotsOnly()
+        // Local snapshots of net.akehurst.* only, and only when the developer sets useMavenLocal=true
+        // in their own ~/.gradle/gradle.properties. Never in CI or release builds (KMP-03).
+        if (providers.gradleProperty("useMavenLocal").orNull == "true") {
+            mavenLocal {
+                content { includeGroupByRegex("net\\.akehurst.+") }
+                mavenContent { snapshotsOnly() }
             }
         }
         mavenCentral()
@@ -34,6 +34,56 @@ pluginManagement {
         gradlePluginPortal()
     }
     includeBuild("./0_build-logic")
+}
+
+// All repositories are declared here; a project that declares its own fails the build (KMP-03).
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        // Local snapshots of net.akehurst.* only, and only when the developer sets useMavenLocal=true
+        // in their own ~/.gradle/gradle.properties. Never in CI or release builds (KMP-03).
+        if (providers.gradleProperty("useMavenLocal").orNull == "true") {
+            mavenLocal {
+                content { includeGroupByRegex("net\\.akehurst.+") }
+                mavenContent { snapshotsOnly() }
+            }
+        }
+        mavenCentral()
+        google()
+        gradlePluginPortal()
+        // Tools that the Kotlin Gradle plug-in downloads for the JS and wasm targets. The plug-in's
+        // own repositories are turned off in build.gradle.kts (downloadBaseUrl = null).
+        exclusiveContent {
+            forRepository {
+                ivy("https://nodejs.org/dist") {
+                    name = "Node.js"
+                    patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("org.nodejs", "node") }
+        }
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/yarnpkg/yarn/releases/download") {
+                    name = "Yarn"
+                    patternLayout { artifact("v[revision]/[artifact](-v[revision]).[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.yarnpkg", "yarn") }
+        }
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/WebAssembly/binaryen/releases/download") {
+                    name = "Binaryen"
+                    patternLayout { artifact("version_[revision]/binaryen-version_[revision]-[classifier].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.github.webassembly", "binaryen") }
+        }
+    }
 }
 
 rootProject.name = file(".").name

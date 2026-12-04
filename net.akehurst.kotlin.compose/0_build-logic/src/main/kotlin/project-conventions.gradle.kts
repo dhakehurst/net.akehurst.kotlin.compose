@@ -29,19 +29,7 @@ val kotlin_languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLI
 val kotlin_apiVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4
 val jvmTargetVersion = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
 
-repositories {
-    mavenLocal {
-        content {
-            includeGroupByRegex("net\\.akehurst.+")
-        }
-        mavenContent {
-            snapshotsOnly()
-        }
-    }
-    mavenCentral()
-    google()
-    gradlePluginPortal()
-}
+// Repositories are declared only in settings.gradle.kts (KMP-03).
 
 group = "net.akehurst.kotlin.compose"
 version = libs.versions.project.get()

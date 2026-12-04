@@ -1,7 +1,6 @@
 [![Maven Central](https://img.shields.io/maven-central/v/net.akehurst.kotlin.compose/code-editor.svg)](https://search.maven.org/artifact/net.akehurst.kotlin.compose/code-editor)
 ![Kotlin Version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdhakehurst%2Fnet.akehurst.kotlin.compose%2Frefs%2Fheads%2Fmain%2Fnet.akehurst.kotlin.compose%2Fgradle%2Flibs.versions.toml&search=kotlin%20%3D%20%22(%5B%5E%22%5D%2B)%22&replace=%241&label=Kotlin&color=green&link=https%3A%2F%2Fkotlinlang.org%2F)
 
-
 A selection of Kotlin Multiplatform Compose components, for JVM (desktop), JS and Wasm.
 
 ## Modules
@@ -21,13 +20,28 @@ These modules are demos only and are not published: `code-editor-demo-js` and `l
 The Gradle project is in the `net.akehurst.kotlin.compose/` folder, so run Gradle from there.
 
 It depends on `net.akehurst.kotlinx` (`nak-kotlinx` in `gradle/libs.versions.toml`). When that is a `-SNAPSHOT` version, build it from
-[dhakehurst/net.akehurst.kotlinx](https://github.com/dhakehurst/net.akehurst.kotlinx) with `publishToMavenLocal` first.
+[dhakehurst/net.akehurst.kotlinx](https://github.com/dhakehurst/net.akehurst.kotlinx) with `publishToMavenLocal` first,
+and set `useMavenLocal=true` in your own `~/.gradle/gradle.properties`. Without that property the build never reads
+the local Maven repository (CI and release builds don't set it).
 
 ```sh
 cd net.akehurst.kotlin.compose
 ./gradlew assemble
 ./gradlew jvmTest      # JVM tests (use jvmTest, not test)
 ```
+
+Dependencies are checked against `gradle/verification-metadata.xml` (checksums and signing keys, with the keys in
+`gradle/verification-keyring.keys`). When you add or update a dependency, update both files in the same change:
+
+```sh
+GRADLE_USER_HOME=$(mktemp -d) ./gradlew --write-verification-metadata sha256,pgp --export-keys allTests dokkaGenerate assemble
+```
+
+Use an empty Gradle user home as shown: with a filled cache Gradle does not record imported BOMs and parent POMs, and
+CI then fails. Check the new entries before you commit them. Delete the `verification-keyring.gpg` file that Gradle also
+writes; only the text `.keys` file is used. Gradle only records the Node.js and Binaryen downloads for the computer it
+runs on; when their versions change, add the other platforms' checksums from nodejs.org (`SHASUMS256.txt`) and the
+Binaryen GitHub release (`.sha256` files).
 
 ## Demos
 

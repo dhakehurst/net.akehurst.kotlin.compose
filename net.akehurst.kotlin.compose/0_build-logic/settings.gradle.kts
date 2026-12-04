@@ -16,12 +16,30 @@
 
 pluginManagement {
     repositories {
-        mavenLocal {
-            content {
-                includeGroupByRegex("net\\.akehurst.+")
+        // Local snapshots of net.akehurst.* only, and only when the developer sets useMavenLocal=true
+        // in their own ~/.gradle/gradle.properties. Never in CI or release builds (KMP-03).
+        if (providers.gradleProperty("useMavenLocal").orNull == "true") {
+            mavenLocal {
+                content { includeGroupByRegex("net\\.akehurst.+") }
+                mavenContent { snapshotsOnly() }
             }
-            mavenContent {
-                snapshotsOnly()
+        }
+        mavenCentral()
+        google()
+        gradlePluginPortal()
+    }
+}
+
+// All repositories are declared here; a project that declares its own fails the build (KMP-03).
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        // Local snapshots of net.akehurst.* only, and only when the developer sets useMavenLocal=true
+        // in their own ~/.gradle/gradle.properties. Never in CI or release builds (KMP-03).
+        if (providers.gradleProperty("useMavenLocal").orNull == "true") {
+            mavenLocal {
+                content { includeGroupByRegex("net\\.akehurst.+") }
+                mavenContent { snapshotsOnly() }
             }
         }
         mavenCentral()
