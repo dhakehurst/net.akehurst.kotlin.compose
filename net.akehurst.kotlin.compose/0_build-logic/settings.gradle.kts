@@ -50,3 +50,21 @@ dependencyResolutionManagement {
 plugins {
     id("dev.panuszewski.typesafe-conventions") version "0.10.0"
 }
+
+// The Dokka plug-in (2.2.0) brings jackson 2.15.3, which has known vulnerabilities (DEP-05).
+// Every build class path and configuration uses the fixed jackson below instead; substituting the
+// requested version means the 2.15.3 files are never downloaded. Same block in both settings files
+// (this build and 0_build-logic). Remove when Dokka depends on a fixed jackson.
+val fixedJackson = "2.18.11"
+gradle.beforeProject {
+    val useFixedJackson: Action<Configuration> = Action {
+        resolutionStrategy.eachDependency {
+            if (requested.group.startsWith("com.fasterxml.jackson") && requested.version?.startsWith("2.15.") == true) {
+                useVersion(fixedJackson)
+                because("jackson 2.15.x has known vulnerabilities")
+            }
+        }
+    }
+    buildscript.configurations.configureEach(useFixedJackson)
+    configurations.configureEach(useFixedJackson)
+}
