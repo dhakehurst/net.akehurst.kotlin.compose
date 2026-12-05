@@ -91,7 +91,9 @@ class SquigglyUnderlineSpanPainter(
         private const val TWO_PI = 2 * PI.toFloat()
     }
 
-    private val path = Path()
+    // Created on first draw: since Compose Multiplatform 1.13 a Path can only be built once the
+    // graphics backend is registered (when the window / ComposeViewport starts).
+    private val path by lazy { Path() }
 
     override fun decorate(
         span: SpanStyle,
