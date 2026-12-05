@@ -187,7 +187,6 @@ class CodeEditorStateHolder(
             _core.lastAnnotatedText = value
         }
 
-    private val _viewCursor by mutableStateOf(CursorDetails(SolidColor(Color.Red)))
 
     internal val _autocompleteState by mutableStateOf(
         AutocompleteStateCompose( //TODO: don't get 'value' of inputTextFieldState flow
