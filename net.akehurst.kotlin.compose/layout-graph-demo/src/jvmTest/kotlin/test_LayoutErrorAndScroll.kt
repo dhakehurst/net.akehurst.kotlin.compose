@@ -63,7 +63,6 @@ class test_LayoutErrorAndScroll {
 
     @Test
     fun valid_layout_replaces_error_content() = runComposeUiTest {
-        var key by mutableStateOf(0)
         val badState = graph(withBadEdge = true)
         setContent {
             Box(Modifier.size(400.dp, 300.dp)) {
@@ -71,15 +70,12 @@ class test_LayoutErrorAndScroll {
                     state = badState,
                     viewState = GraphLayoutViewState(1f, Offset.Zero),
                     updateView = { _, _ -> },
-                    layoutKey = key,
                 )
             }
         }
         waitUntil(timeoutMillis = 10_000) { onAllNodesWithTagExists(CompoundGraphLayoutViewTags.LAYOUT_ERROR) }
-        runOnIdle {
-            badState.root.edges.remove("A-X")
-            key++
-        }
+        // The view lays the graph out again by itself after the change.
+        runOnIdle { badState.root.edges.remove("A-X") }
         waitUntil(timeoutMillis = 10_000) { !onAllNodesWithTagExists(CompoundGraphLayoutViewTags.LAYOUT_ERROR) }
         waitForGraphLayout()
         onNodeWithTag(CompoundGraphLayoutViewTags.LAYOUT_ERROR).assertDoesNotExist()

@@ -80,9 +80,9 @@ internal fun interpolateLayouts(
     // Graphs: their content origin moves with their container node, so children are placed consistently.
     val graphs = LinkedHashMap<String, CompoundGraphLayout>()
     fun containerShift(graph: CompoundGraphLayout, inSpace: Map<String, CompoundNodeLayout>): GraphPoint {
-        val container = graph.containerNodeId ?: return GraphPoint(0.0, 0.0)
-        val drawn = nodes[container] ?: return GraphPoint(0.0, 0.0)
-        val ref = inSpace[container] ?: return GraphPoint(0.0, 0.0)
+        val container = graph.containerNodeId ?: return GraphPoint.ZERO
+        val drawn = nodes[container] ?: return GraphPoint.ZERO
+        val ref = inSpace[container] ?: return GraphPoint.ZERO
         return GraphPoint(drawn.globalX - ref.globalX, drawn.globalY - ref.globalY)
     }
     // A graph's content keeps its place inside its container as in the new layout (a collapsed graph's

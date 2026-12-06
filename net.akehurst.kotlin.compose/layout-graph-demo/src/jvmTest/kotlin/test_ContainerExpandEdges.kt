@@ -72,28 +72,24 @@ class test_ContainerExpandEdges {
     private class Render(val img: BufferedImage, val nodes: Map<String, Rect>)
 
     /**
-     * Once the first layout is done: when [toggle], the collapse state of c is flipped; when [toggle]
-     * or [bumpKey], the layout key is changed.
+     * Once the first layout is done, the collapse state of c is flipped [toggles] times, each time waiting for
+     * the view to lay the graph out again by itself.
      */
-    private fun render(startCollapsed: Boolean, toggle: Boolean, name: String, bumpKey: Boolean = toggle): Render {
+    private fun render(startCollapsed: Boolean, toggles: Int, name: String): Render {
         lateinit var result: Render
         runComposeUiTest {
             val s = state(startCollapsed)
-            var layoutKey by mutableStateOf(0)
             setContent {
                 Box(Modifier.testTag("root").fillMaxSize().background(Color.White)) {
                     CompoundGraphLayoutView(
                         state = s, viewState = GraphLayoutViewState(), updateView = { _, _ -> },
-                        modifier = Modifier.fillMaxSize(), layoutKey = layoutKey,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
             waitForGraphLayout()
-            if (toggle || bumpKey) {
-                runOnIdle {
-                    if (toggle) s.toggleCollapsed("c")
-                    layoutKey++
-                }
+            repeat(toggles) {
+                runOnIdle { s.toggleCollapsed("c") }
                 waitForGraphLayout()
             }
             val img = onNodeWithTag("root").captureToImage().toAwtImage()
@@ -135,11 +131,11 @@ class test_ContainerExpandEdges {
     }
 
     @Test
-    fun expanded_from_the_start() = check(render(startCollapsed = false, toggle = false, name = "expanded_from_start"), "expanded_from_start")
+    fun expanded_from_the_start() = check(render(startCollapsed = false, toggles = 0, name = "expanded_from_start"), "expanded_from_start")
 
     @Test
-    fun expanded_after_toggle_and_new_layout_key() = check(render(startCollapsed = true, toggle = true, name = "expanded_after_toggle"), "expanded_after_toggle")
+    fun expanded_after_toggle() = check(render(startCollapsed = true, toggles = 1, name = "expanded_after_toggle"), "expanded_after_toggle")
 
     @Test
-    fun new_layout_key_while_expanded() = check(render(startCollapsed = false, toggle = false, bumpKey = true, name = "new_key_while_expanded"), "new_key_while_expanded")
+    fun collapsed_and_expanded_again() = check(render(startCollapsed = false, toggles = 2, name = "collapsed_and_expanded_again"), "collapsed_and_expanded_again")
 }

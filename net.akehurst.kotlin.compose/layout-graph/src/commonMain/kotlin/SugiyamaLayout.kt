@@ -799,7 +799,7 @@ class SugiyamaLayout<NT : Any>(
                 result[edge] = if (existing != null) {
                     existing.copy(sourcePort = port)
                 } else {
-                    EdgeRoutingInfo(edge, port, Port(GraphPoint(0.0, 0.0), ConnectionSide.TOP, 0.0))
+                    EdgeRoutingInfo(edge, port, Port(GraphPoint.ZERO, ConnectionSide.TOP, 0.0))
                 }
             }
         }
@@ -853,7 +853,7 @@ class SugiyamaLayout<NT : Any>(
                 result[edge] = if (existing != null) {
                     existing.copy(targetPort = port)
                 } else {
-                    EdgeRoutingInfo(edge, Port(GraphPoint(0.0, 0.0), ConnectionSide.TOP, 0.0), port)
+                    EdgeRoutingInfo(edge, Port(GraphPoint.ZERO, ConnectionSide.TOP, 0.0), port)
                 }
             }
         }

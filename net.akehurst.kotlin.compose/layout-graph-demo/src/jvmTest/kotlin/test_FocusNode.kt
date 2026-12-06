@@ -59,7 +59,6 @@ class test_FocusNode {
         runComposeUiTest {
             val s = state()
             var view by mutableStateOf(GraphLayoutViewState(zoom = 1f, offset = Offset(300f, 40f)))
-            var layoutKey by mutableStateOf(0)
             var focusId by mutableStateOf<String?>(null)
             val updates = mutableListOf<GraphLayoutViewState>()
             setContent {
@@ -67,7 +66,7 @@ class test_FocusNode {
                     CompoundGraphLayoutView(
                         state = s, viewState = view,
                         updateView = { o, z -> view = GraphLayoutViewState(z, o); updates += view },
-                        modifier = Modifier.fillMaxSize(), layoutKey = layoutKey,
+                        modifier = Modifier.fillMaxSize(),
                         initialView = initialView, options = CompoundGraphLayoutOptions(focusNodeId = focusId),
                     )
                 }
@@ -79,7 +78,6 @@ class test_FocusNode {
             runOnIdle {
                 expandB(s)
                 focusId = focus
-                layoutKey++
             }
             waitForGraphLayout()
             result = Result(before, centreOfB(), updates.toList(), view)
@@ -101,13 +99,12 @@ class test_FocusNode {
         runComposeUiTest {
             val s = state()
             var view by mutableStateOf(GraphLayoutViewState(zoom = 1f, offset = Offset(300f, 40f)))
-            var layoutKey by mutableStateOf(0)
             var focusId by mutableStateOf<String?>(null)
             setContent {
                 Box(Modifier.testTag("root").size(800.dp, 600.dp).background(Color.White)) {
                     CompoundGraphLayoutView(
                         state = s, viewState = view, updateView = { o, z -> view = GraphLayoutViewState(z, o) },
-                        modifier = Modifier.fillMaxSize(), layoutKey = layoutKey,
+                        modifier = Modifier.fillMaxSize(),
                         options = CompoundGraphLayoutOptions(focusNodeId = focusId, relayoutAnimationMillis = 1000),
                     )
                 }
@@ -119,7 +116,6 @@ class test_FocusNode {
             runOnIdle {
                 expandB(s)
                 focusId = "B"
-                layoutKey++
             }
             // The layout runs in the background; step frames until C is drawn, then through the transition.
             var frames = 0
