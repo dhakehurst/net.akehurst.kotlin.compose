@@ -939,7 +939,7 @@ private fun LayoutNodeRenderer(
                                             }
                                             Icon(
                                                 imageVector = state.theme.icons.Close,
-                                                contentDescription = null,
+                                                contentDescription = "Close ${pane.title}",
                                                 modifier = Modifier
                                                     .clickable { state.removePane(pane.id) }
                                                     .size(15.dp)

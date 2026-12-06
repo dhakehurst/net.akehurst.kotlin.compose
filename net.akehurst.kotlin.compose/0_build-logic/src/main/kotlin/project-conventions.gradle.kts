@@ -61,36 +61,18 @@ kotlin {
         optIn.add("kotlin.time.ExperimentalTime")
     }
     jvm {
-        val main by compilations.getting {
-            compileTaskProvider.configure {
-                compilerOptions {
-                    languageVersion.set(kotlin_languageVersion)
-                    apiVersion.set(kotlin_apiVersion)
-                    jvmTarget.set(jvmTargetVersion)
-                }
-            }
+        // one set of compiler options for every JVM compilation (main, test, demo)
+        compilerOptions {
+            languageVersion.set(kotlin_languageVersion)
+            apiVersion.set(kotlin_apiVersion)
+            jvmTarget.set(jvmTargetVersion)
         }
-        val test by compilations.getting {
-            compileTaskProvider.configure {
-                compilerOptions {
-                    languageVersion.set(kotlin_languageVersion)
-                    apiVersion.set(kotlin_apiVersion)
-                    jvmTarget.set(jvmTargetVersion)
-                }
-            }
-        }
+        val main by compilations.getting
         // Window demos live in src/jvmDemo/kotlin: not in main (so not published) and not tests.
         // Each module registers its own run<Name>Demo tasks.
         if (project.file("src/jvmDemo").exists()) {
             compilations.create("demo") {
                 associateWith(main)
-                compileTaskProvider.configure {
-                    compilerOptions {
-                        languageVersion.set(kotlin_languageVersion)
-                        apiVersion.set(kotlin_apiVersion)
-                        jvmTarget.set(jvmTargetVersion)
-                    }
-                }
             }
         }
     }
