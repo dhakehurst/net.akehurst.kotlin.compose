@@ -19,10 +19,12 @@ These modules are demos only and are not published: `code-editor-demo-js` and `l
 
 The Gradle project is in the `net.akehurst.kotlin.compose/` folder, so run Gradle from there.
 
-It depends on `net.akehurst.kotlinx` (`nak-kotlinx` in `gradle/libs.versions.toml`). When that is a `-SNAPSHOT` version, build it from
-[dhakehurst/net.akehurst.kotlinx](https://github.com/dhakehurst/net.akehurst.kotlinx) with `publishToMavenLocal` first,
-and set `useMavenLocal=true` in your own `~/.gradle/gradle.properties`. Without that property the build never reads
-the local Maven repository (CI and release builds don't set it).
+It depends on `net.akehurst.kotlinx` (`nak-kotlinx` in `gradle/libs.versions.toml`). When that is a `-SNAPSHOT` version
+(for example `2.4.10-SNAPSHOT`), build it first from the matching `inwork-<version>` branch (`inwork-2.4.10`) of
+[dhakehurst/net.akehurst.kotlinx](https://github.com/dhakehurst/net.akehurst.kotlinx) with `publishToMavenLocal`, and set
+`useMavenLocal=true` in your own `~/.gradle/gradle.properties`. Without that property the build never reads the local
+Maven repository. CI does the same when kotlinx is a SNAPSHOT (it builds it from that branch into the runner's Maven
+local); release builds never read it.
 
 ```sh
 cd net.akehurst.kotlin.compose

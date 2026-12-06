@@ -21,8 +21,9 @@ println("===============================================")
 
 pluginManagement {
     repositories {
-        // Local snapshots of net.akehurst.* only, and only when the developer sets useMavenLocal=true
-        // in their own ~/.gradle/gradle.properties. Never in CI or release builds (KMP-03).
+        // Local snapshots of net.akehurst.* only, and only when useMavenLocal=true: set by the developer
+        // in their own ~/.gradle/gradle.properties, or by CI when it builds the kotlinx SNAPSHOT
+        // (KMP-24). Never in release builds (KMP-03).
         if (providers.gradleProperty("useMavenLocal").orNull == "true") {
             mavenLocal {
                 content { includeGroupByRegex("net\\.akehurst.+") }
@@ -40,8 +41,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
-        // Local snapshots of net.akehurst.* only, and only when the developer sets useMavenLocal=true
-        // in their own ~/.gradle/gradle.properties. Never in CI or release builds (KMP-03).
+        // Local snapshots of net.akehurst.* only, and only when useMavenLocal=true: set by the developer
+        // in their own ~/.gradle/gradle.properties, or by CI when it builds the kotlinx SNAPSHOT
+        // (KMP-24). Never in release builds (KMP-03).
         if (providers.gradleProperty("useMavenLocal").orNull == "true") {
             mavenLocal {
                 content { includeGroupByRegex("net\\.akehurst.+") }
