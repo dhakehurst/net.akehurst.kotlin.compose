@@ -30,7 +30,7 @@ internal fun composeLayout(
     childNodes: List<CompoundNodeLayout>,
     contentOriginX: Double,
     contentOriginY: Double,
-    onContentMeasured: (String, Pair<Double, Double>) -> Unit
+    onContentMeasured: (String, GraphSize) -> Unit
 ): MeasurePolicy = MeasurePolicy { measurables, constraints ->
     val placeables = childNodes.mapIndexed { i, childNode ->
         val measurable = measurables[i]
@@ -38,7 +38,7 @@ internal fun composeLayout(
         // For a container this leaves out its children: the children host has no intrinsic size.
         val naturalWidth = measurable.maxIntrinsicWidth(Constraints.Infinity)
         val naturalHeight = measurable.maxIntrinsicHeight(naturalWidth)
-        onContentMeasured(childNode.nodeId, naturalWidth.toDouble() to naturalHeight.toDouble())
+        onContentMeasured(childNode.nodeId, GraphSize(naturalWidth.toDouble(), naturalHeight.toDouble()))
         val layoutWidth = childNode.width.roundToInt()
         val layoutHeight = childNode.height.roundToInt()
         val (width, height) = if (layoutWidth >= naturalWidth && layoutHeight >= naturalHeight) {
@@ -109,7 +109,7 @@ internal fun NodeContent(
     layoutResult: CompoundLayoutResult,
     nodeCoordinatesById: MutableMap<String, LayoutCoordinates>,
     onChildHostMeasured: (String, ContainerChildHostMetrics) -> Unit,
-    onContentMeasured: (String, Pair<Double, Double>) -> Unit,
+    onContentMeasured: (String, GraphSize) -> Unit,
     /** Opacity of nodes that fade in or out during a transition (1 when missing). */
     nodeAlpha: Map<String, Float>,
     /** The layout measurements are reported against; null while a transition is drawn (nothing is reported). */

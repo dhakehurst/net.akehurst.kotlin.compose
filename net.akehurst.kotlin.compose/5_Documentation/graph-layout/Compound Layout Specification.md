@@ -201,14 +201,14 @@ data class ChildLayoutEdge(val id: String, val sourceId: String, val targetId: S
 data class ChildLayoutInput(
     val graphId: String,
     val nodes: List<GraphLayoutCompoundNode>,
-    val nodeSizesById: Map<String, Pair<Double, Double>>,
+    val nodeSizesById: Map<String, GraphSize>,
     val edges: List<ChildLayoutEdge>          // already projected onto this level's nodes
 )
 
 data class ChildLayoutResult(
-    val nodeSizesById: Map<String, Pair<Double, Double>>,   // may differ from the input sizes
-    val nodeTopLeftById: Map<String, Pair<Double, Double>>, // local coordinates
-    val edgeRoutesByEdgeId: Map<String, List<Pair<Double, Double>>>, // missing edges are routed by the engine
+    val nodeSizesById: Map<String, GraphSize>,   // may differ from the input sizes
+    val nodeTopLeftById: Map<String, GraphPoint>, // local coordinates
+    val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>, // missing edges are routed by the engine
     val contentWidth: Double,
     val contentHeight: Double,
     val busHintsByNodeId: Map<String, BusHint> = emptyMap() // shape of a node's bus, for EdgeRouting.BUS
@@ -363,6 +363,10 @@ Since 2.4.10:
 - The options marked `options.` above are fields of one parameter, `options: CompoundGraphLayoutOptions`
   (a data class; all fields have defaults), instead of separate parameters. Before 2.4.10 `avoidLabelOverlap`
   and `directEdgeEndGap` were parameters of the view: pass `options = CompoundGraphLayoutOptions(avoidLabelOverlap = false)`.
+- Points and sizes in the layout API are `GraphPoint(x, y)` and `GraphSize(width, height)` (data classes, Double)
+  instead of `Pair<Double, Double>`: edge routes, node positions, `ChildLayoutInput`/`ChildLayoutResult`,
+  `CompoundLayoutEngine.layout(leafSizesByNodeId = ...)`, `SugiyamaLayoutData` and the ladder rung points.
+  Destructuring (`val (x, y) = point`) still works.
 
 This mirrors the pattern of the earlier flat-state API while extending it so both node visuals and edge visuals are externally supplied and remain stable across recomputations. The algorithm receives only `root: GraphLayoutCompoundGraph`; the renderer looks up node composables and edge rendering entries by the same stable IDs present in the layout result and applies them to the computed node bounds and edge routes. This keeps the boundary clean without preventing the library from being used as a Compose layout engine.
 

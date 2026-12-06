@@ -15,7 +15,7 @@ class test_StableLayout {
     private fun layout(nodes: List<String>, edges: List<SugiyamaEdge<String>>, previous: Map<String, CompoundRect> = emptyMap()) =
         SugiyamaLayout<String>(previousBounds = { previous[it] }).layoutGraph(nodes, edges)
 
-    private fun xOrder(d: SugiyamaLayoutData<String>, ids: List<String>) = ids.sortedBy { d.nodePositions.getValue(it).first }
+    private fun xOrder(d: SugiyamaLayoutData<String>, ids: List<String>) = ids.sortedBy { d.nodePositions.getValue(it).x }
 
     @Test
     fun previous_order_in_a_layer_is_kept_when_it_costs_no_crossings() {
@@ -35,13 +35,13 @@ class test_StableLayout {
         val nodes = listOf("A", "B", "C")
         val edges = listOf(SugiyamaEdge("A-B", "A", "B"))
         val fromScratch = layout(nodes, edges)
-        assertEquals(fromScratch.nodePositions.getValue("A").second, fromScratch.nodePositions.getValue("C").second, "C (unconnected) starts in the top layer")
+        assertEquals(fromScratch.nodePositions.getValue("A").y, fromScratch.nodePositions.getValue("C").y, "C (unconnected) starts in the top layer")
 
         // C was shown beside B, below A.
         val previous = mapOf("A" to rect(0.0, 0.0), "B" to rect(0.0, 150.0), "C" to rect(200.0, 150.0))
         val stable = layout(nodes, edges, previous)
-        assertEquals(stable.nodePositions.getValue("B").second, stable.nodePositions.getValue("C").second, "C stays in B's layer")
-        assertTrue(stable.nodePositions.getValue("A").second < stable.nodePositions.getValue("B").second)
+        assertEquals(stable.nodePositions.getValue("B").y, stable.nodePositions.getValue("C").y, "C stays in B's layer")
+        assertTrue(stable.nodePositions.getValue("A").y < stable.nodePositions.getValue("B").y)
     }
 
     @Test
@@ -51,7 +51,7 @@ class test_StableLayout {
         val previous = mapOf("R" to rect(200.0, 0.0), "c" to rect(0.0, 150.0), "b" to rect(200.0, 150.0), "a" to rect(400.0, 150.0))
         val withNew = layout(nodes + "n", edges + SugiyamaEdge("c-n", "c", "n"), previous)
         assertEquals(listOf("c", "b", "a"), xOrder(withNew, listOf("a", "b", "c")))
-        assertEquals(withNew.nodePositions.getValue("c").second < withNew.nodePositions.getValue("n").second, true)
+        assertEquals(withNew.nodePositions.getValue("c").y < withNew.nodePositions.getValue("n").y, true)
     }
 
     @Test
@@ -61,10 +61,10 @@ class test_StableLayout {
         // Previously A-C and B-D crossed.
         val previous = mapOf("A" to rect(0.0, 0.0), "B" to rect(200.0, 0.0), "D" to rect(0.0, 150.0), "C" to rect(200.0, 150.0))
         val stable = layout(nodes, edges, previous)
-        val a = stable.nodePositions.getValue("A").first
-        val b = stable.nodePositions.getValue("B").first
-        val c = stable.nodePositions.getValue("C").first
-        val d = stable.nodePositions.getValue("D").first
+        val a = stable.nodePositions.getValue("A").x
+        val b = stable.nodePositions.getValue("B").x
+        val c = stable.nodePositions.getValue("C").x
+        val d = stable.nodePositions.getValue("D").x
         assertTrue((a < b) == (c < d), "A-C and B-D do not cross: A=$a B=$b C=$c D=$d")
     }
 
@@ -73,7 +73,7 @@ class test_StableLayout {
         val nodes = listOf("R", "a", "b", "c", "a1", "a2", "c1")
         val edges = listOf("R-a", "R-b", "R-c", "a-a1", "a-a2", "c-c1").map { val (s, t) = it.split("-"); SugiyamaEdge(it, s, t) }
         val first = layout(nodes, edges)
-        val previous = first.nodePositions.mapValues { (_, p) -> rect(p.first, p.second) }
+        val previous = first.nodePositions.mapValues { (_, p) -> rect(p.x, p.y) }
         val second = layout(nodes, edges, previous)
         assertEquals(first.nodePositions, second.nodePositions)
     }

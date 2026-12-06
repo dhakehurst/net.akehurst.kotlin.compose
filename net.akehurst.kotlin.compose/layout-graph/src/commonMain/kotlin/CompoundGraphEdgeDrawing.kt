@@ -35,15 +35,15 @@ val DEFAULT_DIRECT_EDGE_END_GAP: Dp = 2.dp
  * by [gap] each, so the route stops short of the nodes at its ends.
  * An end segment is shortened by at most a third of its length, so short segments keep their direction.
  */
-internal fun withEndGaps(route: List<Pair<Double, Double>>, gap: Double): List<Pair<Double, Double>> {
+internal fun withEndGaps(route: List<GraphPoint>, gap: Double): List<GraphPoint> {
     if (route.size < 2 || gap <= 0.0) return route
-    fun moveToward(from: Pair<Double, Double>, to: Pair<Double, Double>): Pair<Double, Double> {
-        val dx = to.first - from.first
-        val dy = to.second - from.second
+    fun moveToward(from: GraphPoint, to: GraphPoint): GraphPoint {
+        val dx = to.x - from.x
+        val dy = to.y - from.y
         val length = kotlin.math.sqrt(dx * dx + dy * dy)
         if (length < 1e-9) return from
         val d = minOf(gap, length / 3.0)
-        return (from.first + dx / length * d) to (from.second + dy / length * d)
+        return GraphPoint(from.x + dx / length * d, from.y + dy / length * d)
     }
     val result = route.toMutableList()
     result[0] = moveToward(route[0], route[1])
@@ -58,31 +58,31 @@ internal fun withEndGaps(route: List<Pair<Double, Double>>, gap: Double): List<P
  * Returns [center] if no exit is found (degenerate case).
  */
 internal fun rectExitPoint(
-    center: Pair<Double, Double>,
-    toward: Pair<Double, Double>,
+    center: GraphPoint,
+    toward: GraphPoint,
     rectLeft: Double,
     rectTop: Double,
     rectRight: Double,
     rectBottom: Double
-): Pair<Double, Double> {
-    val dx = toward.first - center.first
-    val dy = toward.second - center.second
+): GraphPoint {
+    val dx = toward.x - center.x
+    val dy = toward.y - center.y
     if (dx.absoluteValue < 1e-9 && dy.absoluteValue < 1e-9) return center
 
     var tExit = Double.MAX_VALUE
 
     // For each boundary side, find t where the ray crosses it (must be positive = forward)
     if (dx.absoluteValue > 1e-9) {
-        val t = if (dx > 0) (rectRight - center.first) / dx else (rectLeft - center.first) / dx
+        val t = if (dx > 0) (rectRight - center.x) / dx else (rectLeft - center.x) / dx
         if (t > 0) tExit = minOf(tExit, t)
     }
     if (dy.absoluteValue > 1e-9) {
-        val t = if (dy > 0) (rectBottom - center.second) / dy else (rectTop - center.second) / dy
+        val t = if (dy > 0) (rectBottom - center.y) / dy else (rectTop - center.y) / dy
         if (t > 0) tExit = minOf(tExit, t)
     }
 
     if (tExit == Double.MAX_VALUE) return center
-    return (center.first + tExit * dx) to (center.second + tExit * dy)
+    return GraphPoint(center.x + tExit * dx, center.y + tExit * dy)
 }
 
 internal fun drawEdgeSymbol(
@@ -98,8 +98,8 @@ internal fun drawEdgeSymbol(
 
     val cosTheta = cos(anchor.angleRadians)
     val sinTheta = sin(anchor.angleRadians)
-    val anchorX = (anchor.point.first + globalToViewportOffsetX).toFloat()
-    val anchorY = (anchor.point.second + globalToViewportOffsetY).toFloat()
+    val anchorX = (anchor.point.x + globalToViewportOffsetX).toFloat()
+    val anchorY = (anchor.point.y + globalToViewportOffsetY).toFloat()
     val transformedPath = Path().apply {
         symbol.pathPoints.forEachIndexed { index, point ->
             val x = anchorX + (point.x * scale * cosTheta) - (point.y * scale * sinTheta)
@@ -131,8 +131,8 @@ internal fun DrawScope.drawGraphEdges(
     hiddenBusSymbolEnds: Map<String, Boolean>,
     nodeCoordinatesById: Map<String, LayoutCoordinates>,
     graphLayerCoordinates: LayoutCoordinates?,
-    tessellationDividers: List<Pair<Pair<Double, Double>, Pair<Double, Double>>>,
-    contentOrigins: List<Pair<Double, Double>>,
+    tessellationDividers: List<Pair<GraphPoint, GraphPoint>>,
+    contentOrigins: List<GraphPoint>,
     globalToViewportOffsetX: Double,
     globalToViewportOffsetY: Double,
     directEdgeEndGap: Dp,
@@ -142,8 +142,8 @@ internal fun DrawScope.drawGraphEdges(
     tessellationDividers.forEach { (start, end) ->
         drawLine(
             color = colors.tessellationBorder,
-            start = Offset((start.first + globalToViewportOffsetX).toFloat(), (start.second + globalToViewportOffsetY).toFloat()),
-            end = Offset((end.first + globalToViewportOffsetX).toFloat(), (end.second + globalToViewportOffsetY).toFloat()),
+            start = Offset((start.x + globalToViewportOffsetX).toFloat(), (start.y + globalToViewportOffsetY).toFloat()),
+            end = Offset((end.x + globalToViewportOffsetX).toFloat(), (end.y + globalToViewportOffsetY).toFloat()),
             strokeWidth = 1.5.dp.toPx()
         )
     }
@@ -186,8 +186,8 @@ internal fun DrawScope.drawGraphEdges(
                         // Use the actual measured node centers as the origin of each endpoint ray.
                         // This ensures the edge exits/enters the correct boundary regardless of
                         // any difference between layout-predicted and Compose-rendered positions.
-                        val srcCenter = (srcLeft + srcRight) / 2.0 to (srcTop + srcBottom) / 2.0
-                        val dstCenter = (dstLeft + dstRight) / 2.0 to (dstTop + dstBottom) / 2.0
+                        val srcCenter = GraphPoint((srcLeft + srcRight) / 2.0, (srcTop + srcBottom) / 2.0)
+                        val dstCenter = GraphPoint((dstLeft + dstRight) / 2.0, (dstTop + dstBottom) / 2.0)
 
                         // Direction for start: from source center toward first waypoint (or target)
                         val startToward = if (route.size > 2) route[1] else dstCenter
@@ -232,8 +232,8 @@ internal fun DrawScope.drawGraphEdges(
                 alpha = edgeAlpha,
                 path = Path().apply {
                     drawRoute.forEachIndexed { index, point ->
-                        val x = (point.first + globalToViewportOffsetX).toFloat()
-                        val y = (point.second + globalToViewportOffsetY).toFloat()
+                        val x = (point.x + globalToViewportOffsetX).toFloat()
+                        val y = (point.y + globalToViewportOffsetY).toFloat()
                         if (0 == index) moveTo(x, y) else lineTo(x, y)
                     }
                 },
@@ -250,12 +250,12 @@ internal fun DrawScope.drawGraphEdges(
         // Draw debug endpoint circles if enabled
         if (state.showDebugOverlay.value && drawRoute.size >= 2) {
             // Draw circle at start endpoint
-            val startX = (drawRoute[0].first + globalToViewportOffsetX).toFloat()
-            val startY = (drawRoute[0].second + globalToViewportOffsetY).toFloat()
+            val startX = (drawRoute[0].x + globalToViewportOffsetX).toFloat()
+            val startY = (drawRoute[0].y + globalToViewportOffsetY).toFloat()
             drawCircle(color = colors.debugEdgeStart, radius = 4.dp.toPx(), center = Offset(startX, startY))
             // Draw circle at end endpoint
-            val endX = (drawRoute[drawRoute.lastIndex].first + globalToViewportOffsetX).toFloat()
-            val endY = (drawRoute[drawRoute.lastIndex].second + globalToViewportOffsetY).toFloat()
+            val endX = (drawRoute[drawRoute.lastIndex].x + globalToViewportOffsetX).toFloat()
+            val endY = (drawRoute[drawRoute.lastIndex].y + globalToViewportOffsetY).toFloat()
             drawCircle(color = colors.debugEdgeEnd, radius = 4.dp.toPx(), center = Offset(endX, endY))
         }
 
@@ -296,8 +296,8 @@ internal fun DrawScope.drawGraphEdges(
     // Overlays: drawn once, after all the edges.
     if (state.showContentOrigins.value) {
         contentOrigins.forEach { origin ->
-            val ox = (origin.first + globalToViewportOffsetX).toFloat()
-            val oy = (origin.second + globalToViewportOffsetY).toFloat()
+            val ox = (origin.x + globalToViewportOffsetX).toFloat()
+            val oy = (origin.y + globalToViewportOffsetY).toFloat()
             val r = 6.dp.toPx()
             drawLine(
                 color = colors.contentOrigin,

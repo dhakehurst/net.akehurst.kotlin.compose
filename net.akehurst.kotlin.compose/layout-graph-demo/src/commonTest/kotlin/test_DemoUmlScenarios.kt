@@ -1,5 +1,6 @@
 package net.akehurst.kotlin.compose.layout.graph.demo
 
+import net.akehurst.kotlin.compose.layout.graph.GraphPoint
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine
 import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import kotlin.test.Test
@@ -72,8 +73,8 @@ class test_DemoUmlScenarios {
 
         assertTrue(
             route.all { point ->
-                point.first >= machineLeft - eps && point.first <= machineRight + eps &&
-                    point.second >= machineTop - eps && point.second <= machineBottom + eps
+                point.x >= machineLeft - eps && point.x <= machineRight + eps &&
+                    point.y >= machineTop - eps && point.y <= machineBottom + eps
             },
             "route should remain inside Machine bounds: $route"
         )
@@ -109,8 +110,8 @@ class test_DemoUmlScenarios {
         )
         assertTrue(
             reverseRoute.all { point ->
-                point.first >= machineLeft - eps && point.first <= machineRight + eps &&
-                    point.second >= machineTop - eps && point.second <= machineBottom + eps
+                point.x >= machineLeft - eps && point.x <= machineRight + eps &&
+                    point.y >= machineTop - eps && point.y <= machineBottom + eps
             },
             "reverse route should remain inside Machine bounds: $reverseRoute"
         )
@@ -146,8 +147,8 @@ class test_DemoUmlScenarios {
         val machineBottom = machine.globalY + machine.height
         assertTrue(
             route.all { point ->
-                point.first >= machineLeft - eps && point.first <= machineRight + eps &&
-                    point.second >= machineTop - eps && point.second <= machineBottom + eps
+                point.x >= machineLeft - eps && point.x <= machineRight + eps &&
+                    point.y >= machineTop - eps && point.y <= machineBottom + eps
             },
             "route should remain inside StateMachine bounds: $route"
         )
@@ -170,7 +171,7 @@ class test_DemoUmlScenarios {
     }
 
     private fun isPointOnRectBoundary(
-        point: Pair<Double, Double>,
+        point: GraphPoint,
         x: Double,
         y: Double,
         width: Double,
@@ -183,12 +184,12 @@ class test_DemoUmlScenarios {
         val bottom = y + height
 
         val insideInclusive =
-            point.first >= left - eps && point.first <= right + eps &&
-                point.second >= top - eps && point.second <= bottom + eps
+            point.x >= left - eps && point.x <= right + eps &&
+                point.y >= top - eps && point.y <= bottom + eps
         if (!insideInclusive) return false
 
-        val onVertical = kotlin.math.abs(point.first - left) <= eps || kotlin.math.abs(point.first - right) <= eps
-        val onHorizontal = kotlin.math.abs(point.second - top) <= eps || kotlin.math.abs(point.second - bottom) <= eps
+        val onVertical = kotlin.math.abs(point.x - left) <= eps || kotlin.math.abs(point.x - right) <= eps
+        val onHorizontal = kotlin.math.abs(point.y - top) <= eps || kotlin.math.abs(point.y - bottom) <= eps
         return onVertical || onHorizontal
     }
 }

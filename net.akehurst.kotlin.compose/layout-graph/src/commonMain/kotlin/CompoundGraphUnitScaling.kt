@@ -21,7 +21,7 @@ internal fun ceilDp(v: Double): Double = kotlin.math.ceil(v - 1e-6)
 
 internal fun CompoundRect.scaledBy(f: Double) = CompoundRect(left * f, top * f, right * f, bottom * f)
 
-internal fun Pair<Double, Double>.scaledBy(f: Double) = (first * f) to (second * f)
+internal fun GraphPoint.scaledBy(f: Double) = GraphPoint(x * f, y * f)
 
 /** Every length and position in the result multiplied by [f]; ids and structure unchanged. */
 internal fun CompoundLayoutResult.scaledBy(f: Double): CompoundLayoutResult = copy(

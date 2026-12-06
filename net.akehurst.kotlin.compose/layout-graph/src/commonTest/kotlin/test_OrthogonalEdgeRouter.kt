@@ -12,28 +12,28 @@ class test_OrthogonalEdgeRouter {
     private fun node(id: String, x: Double, y: Double, w: Double = 100.0, h: Double = 50.0, container: String? = null) =
         RouterNode(id, x, y, w, h, container)
 
-    private fun assertOrthogonal(route: List<Pair<Double, Double>>) {
+    private fun assertOrthogonal(route: List<GraphPoint>) {
         route.zipWithNext().forEach { (a, b) ->
-            assertTrue(abs(a.first - b.first) < 1e-6 || abs(a.second - b.second) < 1e-6, "segment $a -> $b is not horizontal or vertical")
+            assertTrue(abs(a.x - b.x) < 1e-6 || abs(a.y - b.y) < 1e-6, "segment $a -> $b is not horizontal or vertical")
         }
     }
 
-    private fun onBorder(p: Pair<Double, Double>, n: RouterNode): Boolean {
+    private fun onBorder(p: GraphPoint, n: RouterNode): Boolean {
         val e = 1e-6
-        val insideX = p.first >= n.x - e && p.first <= n.x + n.width + e
-        val insideY = p.second >= n.y - e && p.second <= n.y + n.height + e
-        val onVertical = abs(p.first - n.x) < e || abs(p.first - (n.x + n.width)) < e
-        val onHorizontal = abs(p.second - n.y) < e || abs(p.second - (n.y + n.height)) < e
+        val insideX = p.x >= n.x - e && p.x <= n.x + n.width + e
+        val insideY = p.y >= n.y - e && p.y <= n.y + n.height + e
+        val onVertical = abs(p.x - n.x) < e || abs(p.x - (n.x + n.width)) < e
+        val onHorizontal = abs(p.y - n.y) < e || abs(p.y - (n.y + n.height)) < e
         return insideX && insideY && (onVertical || onHorizontal)
     }
 
-    private fun crossesInterior(route: List<Pair<Double, Double>>, n: RouterNode): Boolean =
+    private fun crossesInterior(route: List<GraphPoint>, n: RouterNode): Boolean =
         route.zipWithNext().any { (a, b) ->
             // Sample along the segment; enough for axis-aligned segments.
             (0..20).any { i ->
                 val t = i / 20.0
-                val x = a.first + (b.first - a.first) * t
-                val y = a.second + (b.second - a.second) * t
+                val x = a.x + (b.x - a.x) * t
+                val y = a.y + (b.y - a.y) * t
                 x > n.x + 1e-6 && x < n.x + n.width - 1e-6 && y > n.y + 1e-6 && y < n.y + n.height - 1e-6
             }
         }
@@ -43,7 +43,7 @@ class test_OrthogonalEdgeRouter {
         val a = node("A", 0.0, 0.0)
         val b = node("B", 0.0, 200.0)
         val route = router.route(listOf(a, b), listOf(RouterEdge("e", "A", "B"))).getValue("e")
-        assertEquals(listOf(50.0 to 50.0, 50.0 to 200.0), route)
+        assertEquals(listOf(GraphPoint(50.0, 50.0), GraphPoint(50.0, 200.0)), route)
     }
 
     @Test
@@ -82,8 +82,8 @@ class test_OrthogonalEdgeRouter {
         val a = node("A", 0.0, 0.0)
         val b = node("B", 0.0, 200.0)
         val routes = router.route(listOf(a, b), listOf(RouterEdge("e1", "A", "B"), RouterEdge("e2", "B", "A")))
-        val x1 = routes.getValue("e1").first().first
-        val x2 = routes.getValue("e2").first().first
+        val x1 = routes.getValue("e1").first().x
+        val x2 = routes.getValue("e2").first().x
         assertTrue(abs(x1 - x2) >= router.edgeSpacing - 1e-6, "edges overlap at x=$x1 and x=$x2")
     }
 

@@ -144,7 +144,7 @@ class test_SugiyamaLayout {
                 val p1 = route[i]
                 val p2 = route[i + 1]
                 assertTrue(
-                    p1.first == p2.first || p1.second == p2.second,
+                    p1.x == p2.x || p1.y == p2.y,
                     "Route segment should be horizontal or vertical"
                 )
             }

@@ -20,7 +20,7 @@ data class ChildLayoutEdge(
 data class ChildLayoutInput(
     val graphId: String,
     val nodes: List<GraphLayoutCompoundNode>,
-    val nodeSizesById: Map<String, Pair<Double, Double>>,
+    val nodeSizesById: Map<String, GraphSize>,
     val edges: List<ChildLayoutEdge>,
     /**
      * How strongly a node should be placed to the left (negative) or right (positive) of its siblings,
@@ -43,9 +43,9 @@ data class ChildLayoutInput(
  * All coordinates are local to the graph level.
  */
 data class ChildLayoutResult(
-    val nodeSizesById: Map<String, Pair<Double, Double>>,
-    val nodeTopLeftById: Map<String, Pair<Double, Double>>,
-    val edgeRoutesByEdgeId: Map<String, List<Pair<Double, Double>>>,
+    val nodeSizesById: Map<String, GraphSize>,
+    val nodeTopLeftById: Map<String, GraphPoint>,
+    val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,
     val contentWidth: Double,
     val contentHeight: Double,
     /**
@@ -98,18 +98,17 @@ data class SugiyamaChildLayout(
     override fun layout(input: ChildLayoutInput): ChildLayoutResult = when (direction) {
         LayerDirection.TOP_DOWN -> layoutTopDown(input)
         LayerDirection.LEFT_RIGHT -> {
-            fun <T> Pair<T, T>.swap() = second to first
             val turned = layoutTopDown(
                 input.copy(
-                    nodeSizesById = input.nodeSizesById.mapValues { it.value.swap() },
+                    nodeSizesById = input.nodeSizesById.mapValues { it.value.transposed() },
                     horizontalPullById = emptyMap(),
                     previousBoundsById = input.previousBoundsById.mapValues { (_, r) -> CompoundRect(r.top, r.left, r.bottom, r.right) }
                 )
             )
             ChildLayoutResult(
-                nodeSizesById = turned.nodeSizesById.mapValues { it.value.swap() },
-                nodeTopLeftById = turned.nodeTopLeftById.mapValues { it.value.swap() },
-                edgeRoutesByEdgeId = turned.edgeRoutesByEdgeId.mapValues { (_, route) -> route.map { it.swap() } },
+                nodeSizesById = turned.nodeSizesById.mapValues { it.value.transposed() },
+                nodeTopLeftById = turned.nodeTopLeftById.mapValues { it.value.transposed() },
+                edgeRoutesByEdgeId = turned.edgeRoutesByEdgeId.mapValues { (_, route) -> route.map { it.transposed() } },
                 contentWidth = turned.contentHeight,
                 contentHeight = turned.contentWidth
             )
@@ -130,8 +129,8 @@ data class SugiyamaChildLayout(
             SugiyamaLayoutData()
         } else {
             SugiyamaLayout<GraphLayoutCompoundNode>(
-                nodeWidth = { node -> nodeSizesById.getValue(node.id).first },
-                nodeHeight = { node -> nodeSizesById.getValue(node.id).second },
+                nodeWidth = { node -> nodeSizesById.getValue(node.id).width },
+                nodeHeight = { node -> nodeSizesById.getValue(node.id).height },
                 layerSpacing = layerSpacing,
                 nodeSpacing = nodeSpacing,
                 edgeRouting = edgeRouting,
@@ -141,14 +140,14 @@ data class SugiyamaChildLayout(
         }
 
         val nodeTopLeftById = nodes.associate { node ->
-            node.id to (layoutData.nodePositions[node] ?: (0.0 to 0.0))
+            node.id to (layoutData.nodePositions[node] ?: GraphPoint.ZERO)
         }
 
         val maxRight = nodes.maxOfOrNull { node ->
-            nodeTopLeftById.getValue(node.id).first + nodeSizesById.getValue(node.id).first
+            nodeTopLeftById.getValue(node.id).x + nodeSizesById.getValue(node.id).width
         } ?: 0.0
         val maxBottom = nodes.maxOfOrNull { node ->
-            nodeTopLeftById.getValue(node.id).second + nodeSizesById.getValue(node.id).second
+            nodeTopLeftById.getValue(node.id).y + nodeSizesById.getValue(node.id).height
         } ?: 0.0
 
         val edgeRoutesByEdgeId = layoutData.edgeRoutes.entries
@@ -177,17 +176,17 @@ object TessellateChildLayout : ChildLayoutAlgorithm {
         val cols = ceil(sqrt(count.toDouble())).toInt().coerceAtLeast(1)
         val rows = ceil(count.toDouble() / cols.toDouble()).toInt().coerceAtLeast(1)
 
-        val cellWidth = nodes.maxOf { node -> nodeSizesById.getValue(node.id).first }
-        val cellHeight = nodes.maxOf { node -> nodeSizesById.getValue(node.id).second }
+        val cellWidth = nodes.maxOf { node -> nodeSizesById.getValue(node.id).width }
+        val cellHeight = nodes.maxOf { node -> nodeSizesById.getValue(node.id).height }
 
         val positions = nodes.mapIndexed { index, node ->
             val row = index / cols
             val col = index % cols
-            node.id to (col * cellWidth to row * cellHeight)
+            node.id to GraphPoint(col * cellWidth, row * cellHeight)
         }.toMap()
 
         return ChildLayoutResult(
-            nodeSizesById = nodes.associate { node -> node.id to (cellWidth to cellHeight) },
+            nodeSizesById = nodes.associate { node -> node.id to GraphSize(cellWidth, cellHeight) },
             nodeTopLeftById = positions,
             edgeRoutesByEdgeId = emptyMap(),
             contentWidth = cols * cellWidth,

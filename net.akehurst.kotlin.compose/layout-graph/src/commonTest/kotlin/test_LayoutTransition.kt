@@ -11,7 +11,7 @@ class test_LayoutTransition {
     private fun node(id: String, x: Double, y: Double, w: Double = 40.0, h: Double = 20.0, owner: String = "root") =
         CompoundNodeLayout(id, owner, x, y, x, y, w, h, isContainer = false)
 
-    private fun layout(nodes: List<CompoundNodeLayout>, edges: Map<String, Pair<String, String>>, routes: Map<String, List<Pair<Double, Double>>>) =
+    private fun layout(nodes: List<CompoundNodeLayout>, edges: Map<String, Pair<String, String>>, routes: Map<String, List<GraphPoint>>) =
         CompoundLayoutResult(
             nodeLayoutsById = nodes.associateBy { it.nodeId },
             graphLayoutsById = emptyMap(),
@@ -23,12 +23,12 @@ class test_LayoutTransition {
     private val from = layout(
         listOf(node("A", 0.0, 0.0), node("B", 0.0, 100.0)),
         mapOf("A-B" to ("A" to "B")),
-        mapOf("A-B" to listOf(20.0 to 20.0, 20.0 to 100.0)),
+        mapOf("A-B" to listOf(GraphPoint(20.0, 20.0), GraphPoint(20.0, 100.0))),
     )
     private val to = layout(
         listOf(node("A", 100.0, 0.0), node("B", 100.0, 100.0, w = 60.0), node("C", 100.0, 200.0)),
         mapOf("A-B" to ("A" to "B"), "B-C" to ("B" to "C")),
-        mapOf("A-B" to listOf(120.0 to 20.0, 120.0 to 100.0), "B-C" to listOf(120.0 to 120.0, 120.0 to 200.0)),
+        mapOf("A-B" to listOf(GraphPoint(120.0, 20.0), GraphPoint(120.0, 100.0)), "B-C" to listOf(GraphPoint(120.0, 120.0), GraphPoint(120.0, 200.0))),
     )
 
     @Test
@@ -36,7 +36,7 @@ class test_LayoutTransition {
         val d = interpolateLayouts(from, to, 0f)
         val b = d.layout.nodeLayoutsById.getValue("B")
         assertEquals(0.0, b.globalX); assertEquals(100.0, b.globalY); assertEquals(40.0, b.width)
-        assertEquals(listOf(20.0 to 20.0, 20.0 to 100.0), d.layout.edgeRoutesByEdgeId.getValue("A-B"))
+        assertEquals(listOf(GraphPoint(20.0, 20.0), GraphPoint(20.0, 100.0)), d.layout.edgeRoutesByEdgeId.getValue("A-B"))
         assertEquals(0f, d.nodeAlpha.getValue("C"))
         assertEquals(0f, d.edgeAlpha.getValue("B-C"))
     }
@@ -54,10 +54,10 @@ class test_LayoutTransition {
         val b = d.layout.nodeLayoutsById.getValue("B")
         assertEquals(50.0, b.globalX); assertEquals(100.0, b.globalY); assertEquals(50.0, b.width)
         val ab = d.layout.edgeRoutesByEdgeId.getValue("A-B")
-        assertEquals(70.0 to 20.0, ab.first())
+        assertEquals(GraphPoint(70.0, 20.0), ab.first())
         // The end stays on B's drawn top border, sliding from B's middle to a third of the way along.
-        assertEquals(100.0, ab.last().second)
-        assertTrue(ab.last().first > b.globalX && ab.last().first < b.globalX + b.width / 2.0, "${ab.last()}")
+        assertEquals(100.0, ab.last().y)
+        assertTrue(ab.last().x > b.globalX && ab.last().x < b.globalX + b.width / 2.0, "${ab.last()}")
         assertEquals(0.5f, d.nodeAlpha.getValue("C"))
     }
 
@@ -85,10 +85,10 @@ class test_LayoutTransition {
             d.edgeRoutesByEdgeId.forEach { (id, route) ->
                 val (s, t) = d.edgeEndpointsByEdgeId.getValue(id)
                 listOf(route.first() to d.nodeLayoutsById.getValue(s), route.last() to d.nodeLayoutsById.getValue(t)).forEach { (pt, n) ->
-                    val onX = abs(pt.first - n.globalX) < 1e-9 || abs(pt.first - n.globalX - n.width) < 1e-9
-                    val onY = abs(pt.second - n.globalY) < 1e-9 || abs(pt.second - n.globalY - n.height) < 1e-9
-                    val inX = pt.first >= n.globalX - 1e-9 && pt.first <= n.globalX + n.width + 1e-9
-                    val inY = pt.second >= n.globalY - 1e-9 && pt.second <= n.globalY + n.height + 1e-9
+                    val onX = abs(pt.x - n.globalX) < 1e-9 || abs(pt.x - n.globalX - n.width) < 1e-9
+                    val onY = abs(pt.y - n.globalY) < 1e-9 || abs(pt.y - n.globalY - n.height) < 1e-9
+                    val inX = pt.x >= n.globalX - 1e-9 && pt.x <= n.globalX + n.width + 1e-9
+                    val inY = pt.y >= n.globalY - 1e-9 && pt.y <= n.globalY + n.height + 1e-9
                     assertTrue((onX && inY) || (onY && inX), "p=$p $id end $pt not on the border of ${n.nodeId} $n")
                 }
             }
@@ -97,13 +97,13 @@ class test_LayoutTransition {
 
     @Test
     fun routes_with_different_numbers_of_points_are_resampled() {
-        val a = listOf(0.0 to 0.0, 100.0 to 0.0)
-        val b = listOf(0.0 to 0.0, 0.0 to 50.0, 100.0 to 50.0)
+        val a = listOf(GraphPoint(0.0, 0.0), GraphPoint(100.0, 0.0))
+        val b = listOf(GraphPoint(0.0, 0.0), GraphPoint(0.0, 50.0), GraphPoint(100.0, 50.0))
         val half = interpolateRoutes(a, b, 0.5)
-        assertEquals(0.0 to 0.0, half.first())
-        assertEquals(100.0 to 25.0, half.last())
+        assertEquals(GraphPoint(0.0, 0.0), half.first())
+        assertEquals(GraphPoint(100.0, 25.0), half.last())
         val r = resampleRoute(b, 4)
         assertEquals(4, r.size)
-        assertTrue(abs(r[1].second - 50.0) < 1e-9 && abs(r[1].first) < 1e-9, "${r[1]}")
+        assertTrue(abs(r[1].y - 50.0) < 1e-9 && abs(r[1].x) < 1e-9, "${r[1]}")
     }
 }

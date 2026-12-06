@@ -18,7 +18,7 @@ class test_ContainerContentSize {
 
     @Test
     fun collapsed_container_takes_its_measured_content_size() {
-        val result = CompoundLayoutEngine().layout(state(collapsed = true), leafSizesByNodeId = mapOf("c" to (300.0 to 200.0)))
+        val result = CompoundLayoutEngine().layout(state(collapsed = true), leafSizesByNodeId = mapOf("c" to (GraphSize(300.0, 200.0))))
         val c = result.nodeLayoutsById.getValue("c")
         assertEquals(300.0, c.width)
         assertEquals(200.0, c.height)
@@ -28,7 +28,7 @@ class test_ContainerContentSize {
     fun collapsed_container_hints_are_minimums() {
         val result = CompoundLayoutEngine().layout(
             state(collapsed = true, widthHint = 400.0, heightHint = 50.0),
-            leafSizesByNodeId = mapOf("c" to (300.0 to 200.0))
+            leafSizesByNodeId = mapOf("c" to (GraphSize(300.0, 200.0)))
         )
         val c = result.nodeLayoutsById.getValue("c")
         assertEquals(400.0, c.width)
@@ -41,7 +41,7 @@ class test_ContainerContentSize {
         val result = CompoundLayoutEngine().layout(
             state(collapsed = false),
             containerMetricsByNodeId = mapOf("c" to metrics),
-            leafSizesByNodeId = mapOf("c" to (300.0 to 40.0))
+            leafSizesByNodeId = mapOf("c" to (GraphSize(300.0, 40.0)))
         )
         val c = result.nodeLayoutsById.getValue("c")
         assertEquals(300.0, c.width)

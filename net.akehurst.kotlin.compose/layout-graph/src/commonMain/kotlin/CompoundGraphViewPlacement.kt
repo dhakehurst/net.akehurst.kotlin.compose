@@ -117,12 +117,12 @@ internal class ShownPlacementHolder {
 internal data class FocusPlacement(val from: GraphLayoutViewState, val to: GraphLayoutViewState, val screen: Offset)
 
 /** The top left corner of everything a layout draws (nodes and edge routes). */
-internal fun layoutTopLeft(layout: CompoundLayoutResult): Pair<Double, Double> {
+internal fun layoutTopLeft(layout: CompoundLayoutResult): GraphPoint {
     val nodeMinX = layout.nodeLayoutsById.values.minOfOrNull { it.globalX }
-    val edgeMinX = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.first }
+    val edgeMinX = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.x }
     val nodeMinY = layout.nodeLayoutsById.values.minOfOrNull { it.globalY }
-    val edgeMinY = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.second }
-    return (listOfNotNull(nodeMinX, edgeMinX).minOrNull() ?: 0.0) to (listOfNotNull(nodeMinY, edgeMinY).minOrNull() ?: 0.0)
+    val edgeMinY = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.y }
+    return GraphPoint(listOfNotNull(nodeMinX, edgeMinX).minOrNull() ?: 0.0, listOfNotNull(nodeMinY, edgeMinY).minOrNull() ?: 0.0)
 }
 
 /**

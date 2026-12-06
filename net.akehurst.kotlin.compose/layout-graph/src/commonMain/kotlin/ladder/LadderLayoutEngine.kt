@@ -1,6 +1,7 @@
 package net.akehurst.kotlin.compose.layout.ladder
 
 import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition
+import net.akehurst.kotlin.compose.layout.graph.GraphPoint
 import kotlin.math.max
 import kotlin.math.min
 
@@ -81,7 +82,7 @@ data class LadderRungLayout(
     val from: String,
     val to: String,
     /** The line, from start to end: two points for a rung between rails, four for a self-rung. */
-    val points: List<Pair<Double, Double>>,
+    val points: List<GraphPoint>,
     /** Where each position's texts go. */
     val labels: Map<EdgeContentPosition, LadderRect>,
 )
@@ -127,7 +128,7 @@ data class LadderLayoutResult(
         width = width * f,
         height = height * f,
         rails = rails.map { it.copy(x = it.x * f, header = it.header.scaledBy(f), lineTop = it.lineTop * f, lineBottom = it.lineBottom * f) },
-        rungs = rungs.map { r -> r.copy(points = r.points.map { (it.first * f) to (it.second * f) }, labels = r.labels.mapValues { it.value.scaledBy(f) }) },
+        rungs = rungs.map { r -> r.copy(points = r.points.map { GraphPoint(it.x * f, it.y * f) }, labels = r.labels.mapValues { it.value.scaledBy(f) }) },
         bars = bars.map { it.copy(rect = it.rect.scaledBy(f)) },
         groups = groups.map { g ->
             g.copy(
@@ -254,7 +255,7 @@ class LadderLayoutEngine(
                     left += s.width + c.labelGap
                     p to rect
                 }.toMap()
-                LadderRungLayout(r.id, r.from, r.to, listOf(xs to r.y1, loopX to r.y1, loopX to r.y2, xe to r.y2), labels)
+                LadderRungLayout(r.id, r.from, r.to, listOf(GraphPoint(xs, r.y1), GraphPoint(loopX, r.y1), GraphPoint(loopX, r.y2), GraphPoint(xe, r.y2)), labels)
             } else {
                 val fromX = railX[railIndex.getValue(r.from)]
                 val toX = railX[railIndex.getValue(r.to)]
@@ -271,7 +272,7 @@ class LadderLayoutEngine(
                     }
                     p to LadderRect(left, labelBottom - s.height, left + s.width, labelBottom)
                 }.toMap()
-                LadderRungLayout(r.id, r.from, r.to, listOf(xs to r.y1, xe to r.y1), labels)
+                LadderRungLayout(r.id, r.from, r.to, listOf(GraphPoint(xs, r.y1), GraphPoint(xe, r.y1)), labels)
             }
         }
 
@@ -282,7 +283,7 @@ class LadderLayoutEngine(
 
         // ── Move the whole diagram so its top left is at (0, 0) ─────────────
         val rects = rails.map { it.header } + walk.bars.map { it.rect() } + walk.groups.map { it.rect } +
-            rungs.flatMap { r -> r.labels.values + r.points.map { LadderRect(it.first, it.second, it.first, it.second) } }
+            rungs.flatMap { r -> r.labels.values + r.points.map { LadderRect(it.x, it.y, it.x, it.y) } }
         val minX = rects.minOfOrNull { it.left } ?: 0.0
         val maxX = rects.maxOfOrNull { it.right } ?: 0.0
         val minY = min(0.0, rects.minOfOrNull { it.top } ?: 0.0)
@@ -294,7 +295,7 @@ class LadderLayoutEngine(
             width = maxX - minX,
             height = maxY - minY,
             rails = rails.map { it.copy(x = it.x + dx, header = it.header.translated(dx, dy), lineTop = it.lineTop + dy, lineBottom = it.lineBottom + dy) },
-            rungs = rungs.map { r -> r.copy(points = r.points.map { (it.first + dx) to (it.second + dy) }, labels = r.labels.mapValues { it.value.translated(dx, dy) }) },
+            rungs = rungs.map { r -> r.copy(points = r.points.map { GraphPoint(it.x + dx, it.y + dy) }, labels = r.labels.mapValues { it.value.translated(dx, dy) }) },
             bars = walk.bars.map { LadderBarLayout(it.id, it.railId, it.depth, it.rect().translated(dx, dy)) },
             groups = walk.groups.sortedBy { it.depth }.map { g ->
                 g.copy(

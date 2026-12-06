@@ -232,8 +232,8 @@ class test_CompoundRecursiveLayout {
     }
 
     private fun segmentIntersectsRectInterior(
-        a: Pair<Double, Double>,
-        b: Pair<Double, Double>,
+        a: GraphPoint,
+        b: GraphPoint,
         left: Double,
         right: Double,
         top: Double,
@@ -248,8 +248,8 @@ class test_CompoundRecursiveLayout {
             return false
         }
 
-        val dx = b.first - a.first
-        val dy = b.second - a.second
+        val dx = b.x - a.x
+        val dy = b.y - a.y
         var t0 = 0.0
         var t1 = 1.0
 
@@ -271,10 +271,10 @@ class test_CompoundRecursiveLayout {
             }
         }
 
-        if (!clip(-dx, a.first - insetLeft)) return false
-        if (!clip(dx, insetRight - a.first)) return false
-        if (!clip(-dy, a.second - insetTop)) return false
-        if (!clip(dy, insetBottom - a.second)) return false
+        if (!clip(-dx, a.x - insetLeft)) return false
+        if (!clip(dx, insetRight - a.x)) return false
+        if (!clip(-dy, a.y - insetTop)) return false
+        if (!clip(dy, insetBottom - a.y)) return false
         return t0 < t1 && t1 > 0.0 && t0 < 1.0
     }
 }

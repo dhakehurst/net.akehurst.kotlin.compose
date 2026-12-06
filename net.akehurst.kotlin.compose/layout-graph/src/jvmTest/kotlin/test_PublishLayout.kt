@@ -17,7 +17,7 @@ class test_PublishLayout {
     fun stores_the_result_of_the_newest_layout() {
         val newest = mutableStateOf<String?>("a")
         val computed = mutableStateOf<String?>(null)
-        assertTrue(publishLayout(newest, "a") { computed.value = "a" })
+        assertTrue(publishLayout(newest, mutableStateOf(null), "a") { computed.value = "a" })
         assertEquals("a", computed.value)
     }
 
@@ -25,7 +25,7 @@ class test_PublishLayout {
     fun does_not_store_a_result_once_a_newer_layout_has_started() {
         val newest = mutableStateOf<String?>("b")
         val computed = mutableStateOf<String?>(null)
-        assertFalse(publishLayout(newest, "a") { computed.value = "a" })
+        assertFalse(publishLayout(newest, mutableStateOf(null), "a") { computed.value = "a" })
         assertEquals(null, computed.value)
     }
 
@@ -33,7 +33,7 @@ class test_PublishLayout {
     fun does_not_store_a_result_over_one_stored_meanwhile_by_a_newer_layout() {
         val newest = mutableStateOf<String?>("a")
         val computed = mutableStateOf<String?>(null)
-        val published = publishLayout(newest, "a") {
+        val published = publishLayout(newest, mutableStateOf(null), "a") {
             // Layout "b" starts and stores its result on another thread while "a" is storing its own.
             thread {
                 newest.value = "b"
@@ -44,5 +44,27 @@ class test_PublishLayout {
         assertFalse(published)
         assertEquals("b", computed.value)
         assertEquals("b", newest.value)
+    }
+
+    @Test
+    fun an_older_error_does_not_replace_a_newer_result_that_left_the_error_unchanged() {
+        val newest = mutableStateOf<String?>("a")
+        val publishedInputs = mutableStateOf<String?>(null)
+        val error = mutableStateOf<String?>(null)
+        val computed = mutableStateOf<String?>(null)
+        val published = publishLayout(newest, publishedInputs, "a") {
+            // Layout "b" starts and succeeds on another thread: it stores its result and leaves the error null.
+            thread {
+                newest.value = "b"
+                assertTrue(publishLayout(newest, publishedInputs, "b") {
+                    error.value = null
+                    computed.value = "b"
+                })
+            }.join()
+            error.value = "layout a failed"
+        }
+        assertFalse(published)
+        assertEquals(null, error.value)
+        assertEquals("b", computed.value)
     }
 }

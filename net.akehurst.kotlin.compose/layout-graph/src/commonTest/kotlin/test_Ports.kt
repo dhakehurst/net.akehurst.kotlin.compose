@@ -121,11 +121,11 @@ class test_Ports {
 
         val p = assertNotNull(r.nodeLayoutsById["P"])
         val outRoute = r.edgeRoutesByEdgeId.getValue("out")
-        assertEquals(p.globalX + p.width to p.cy(), outRoute.first(), "outward edge starts at the outer side")
-        assertTrue(outRoute[1].first > outRoute[0].first, "and goes right first")
+        assertEquals(GraphPoint(p.globalX + p.width, p.cy()), outRoute.first(), "outward edge starts at the outer side")
+        assertTrue(outRoute[1].x > outRoute[0].x, "and goes right first")
         val inRoute = r.edgeRoutesByEdgeId.getValue("in")
-        assertEquals(p.globalX to p.cy(), inRoute.last(), "inward edge ends at the inner side")
-        assertTrue(inRoute[inRoute.lastIndex - 1].first < inRoute.last().first, "arriving from the left")
+        assertEquals(GraphPoint(p.globalX, p.cy()), inRoute.last(), "inward edge ends at the inner side")
+        assertTrue(inRoute[inRoute.lastIndex - 1].x < inRoute.last().x, "arriving from the left")
     }
 
     @Test

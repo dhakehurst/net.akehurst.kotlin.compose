@@ -59,7 +59,7 @@ object CompoundGraphLayoutViewTags {
 private data class LayoutInputs(
     val layoutKey: Any,
     val containerMetrics: Map<String, ContainerChildHostMetrics>,
-    val contentSizes: Map<String, Pair<Double, Double>>,
+    val contentSizes: Map<String, GraphSize>,
     val density: Float,
 )
 
@@ -81,13 +81,15 @@ private fun GraphLayoutCompoundGraph.copyForLayout(): GraphLayoutCompoundGraph =
  * Compose UI tests), the older layout's last steps run on the background thread that computed it, at the same time
  * as the composition starts the newer layout. Without this check the older result could be stored last, and the
  * view would wait for a layout of its current inputs that never comes. The write runs in a snapshot that is only
- * applied when nothing else stored a result meanwhile.
+ * applied when nothing else stored a result meanwhile: every publish also sets [published] to its inputs, so two
+ * publishes always conflict, even when [write] stores the same value as the other one (such as no error).
  */
-internal fun <T> publishLayout(newest: State<T?>, inputs: T, write: () -> Unit): Boolean {
+internal fun <T> publishLayout(newest: State<T?>, published: MutableState<T?>, inputs: T, write: () -> Unit): Boolean {
     val snapshot = Snapshot.takeMutableSnapshot()
     return try {
         val wrote = snapshot.enter {
             if (newest.value == inputs) {
+                published.value = inputs
                 write()
                 true
             } else false
@@ -185,7 +187,7 @@ private fun CompoundGraphLayoutViewContent(
     var graphLayerCoordinates by remember(state.id, layoutKey) { mutableStateOf<LayoutCoordinates?>(null) }
     val nodeCoordinatesById = remember(state.id, layoutKey) { mutableStateMapOf<String, LayoutCoordinates>() }
     var measuredContentSizes by remember(state.id, layoutKey) {
-        mutableStateOf<Map<String, Pair<Double, Double>>>(emptyMap())
+        mutableStateOf<Map<String, GraphSize>>(emptyMap())
     }
     // The engine works in dp. Everything measured here is in pixels, so convert on the way in,
     // and convert the result back to pixels for placing and drawing.
@@ -199,6 +201,8 @@ private fun CompoundGraphLayoutViewContent(
     val currentOnLayoutError by rememberUpdatedState(onLayoutError)
     // The inputs of the newest layout started. Not read by the composition; see publishLayout.
     val newestLayoutInputs = remember(state.id) { mutableStateOf<LayoutInputs?>(null) }
+    // The inputs of the layout whose result (or error) was stored last; see publishLayout.
+    val publishedLayoutInputs = remember(state.id) { mutableStateOf<LayoutInputs?>(null) }
     LaunchedEffect(state.id, layoutInputs) {
         newestLayoutInputs.value = layoutInputs
         // Copied here, on the UI thread, so the caller can change the graph while the layout runs.
@@ -217,7 +221,7 @@ private fun CompoundGraphLayoutViewContent(
                 }.layout(
                     snapshot,
                     layoutInputs.containerMetrics.mapValues { (_, metrics) -> metrics.scaledBy(pxToDp).roundedToWholeDp() },
-                    layoutInputs.contentSizes.mapValues { (_, size) -> ceilDp(size.first * pxToDp) to ceilDp(size.second * pxToDp) },
+                    layoutInputs.contentSizes.mapValues { (_, size) -> GraphSize(ceilDp(size.width * pxToDp), ceilDp(size.height * pxToDp)) },
                     previous?.scaledBy(pxToDp)
                 ).scaledBy(density.toDouble())
             }
@@ -225,10 +229,10 @@ private fun CompoundGraphLayoutViewContent(
             throw e
         } catch (e: Exception) {
             // An exception here would end the composition (and the app); show it in the view instead.
-            if (publishLayout(newestLayoutInputs, layoutInputs) { layoutError = e }) currentOnLayoutError(e)
+            if (publishLayout(newestLayoutInputs, publishedLayoutInputs, layoutInputs) { layoutError = e }) currentOnLayoutError(e)
             return@LaunchedEffect
         }
-        publishLayout(newestLayoutInputs, layoutInputs) {
+        publishLayout(newestLayoutInputs, publishedLayoutInputs, layoutInputs) {
             layoutError = null
             computedLayout = layoutInputs to result
         }
@@ -331,31 +335,31 @@ private fun CompoundGraphLayoutViewContent(
             val maxGraphY = nodesInGraph.maxOf { it.globalY + it.height }
             val xDividers = nodesInGraph.map { it.globalX + it.width }.distinct().sorted().filter { it > minGraphX && it < maxGraphX }
             val yDividers = nodesInGraph.map { it.globalY + it.height }.distinct().sorted().filter { it > minGraphY && it < maxGraphY }
-            xDividers.map { x -> (x to minGraphY) to (x to maxGraphY) } +
-                yDividers.map { y -> (minGraphX to y) to (maxGraphX to y) }
+            xDividers.map { x -> GraphPoint(x, minGraphY) to GraphPoint(x, maxGraphY) } +
+                yDividers.map { y -> GraphPoint(minGraphX, y) to GraphPoint(maxGraphX, y) }
         }
     }
     val contentOrigins = remember(layoutResult) {
         layoutResult.graphLayoutsById.values
             .filter { it.containerNodeId != null }
             .sortedBy { it.graphId }
-            .map { it.globalOffsetX to it.globalOffsetY }
+            .map { GraphPoint(it.globalOffsetX, it.globalOffsetY) }
     }
 
-    val minX = remember(layoutResult) { layoutTopLeft(layoutResult).first }
-    val minY = remember(layoutResult) { layoutTopLeft(layoutResult).second }
+    val minX = remember(layoutResult) { layoutTopLeft(layoutResult).x }
+    val minY = remember(layoutResult) { layoutTopLeft(layoutResult).y }
     val maxX = remember(layoutResult) {
         val nodeMax = layoutResult.nodeLayoutsById.values.maxOfOrNull { it.globalX + it.width }
         val edgeMax = layoutResult.edgeRoutesByEdgeId.values
             .flatten()
-            .maxOfOrNull { it.first }
+            .maxOfOrNull { it.x }
         listOfNotNull(nodeMax, edgeMax).maxOrNull() ?: 100.0
     }
     val maxY = remember(layoutResult) {
         val nodeMax = layoutResult.nodeLayoutsById.values.maxOfOrNull { it.globalY + it.height }
         val edgeMax = layoutResult.edgeRoutesByEdgeId.values
             .flatten()
-            .maxOfOrNull { it.second }
+            .maxOfOrNull { it.y }
         listOfNotNull(nodeMax, edgeMax).maxOrNull() ?: 100.0
     }
     val totalWidth = (maxX - minX).coerceAtLeast(100.0)
@@ -373,7 +377,7 @@ private fun CompoundGraphLayoutViewContent(
     }
 
     val currentTargetLayout by rememberUpdatedState(targetLayout)
-    val onContentMeasured: (String, Pair<Double, Double>) -> Unit = remember(state.id, layoutKey) {
+    val onContentMeasured: (String, GraphSize) -> Unit = remember(state.id, layoutKey) {
         { nodeId, size ->
             // Nodes still drawn while they fade out are not in the graph any more.
             if (nodeId in currentTargetLayout.nodeLayoutsById && measuredContentSizes[nodeId] != size) {
@@ -424,11 +428,11 @@ private fun CompoundGraphLayoutViewContent(
         val (tMinX, tMinY) = layoutTopLeft(targetLayout)
         val tMaxX = listOfNotNull(
             targetLayout.nodeLayoutsById.values.maxOfOrNull { it.globalX + it.width },
-            targetLayout.edgeRoutesByEdgeId.values.flatten().maxOfOrNull { it.first }
+            targetLayout.edgeRoutesByEdgeId.values.flatten().maxOfOrNull { it.x }
         ).maxOrNull() ?: 100.0
         val tMaxY = listOfNotNull(
             targetLayout.nodeLayoutsById.values.maxOfOrNull { it.globalY + it.height },
-            targetLayout.edgeRoutesByEdgeId.values.flatten().maxOfOrNull { it.second }
+            targetLayout.edgeRoutesByEdgeId.values.flatten().maxOfOrNull { it.y }
         ).maxOrNull() ?: 100.0
         (tMaxX - tMinX).toFloat() to (tMaxY - tMinY).toFloat()
     }

@@ -306,7 +306,7 @@ fun GraphLayoutView(
                         val node = graphState.nodes[index]
                         val position = graphLayoutData.nodePositions[node]
                         if (null != position) {
-                            placeable.placeRelative(x = position.first.roundToInt(), y = position.second.roundToInt())
+                            placeable.placeRelative(x = position.x.roundToInt(), y = position.y.roundToInt())
                         }
                     }
                 }
@@ -329,9 +329,9 @@ fun GraphLayoutView(
                         path = Path().apply {
                             route.forEachIndexed { idx, pt ->
                                 if (0 == idx) {
-                                    moveTo(pt.first.toFloat(), pt.second.toFloat())
+                                    moveTo(pt.x.toFloat(), pt.y.toFloat())
                                 } else {
-                                    lineTo(pt.first.toFloat(), pt.second.toFloat())
+                                    lineTo(pt.x.toFloat(), pt.y.toFloat())
                                 }
                             }
                         },
@@ -400,6 +400,6 @@ private class GraphLayoutInputCache {
 private fun <NT : Any> SugiyamaLayoutData<NT>.scaledBy(f: Double) = SugiyamaLayoutData(
     totalWidth = totalWidth * f,
     totalHeight = totalHeight * f,
-    nodePositions = nodePositions.mapValues { (_, p) -> (p.first * f) to (p.second * f) },
-    edgeRoutes = edgeRoutes.mapValues { (_, route) -> route.map { (x, y) -> (x * f) to (y * f) } }
+    nodePositions = nodePositions.mapValues { (_, p) -> GraphPoint(p.x * f, p.y * f) },
+    edgeRoutes = edgeRoutes.mapValues { (_, route) -> route.map { (x, y) -> GraphPoint(x * f, y * f) } }
 )

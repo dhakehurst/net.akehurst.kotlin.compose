@@ -148,10 +148,10 @@ class test_CompoundCollapseExpand {
         val eps = 1e-5
         val last = route.last()
         val onBoundary =
-            kotlin.math.abs(last.first - containerLayout.globalX) < eps ||
-                kotlin.math.abs(last.first - (containerLayout.globalX + containerLayout.width)) < eps ||
-                kotlin.math.abs(last.second - containerLayout.globalY) < eps ||
-                kotlin.math.abs(last.second - (containerLayout.globalY + containerLayout.height)) < eps
+            kotlin.math.abs(last.x - containerLayout.globalX) < eps ||
+                kotlin.math.abs(last.x - (containerLayout.globalX + containerLayout.width)) < eps ||
+                kotlin.math.abs(last.y - containerLayout.globalY) < eps ||
+                kotlin.math.abs(last.y - (containerLayout.globalY + containerLayout.height)) < eps
         assertTrue(onBoundary, "Last route point $last must lie on container boundary")
     }
 

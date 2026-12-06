@@ -62,7 +62,7 @@ class OrthogonalEdgeRouter(
         fun containsStrict(x: Double, y: Double, e: Double) = x > left + e && x < right - e && y > top + e && y < bottom - e
     }
 
-    fun route(nodes: List<RouterNode>, edges: List<RouterEdge>): Map<String, List<Pair<Double, Double>>> {
+    fun route(nodes: List<RouterNode>, edges: List<RouterEdge>): Map<String, List<GraphPoint>> {
         val nodesById = nodes.associateBy { it.id }
         val rectById = nodes.associate { it.id to Rect(it.x, it.y, it.x + it.width, it.y + it.height) }
 
@@ -90,7 +90,7 @@ class OrthogonalEdgeRouter(
             return if (inward) (outward + 2) % 4 else outward
         }
 
-        val routes = mutableMapOf<String, List<Pair<Double, Double>>>()
+        val routes = mutableMapOf<String, List<GraphPoint>>()
         val scratch = SearchScratch()
         edges.sortedBy { it.id }.forEach { edge ->
             val source = rectById[edge.sourceId] ?: return@forEach
@@ -141,10 +141,10 @@ class OrthogonalEdgeRouter(
         return nudge(routes)
     }
 
-    private fun selfLoop(r: Rect): List<Pair<Double, Double>> {
+    private fun selfLoop(r: Rect): List<GraphPoint> {
         val d = margin * 2
         val x1 = r.right - r.width() / 4
-        return listOf(x1 to r.top, x1 to r.top - d, r.right + d to r.top - d, r.right + d to r.top + r.height() / 4, r.right to r.top + r.height() / 4)
+        return listOf(GraphPoint(x1, r.top), GraphPoint(x1, r.top - d), GraphPoint(r.right + d, r.top - d), GraphPoint(r.right + d, r.top + r.height() / 4), GraphPoint(r.right, r.top + r.height() / 4))
     }
 
     /**
@@ -189,16 +189,16 @@ class OrthogonalEdgeRouter(
     private val dys = intArrayOf(0, 1, 0, -1)
 
     /** The middle of the side of [r] that faces [dir]. */
-    private fun sideMiddle(r: Rect, dir: Int): Pair<Double, Double> = when (dir) {
-        0 -> r.right to r.cy
-        1 -> r.cx to r.bottom
-        2 -> r.left to r.cy
-        else -> r.cx to r.top
+    private fun sideMiddle(r: Rect, dir: Int): GraphPoint = when (dir) {
+        0 -> GraphPoint(r.right, r.cy)
+        1 -> GraphPoint(r.cx, r.bottom)
+        2 -> GraphPoint(r.left, r.cy)
+        else -> GraphPoint(r.cx, r.top)
     }
 
     /** A point [distance] beyond the side of [r] that faces [dir]. */
-    private fun stub(r: Rect, dir: Int, distance: Double): Pair<Double, Double> =
-        sideMiddle(r, dir).let { (x, y) -> (x + dxs[dir] * distance) to (y + dys[dir] * distance) }
+    private fun stub(r: Rect, dir: Int, distance: Double): GraphPoint =
+        sideMiddle(r, dir).let { (x, y) -> GraphPoint(x + dxs[dir] * distance, y + dys[dir] * distance) }
 
     /**
      * [sourceDir] and [targetDir], when given, fix the direction the route leaves the source in and
@@ -211,7 +211,7 @@ class OrthogonalEdgeRouter(
         /** When given, the route may not leave this rectangle. */
         confine: Rect? = null,
         scratch: SearchScratch = SearchScratch()
-    ): List<Pair<Double, Double>> {
+    ): List<GraphPoint> {
         val inflated = obstacles.map { it.inflate(margin) }
         val xs = mutableSetOf<Double>()
         val ys = mutableSetOf<Double>()
@@ -220,8 +220,8 @@ class OrthogonalEdgeRouter(
             xs.add(r.left - margin); xs.add(r.right + margin)
             ys.add(r.top - margin); ys.add(r.bottom + margin)
         }
-        val startPoint = sourceDir?.let { stub(source, it, margin) } ?: (source.cx to source.cy)
-        val endPoint = targetDir?.let { stub(target, it, margin) } ?: (target.cx to target.cy)
+        val startPoint = sourceDir?.let { stub(source, it, margin) } ?: GraphPoint(source.cx, source.cy)
+        val endPoint = targetDir?.let { stub(target, it, margin) } ?: GraphPoint(target.cx, target.cy)
         listOfNotNull(sourceDir?.let { stub(source, it, 2 * margin) }, targetDir?.let { stub(target, it, 2 * margin) }, startPoint, endPoint)
             .forEach { (x, y) -> xs.add(x); ys.add(y) }
         inflated.forEach { r -> xs.add(r.left); xs.add(r.right); ys.add(r.top); ys.add(r.bottom) }
@@ -271,10 +271,10 @@ class OrthogonalEdgeRouter(
             return midBlocked || blockedGridPoint(xi1, yi1) || blockedGridPoint(xi2, yi2)
         }
 
-        val sx = xList.indexOf(startPoint.first)
-        val sy = yList.indexOf(startPoint.second)
-        val tx = xList.indexOf(endPoint.first)
-        val ty = yList.indexOf(endPoint.second)
+        val sx = xList.indexOf(startPoint.x)
+        val sy = yList.indexOf(startPoint.y)
+        val tx = xList.indexOf(endPoint.x)
+        val ty = yList.indexOf(endPoint.y)
         // Coming into the end point from outside the target, opposite to the way it would leave.
         val arrivalDir = targetDir?.let { (it + 2) % 4 }
 
@@ -346,13 +346,13 @@ class OrthogonalEdgeRouter(
         }
         if (end < 0) {
             // No free path: fall back to a single bend.
-            val fallback = listOf(startPoint, endPoint.first to startPoint.second, endPoint)
+            val fallback = listOf(startPoint, GraphPoint(endPoint.x, startPoint.y), endPoint)
             return clipEnds(fallback, source, target, sourceDir, targetDir)
         }
-        val points = mutableListOf<Pair<Double, Double>>()
+        val points = mutableListOf<GraphPoint>()
         var cur = end
         while (cur >= 0) {
-            points.add(xArr[cur / 4 / ny] to yArr[cur / 4 % ny])
+            points.add(GraphPoint(xArr[cur / 4 / ny], yArr[cur / 4 % ny]))
             cur = prev(cur)
         }
         points.reverse()
@@ -428,31 +428,31 @@ class OrthogonalEdgeRouter(
     }
 
     /** Removes repeated and collinear points. */
-    private fun simplify(points: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
-        val dedup = mutableListOf<Pair<Double, Double>>()
+    private fun simplify(points: List<GraphPoint>): List<GraphPoint> {
+        val dedup = mutableListOf<GraphPoint>()
         points.forEach { p -> if (dedup.isEmpty() || !same(dedup.last(), p)) dedup.add(p) }
         if (dedup.size <= 2) return dedup
         val result = mutableListOf(dedup.first())
         for (i in 1 until dedup.size - 1) {
             val a = result.last(); val b = dedup[i]; val c = dedup[i + 1]
-            val collinear = (abs(a.first - b.first) < eps && abs(b.first - c.first) < eps) ||
-                (abs(a.second - b.second) < eps && abs(b.second - c.second) < eps)
+            val collinear = (abs(a.x - b.x) < eps && abs(b.x - c.x) < eps) ||
+                (abs(a.y - b.y) < eps && abs(b.y - c.y) < eps)
             if (!collinear) result.add(b)
         }
         result.add(dedup.last())
         return result
     }
 
-    private fun same(a: Pair<Double, Double>, b: Pair<Double, Double>) = abs(a.first - b.first) < eps && abs(a.second - b.second) < eps
+    private fun same(a: GraphPoint, b: GraphPoint) = abs(a.x - b.x) < eps && abs(a.y - b.y) < eps
 
     /**
      * Moves the first and last point from the node centres to the node borders. An end with a fixed
      * direction already starts outside the node, so the middle of that side is added in front of it.
      */
     private fun clipEnds(
-        points: List<Pair<Double, Double>>, source: Rect, target: Rect,
+        points: List<GraphPoint>, source: Rect, target: Rect,
         sourceDir: Int? = null, targetDir: Int? = null
-    ): List<Pair<Double, Double>> {
+    ): List<GraphPoint> {
         if (points.size < 2) return points
         val result = points.toMutableList()
         if (sourceDir == null) result[0] = exitPoint(points[0], points[1], source) else result.add(0, sideMiddle(source, sourceDir))
@@ -464,12 +464,12 @@ class OrthogonalEdgeRouter(
         return simplify(result)
     }
 
-    private fun exitPoint(inside: Pair<Double, Double>, toward: Pair<Double, Double>, r: Rect): Pair<Double, Double> {
-        val dx = toward.first - inside.first
-        val dy = toward.second - inside.second
+    private fun exitPoint(inside: GraphPoint, toward: GraphPoint, r: Rect): GraphPoint {
+        val dx = toward.x - inside.x
+        val dy = toward.y - inside.y
         return when {
-            abs(dx) > abs(dy) -> (if (dx > 0) r.right else r.left) to inside.second
-            else -> inside.first to (if (dy > 0) r.bottom else r.top)
+            abs(dx) > abs(dy) -> GraphPoint(if (dx > 0) r.right else r.left, inside.y)
+            else -> GraphPoint(inside.x, if (dy > 0) r.bottom else r.top)
         }
     }
 
@@ -477,7 +477,7 @@ class OrthogonalEdgeRouter(
      * Pushes apart segments of different edges that lie on the same line and overlap,
      * so they can be told apart. End segments move their end point along the node border.
      */
-    private fun nudge(routes: Map<String, List<Pair<Double, Double>>>): Map<String, List<Pair<Double, Double>>> {
+    private fun nudge(routes: Map<String, List<GraphPoint>>): Map<String, List<GraphPoint>> {
         val mutable = routes.entries.sortedBy { it.key }.associate { it.key to it.value.toMutableList() }
         // Collect segments: (edgeId, index, horizontal, coordinate, from, to)
         data class Seg(val edgeId: String, val index: Int, val horizontal: Boolean, val coord: Double, val lo: Double, val hi: Double)
@@ -486,10 +486,10 @@ class OrthogonalEdgeRouter(
             (0 until pts.size - 1).mapNotNull { i ->
                 val a = pts[i]; val b = pts[i + 1]
                 when {
-                    abs(a.second - b.second) < eps && abs(a.first - b.first) > eps ->
-                        Seg(id, i, true, a.second, min(a.first, b.first), max(a.first, b.first))
-                    abs(a.first - b.first) < eps && abs(a.second - b.second) > eps ->
-                        Seg(id, i, false, a.first, min(a.second, b.second), max(a.second, b.second))
+                    abs(a.y - b.y) < eps && abs(a.x - b.x) > eps ->
+                        Seg(id, i, true, a.y, min(a.x, b.x), max(a.x, b.x))
+                    abs(a.x - b.x) < eps && abs(a.y - b.y) > eps ->
+                        Seg(id, i, false, a.x, min(a.y, b.y), max(a.y, b.y))
                     else -> null
                 }
             }
@@ -516,11 +516,11 @@ class OrthogonalEdgeRouter(
                     list.forEach { s ->
                         val i = s.index
                         if (s.horizontal) {
-                            pts[i] = pts[i].first to pts[i].second + offset
-                            pts[i + 1] = pts[i + 1].first to pts[i + 1].second + offset
+                            pts[i] = GraphPoint(pts[i].x, pts[i].y + offset)
+                            pts[i + 1] = GraphPoint(pts[i + 1].x, pts[i + 1].y + offset)
                         } else {
-                            pts[i] = pts[i].first + offset to pts[i].second
-                            pts[i + 1] = pts[i + 1].first + offset to pts[i + 1].second
+                            pts[i] = GraphPoint(pts[i].x + offset, pts[i].y)
+                            pts[i + 1] = GraphPoint(pts[i + 1].x + offset, pts[i + 1].y)
                         }
                     }
                 }

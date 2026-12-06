@@ -13,8 +13,8 @@ import kotlin.math.min
 data class SugiyamaLayoutData<NT : Any>(
     val totalWidth: Double = 100.0,
     val totalHeight: Double= 100.0,
-    val nodePositions: Map<NT, Pair<Double, Double>> = emptyMap(),
-    val edgeRoutes: Map<SugiyamaEdge<NT>, List<Pair<Double, Double>>> = emptyMap(),
+    val nodePositions: Map<NT, GraphPoint> = emptyMap(),
+    val edgeRoutes: Map<SugiyamaEdge<NT>, List<GraphPoint>> = emptyMap(),
 ) {
 }
 
@@ -130,7 +130,7 @@ class SugiyamaLayout<NT : Any>(
 
     // Port information for a node
     private data class Port(
-        val position: Pair<Double, Double>,
+        val position: GraphPoint,
         val side: ConnectionSide,
         val angle: Double // angle from node center to port
     )
@@ -639,7 +639,7 @@ class SugiyamaLayout<NT : Any>(
 
     private data class Rect(val left: Double, val top: Double, val right: Double, val bottom: Double)
 
-    private fun getSide(nodePos: Pair<Double, Double>, nodeSize: Pair<Double, Double>, externalPoint: Pair<Double, Double>): ConnectionSide {
+    private fun getSide(nodePos: GraphPoint, nodeSize: GraphSize, externalPoint: GraphPoint): ConnectionSide {
         val (nodeX, nodeY) = nodePos
         val (nodeWidth, nodeHeight) = nodeSize
         val (extX, extY) = externalPoint
@@ -709,9 +709,9 @@ class SugiyamaLayout<NT : Any>(
     /**
      * Computes the angle from node center to a point.
      */
-    private fun computeAngle(center: Pair<Double, Double>, point: Pair<Double, Double>): Double {
-        val dx = point.first - center.first
-        val dy = point.second - center.second
+    private fun computeAngle(center: GraphPoint, point: GraphPoint): Double {
+        val dx = point.x - center.x
+        val dy = point.y - center.y
         return kotlin.math.atan2(dy, dx)
     }
 
@@ -720,10 +720,10 @@ class SugiyamaLayout<NT : Any>(
      */
     private fun assignPorts(
         edgePaths: Map<SugiyamaEdge<NT>, List<SNode<NT>>>,
-        nodePositions: Map<NT, Pair<Double, Double>>,
+        nodePositions: Map<NT, GraphPoint>,
         edges: List<SugiyamaEdge<NT>>,
         layeredEdges: List<SEdge<NT>>,
-        sNodePositions: Map<SNode<NT>, Pair<Double, Double>>
+        sNodePositions: Map<SNode<NT>, GraphPoint>
     ): Map<SugiyamaEdge<NT>, EdgeRoutingInfo<NT>> {
         val result = mutableMapOf<SugiyamaEdge<NT>, EdgeRoutingInfo<NT>>()
 
@@ -758,14 +758,14 @@ class SugiyamaLayout<NT : Any>(
         node: NT,
         edges: List<SugiyamaEdge<NT>>,
         edgePaths: Map<SugiyamaEdge<NT>, List<SNode<NT>>>,
-        nodePositions: Map<NT, Pair<Double, Double>>,
-        sNodePositions: Map<SNode<NT>, Pair<Double, Double>>,
+        nodePositions: Map<NT, GraphPoint>,
+        sNodePositions: Map<SNode<NT>, GraphPoint>,
         result: MutableMap<SugiyamaEdge<NT>, EdgeRoutingInfo<NT>>
     ) {
         val nodePos = nodePositions[node] ?: return
         val nodeW = nodeWidth(node)
         val nodeH = nodeHeight(node)
-        val nodeCenter = Pair(nodePos.first + nodeW / 2, nodePos.second + nodeH / 2)
+        val nodeCenter = GraphPoint(nodePos.x + nodeW / 2, nodePos.y + nodeH / 2)
 
         // Determine the next point for each edge (either next dummy or target)
         val edgeNextPoints = edges.associateWith { edge ->
@@ -777,7 +777,7 @@ class SugiyamaLayout<NT : Any>(
         val edgesBySide = edges.groupBy { edge ->
             val nextPoint = edgeNextPoints[edge]
             if (nextPoint != null) {
-                getSide(nodePos, Pair(nodeW, nodeH), nextPoint)
+                getSide(nodePos, GraphSize(nodeW, nodeH), nextPoint)
             } else {
                 ConnectionSide.BOTTOM
             }
@@ -785,7 +785,7 @@ class SugiyamaLayout<NT : Any>(
 
         // Assign ports for each side
         edgesBySide.forEach { (side, sideEdges) ->
-            val ports = generatePortsOnSide(nodePos, Pair(nodeW, nodeH), side, sideEdges.size)
+            val ports = generatePortsOnSide(nodePos, GraphSize(nodeW, nodeH), side, sideEdges.size)
 
             // Sort edges by angle/direction for better distribution
             val sortedEdges = sideEdges.sortedBy { edge ->
@@ -799,7 +799,7 @@ class SugiyamaLayout<NT : Any>(
                 result[edge] = if (existing != null) {
                     existing.copy(sourcePort = port)
                 } else {
-                    EdgeRoutingInfo(edge, port, Port(Pair(0.0, 0.0), ConnectionSide.TOP, 0.0))
+                    EdgeRoutingInfo(edge, port, Port(GraphPoint(0.0, 0.0), ConnectionSide.TOP, 0.0))
                 }
             }
         }
@@ -812,14 +812,14 @@ class SugiyamaLayout<NT : Any>(
         node: NT,
         edges: List<SugiyamaEdge<NT>>,
         edgePaths: Map<SugiyamaEdge<NT>, List<SNode<NT>>>,
-        nodePositions: Map<NT, Pair<Double, Double>>,
-        sNodePositions: Map<SNode<NT>, Pair<Double, Double>>,
+        nodePositions: Map<NT, GraphPoint>,
+        sNodePositions: Map<SNode<NT>, GraphPoint>,
         result: MutableMap<SugiyamaEdge<NT>, EdgeRoutingInfo<NT>>
     ) {
         val nodePos = nodePositions[node] ?: return
         val nodeW = nodeWidth(node)
         val nodeH = nodeHeight(node)
-        val nodeCenter = Pair(nodePos.first + nodeW / 2, nodePos.second + nodeH / 2)
+        val nodeCenter = GraphPoint(nodePos.x + nodeW / 2, nodePos.y + nodeH / 2)
 
         // Determine the previous point for each edge
         val edgePrevPoints = edges.associateWith { edge ->
@@ -831,7 +831,7 @@ class SugiyamaLayout<NT : Any>(
         val edgesBySide = edges.groupBy { edge ->
             val prevPoint = edgePrevPoints[edge]
             if (prevPoint != null) {
-                getSide(nodePos, Pair(nodeW, nodeH), prevPoint)
+                getSide(nodePos, GraphSize(nodeW, nodeH), prevPoint)
             } else {
                 ConnectionSide.TOP
             }
@@ -839,7 +839,7 @@ class SugiyamaLayout<NT : Any>(
 
         // Assign ports for each side
         edgesBySide.forEach { (side, sideEdges) ->
-            val ports = generatePortsOnSide(nodePos, Pair(nodeW, nodeH), side, sideEdges.size)
+            val ports = generatePortsOnSide(nodePos, GraphSize(nodeW, nodeH), side, sideEdges.size)
 
             // Sort edges by angle/direction
             val sortedEdges = sideEdges.sortedBy { edge ->
@@ -853,7 +853,7 @@ class SugiyamaLayout<NT : Any>(
                 result[edge] = if (existing != null) {
                     existing.copy(targetPort = port)
                 } else {
-                    EdgeRoutingInfo(edge, Port(Pair(0.0, 0.0), ConnectionSide.TOP, 0.0), port)
+                    EdgeRoutingInfo(edge, Port(GraphPoint(0.0, 0.0), ConnectionSide.TOP, 0.0), port)
                 }
             }
         }
@@ -863,10 +863,10 @@ class SugiyamaLayout<NT : Any>(
      * Creates an orthogonal route from start to end, avoiding obstacles.
      */
     private fun createOrthogonalRoute(
-        centerPath: List<Pair<Double, Double>>,
-        nodePositions: Map<NT, Pair<Double, Double>>,
+        centerPath: List<GraphPoint>,
+        nodePositions: Map<NT, GraphPoint>,
         routingInfo: EdgeRoutingInfo<NT>?
-    ): List<Pair<Double, Double>> {
+    ): List<GraphPoint> {
         if (centerPath.size < 2) return centerPath
 
         val startPoint = centerPath.first()
@@ -879,14 +879,14 @@ class SugiyamaLayout<NT : Any>(
             val w = nodeWidth(node)
             val h = nodeHeight(node)
             Rect(
-                pos.first - clearance,
-                pos.second - clearance,
-                pos.first + w + clearance,
-                pos.second + h + clearance
+                pos.x - clearance,
+                pos.y - clearance,
+                pos.x + w + clearance,
+                pos.y + h + clearance
             )
         }
 
-        val route = mutableListOf<Pair<Double, Double>>()
+        val route = mutableListOf<GraphPoint>()
         route.add(startPoint)
 
         // Get port sides if available
@@ -939,14 +939,14 @@ class SugiyamaLayout<NT : Any>(
      * Creates initial bend point based on port side.
      */
     private fun createInitialBend(
-        start: Pair<Double, Double>,
-        target: Pair<Double, Double>,
+        start: GraphPoint,
+        target: GraphPoint,
         side: ConnectionSide?
-    ): Pair<Double, Double> {
+    ): GraphPoint {
         return when (side) {
-            ConnectionSide.LEFT, ConnectionSide.RIGHT -> Pair(target.first, start.second)
-            ConnectionSide.TOP, ConnectionSide.BOTTOM -> Pair(start.first, target.second)
-            null -> Pair(start.first, target.second) // default
+            ConnectionSide.LEFT, ConnectionSide.RIGHT -> GraphPoint(target.x, start.y)
+            ConnectionSide.TOP, ConnectionSide.BOTTOM -> GraphPoint(start.x, target.y)
+            null -> GraphPoint(start.x, target.y) // default
         }
     }
 
@@ -954,14 +954,14 @@ class SugiyamaLayout<NT : Any>(
      * Creates final bend point based on port side.
      */
     private fun createFinalBend(
-        source: Pair<Double, Double>,
-        end: Pair<Double, Double>,
+        source: GraphPoint,
+        end: GraphPoint,
         side: ConnectionSide?
-    ): Pair<Double, Double> {
+    ): GraphPoint {
         return when (side) {
-            ConnectionSide.LEFT, ConnectionSide.RIGHT -> Pair(source.first, end.second)
-            ConnectionSide.TOP, ConnectionSide.BOTTOM -> Pair(end.first, source.second)
-            null -> Pair(end.first, source.second) // default
+            ConnectionSide.LEFT, ConnectionSide.RIGHT -> GraphPoint(source.x, end.y)
+            ConnectionSide.TOP, ConnectionSide.BOTTOM -> GraphPoint(end.x, source.y)
+            null -> GraphPoint(end.x, source.y) // default
         }
     }
 
@@ -969,26 +969,26 @@ class SugiyamaLayout<NT : Any>(
      * Creates a simple orthogonal path between two points.
      */
     private fun createSimpleOrthogonalPath(
-        start: Pair<Double, Double>,
-        end: Pair<Double, Double>,
+        start: GraphPoint,
+        end: GraphPoint,
         startSide: ConnectionSide?,
         endSide: ConnectionSide?
-    ): List<Pair<Double, Double>> {
-        val result = mutableListOf<Pair<Double, Double>>()
+    ): List<GraphPoint> {
+        val result = mutableListOf<GraphPoint>()
 
         // Determine routing based on sides
         when {
             startSide == ConnectionSide.LEFT || startSide == ConnectionSide.RIGHT -> {
                 // Exit horizontally, then turn vertically
-                result.add(Pair(end.first, start.second))
+                result.add(GraphPoint(end.x, start.y))
             }
             startSide == ConnectionSide.TOP || startSide == ConnectionSide.BOTTOM -> {
                 // Exit vertically, then turn horizontally
-                result.add(Pair(start.first, end.second))
+                result.add(GraphPoint(start.x, end.y))
             }
             else -> {
                 // Default: vertical then horizontal
-                result.add(Pair(start.first, end.second))
+                result.add(GraphPoint(start.x, end.y))
             }
         }
 
@@ -999,25 +999,25 @@ class SugiyamaLayout<NT : Any>(
      * Creates orthogonal segment avoiding obstacles.
      */
     private fun createOrthogonalSegment(
-        from: Pair<Double, Double>,
-        via: Pair<Double, Double>,
-        to: Pair<Double, Double>,
+        from: GraphPoint,
+        via: GraphPoint,
+        to: GraphPoint,
         obstacles: List<Rect>
-    ): List<Pair<Double, Double>> {
-        val result = mutableListOf<Pair<Double, Double>>()
+    ): List<GraphPoint> {
+        val result = mutableListOf<GraphPoint>()
 
         // Route through via point with orthogonal turns
-        if (from.first != via.first && from.second != via.second) {
+        if (from.x != via.x && from.y != via.y) {
             // Need two segments to reach via
-            val midY = (from.second + via.second) / 2
+            val midY = (from.y + via.y) / 2
 
             // Check if horizontal path at midY is clear
-            if (isHorizontalPathClear(from.first, via.first, midY, obstacles)) {
-                result.add(Pair(from.first, midY))
-                result.add(Pair(via.first, midY))
+            if (isHorizontalPathClear(from.x, via.x, midY, obstacles)) {
+                result.add(GraphPoint(from.x, midY))
+                result.add(GraphPoint(via.x, midY))
             } else {
                 // Try routing around obstacles
-                result.add(Pair(via.first, from.second))
+                result.add(GraphPoint(via.x, from.y))
             }
         }
 
@@ -1045,10 +1045,10 @@ class SugiyamaLayout<NT : Any>(
     /**
      * Removes redundant collinear points from a path.
      */
-    private fun cleanupPath(path: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
+    private fun cleanupPath(path: List<GraphPoint>): List<GraphPoint> {
         if (path.size <= 2) return path
 
-        val cleaned = mutableListOf<Pair<Double, Double>>()
+        val cleaned = mutableListOf<GraphPoint>()
         cleaned.add(path.first())
 
         for (i in 1 until path.size - 1) {
@@ -1057,8 +1057,8 @@ class SugiyamaLayout<NT : Any>(
             val next = path[i + 1]
 
             // Check if current point is on the line between prev and next
-            val isCollinear = (prev.first == current.first && current.first == next.first) ||
-                             (prev.second == current.second && current.second == next.second)
+            val isCollinear = (prev.x == current.x && current.x == next.x) ||
+                             (prev.y == current.y && current.y == next.y)
 
             if (!isCollinear) {
                 cleaned.add(current)
@@ -1073,8 +1073,8 @@ class SugiyamaLayout<NT : Any>(
      * Generates evenly distributed ports on a given side of a node.
      */
     private fun generatePortsOnSide(
-        nodePos: Pair<Double, Double>,
-        nodeSize: Pair<Double, Double>,
+        nodePos: GraphPoint,
+        nodeSize: GraphSize,
         side: ConnectionSide,
         count: Int,
         inset: Double = 5.0
@@ -1082,19 +1082,19 @@ class SugiyamaLayout<NT : Any>(
         val (nodeX, nodeY) = nodePos
         val (nodeW, nodeH) = nodeSize
         val ports = mutableListOf<Port>()
-        val nodeCenter = Pair(nodeX + nodeW / 2, nodeY + nodeH / 2)
+        val nodeCenter = GraphPoint(nodeX + nodeW / 2, nodeY + nodeH / 2)
 
         when (side) {
             ConnectionSide.TOP, ConnectionSide.BOTTOM -> {
                 val y = if (side == ConnectionSide.TOP) nodeY else nodeY + nodeH
                 val availableWidth = nodeW - 2 * inset
                 if (availableWidth <= 0 || count == 0) {
-                    ports.add(Port(Pair(nodeX + nodeW / 2, y), side, computeAngle(nodeCenter, Pair(nodeX + nodeW / 2, y))))
+                    ports.add(Port(GraphPoint(nodeX + nodeW / 2, y), side, computeAngle(nodeCenter, GraphPoint(nodeX + nodeW / 2, y))))
                 } else {
                     val spacing = availableWidth / (count + 1)
                     for (i in 1..count) {
                         val x = nodeX + inset + i * spacing
-                        val pos = Pair(x, y)
+                        val pos = GraphPoint(x, y)
                         ports.add(Port(pos, side, computeAngle(nodeCenter, pos)))
                     }
                 }
@@ -1103,12 +1103,12 @@ class SugiyamaLayout<NT : Any>(
                 val x = if (side == ConnectionSide.LEFT) nodeX else nodeX + nodeW
                 val availableHeight = nodeH - 2 * inset
                 if (availableHeight <= 0 || count == 0) {
-                    ports.add(Port(Pair(x, nodeY + nodeH / 2), side, computeAngle(nodeCenter, Pair(x, nodeY + nodeH / 2))))
+                    ports.add(Port(GraphPoint(x, nodeY + nodeH / 2), side, computeAngle(nodeCenter, GraphPoint(x, nodeY + nodeH / 2))))
                 } else {
                     val spacing = availableHeight / (count + 1)
                     for (i in 1..count) {
                         val y = nodeY + inset + i * spacing
-                        val pos = Pair(x, y)
+                        val pos = GraphPoint(x, y)
                         ports.add(Port(pos, side, computeAngle(nodeCenter, pos)))
                     }
                 }
@@ -1194,8 +1194,8 @@ class SugiyamaLayout<NT : Any>(
         selfLoops: List<SugiyamaEdge<NT>>,
         multiEdges: Map<SugiyamaEdge<NT>, Int>
     ): SugiyamaLayoutData<NT> {
-        val nodePositions = mutableMapOf<NT, Pair<Double, Double>>()
-        val dummyPositions = mutableMapOf<SNode<NT>, Pair<Double, Double>>()
+        val nodePositions = mutableMapOf<NT, GraphPoint>()
+        val dummyPositions = mutableMapOf<SNode<NT>, GraphPoint>()
 
         // Calculate layer dimensions and positions
         val layerWidths = layeredNodes.map { it.sumOf { sNode -> sNode.originalNode?.let { nodeWidth(it) } ?: 0.0 } + (it.size - 1).coerceAtLeast(0) * nodeSpacing }
@@ -1214,7 +1214,7 @@ class SugiyamaLayout<NT : Any>(
             val currentLayerTop = layerTops[layerIndex]
             layer.forEach { sNode ->
                 val nodeW = sNode.originalNode?.let(nodeWidth) ?: 0.0
-                val pos = Pair(centreX.getValue(sNode) - nodeW / 2.0, currentLayerTop) // this is top-left
+                val pos = GraphPoint(centreX.getValue(sNode) - nodeW / 2.0, currentLayerTop) // this is top-left
                 if (sNode.isDummy) {
                     dummyPositions[sNode] = pos
                 } else {
@@ -1228,7 +1228,7 @@ class SugiyamaLayout<NT : Any>(
             val pos = if (sNode.isDummy) dummyPositions[sNode]!! else nodePositions[sNode.originalNode!!]!!
             val w = sNode.originalNode?.let(nodeWidth) ?: 0.0
             val h = sNode.originalNode?.let(nodeHeight) ?: 0.0
-            Pair(pos.first + w / 2, pos.second + h / 2)
+            GraphPoint(pos.x + w / 2, pos.y + h / 2)
         }
 
         // Build paths through dummy nodes for each original edge
@@ -1275,7 +1275,7 @@ class SugiyamaLayout<NT : Any>(
             unadjustedAcyclicEdgeRoutes
         }
 
-        val finalEdgeRoutes = mutableMapOf<SugiyamaEdge<NT>, List<Pair<Double, Double>>>()
+        val finalEdgeRoutes = mutableMapOf<SugiyamaEdge<NT>, List<GraphPoint>>()
 
         // Add routes for regular edges (including reversed ones)
         val reversedEdgeSet = reversedEdges.toSet()
@@ -1306,7 +1306,7 @@ class SugiyamaLayout<NT : Any>(
             }
         }
 
-        val totalWidth = nodePositions.entries.maxOfOrNull { (n, p) -> p.first + nodeWidth(n) } ?: 0.0
+        val totalWidth = nodePositions.entries.maxOfOrNull { (n, p) -> p.x + nodeWidth(n) } ?: 0.0
         val totalHeight = (layerTops.lastOrNull() ?: 0.0) + (layerHeights.lastOrNull() ?: 0.0)
         return SugiyamaLayoutData(totalWidth, totalHeight, nodePositions, finalEdgeRoutes)
     }
@@ -1316,8 +1316,8 @@ class SugiyamaLayout<NT : Any>(
      */
     private fun createSelfLoopRoute(
         node: NT,
-        nodePositions: Map<NT, Pair<Double, Double>>
-    ): List<Pair<Double, Double>> {
+        nodePositions: Map<NT, GraphPoint>
+    ): List<GraphPoint> {
         val nodePos = nodePositions[node] ?: return emptyList()
         val nodeW = nodeWidth(node)
         val nodeH = nodeHeight(node)
@@ -1326,16 +1326,16 @@ class SugiyamaLayout<NT : Any>(
         val loopWidth = nodeW * 0.5
         val loopHeight = nodeH * 0.5
 
-        val startX = nodePos.first + nodeW
-        val startY = nodePos.second + nodeH * 0.25
-        val endY = nodePos.second + nodeH * 0.75
+        val startX = nodePos.x + nodeW
+        val startY = nodePos.y + nodeH * 0.25
+        val endY = nodePos.y + nodeH * 0.75
 
         return listOf(
-            Pair(startX, startY),
-            Pair(startX + loopWidth, startY),
-            Pair(startX + loopWidth, startY + loopHeight),
-            Pair(startX + loopWidth, endY),
-            Pair(startX, endY)
+            GraphPoint(startX, startY),
+            GraphPoint(startX + loopWidth, startY),
+            GraphPoint(startX + loopWidth, startY + loopHeight),
+            GraphPoint(startX + loopWidth, endY),
+            GraphPoint(startX, endY)
         )
     }
 }
