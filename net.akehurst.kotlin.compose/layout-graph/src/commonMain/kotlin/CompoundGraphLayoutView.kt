@@ -106,42 +106,13 @@ fun CompoundGraphLayoutView(
      * layout, until the user pans or zooms. It is done again for a new [state] id.
      */
     initialView: InitialViewPlacement = InitialViewPlacement.AS_GIVEN,
-    /**
-     * When true, an edge label that would overlap another edge label slides along its own edge to the
-     * nearest place where it overlaps no other label and no node. Labels that do not overlap stay put.
-     */
-    avoidLabelOverlap: Boolean = true,
-    /**
-     * For [EdgeRouting.DIRECT]: space left between each end of an edge and the drawn border of its node,
-     * so lines and end symbols stop just short of the node.
-     */
-    directEdgeEndGap: Dp = DEFAULT_DIRECT_EDGE_END_GAP,
+    /** Label placement, edge end gap, relayout behaviour and zoom range; see [CompoundGraphLayoutOptions]. */
+    options: CompoundGraphLayoutOptions = CompoundGraphLayoutOptions(),
     /**
      * Shown, centred in the view, while the first layout of [state] is computed. The layout runs off the
      * UI thread; later layouts (after measuring, or for a new [layoutKey]) keep the previous one on screen.
      */
     layingOutPlaceholder: @Composable () -> Unit = {},
-    /**
-     * A node that stays where it is on the screen when a new layout replaces the one shown, for example the
-     * node the user just expanded or collapsed. When it is in both layouts the view changes the offset (not the
-     * zoom) so that its centre stays put, and calls [updateView] with it; this takes the place of [initialView]
-     * for that layout. Otherwise, and for the first layout, [initialView] applies as usual.
-     */
-    focusNodeId: String? = null,
-    /**
-     * Length of the animated transition when a new layout replaces the one shown (for the same [state] id):
-     * nodes move and resize to their new places, new nodes fade in growing out of the node they belong to
-     * or are connected to, removed nodes and edges fade out, and with [focusNodeId] the view moves with them
-     * so the focus node stays still. Clicks are ignored while it runs. 0 (the default) switches at once.
-     */
-    relayoutAnimationMillis: Int = 0,
-    /**
-     * When true, a new layout of the same [state] id starts from the one shown: nodes keep their layers and
-     * their order within a layer, unless reordering gives fewer edge crossings (for layered layouts, see
-     * [SugiyamaChildLayout]). The layout of a graph then depends on what was shown before. False (the default)
-     * lays out each time from scratch.
-     */
-    stableRelayout: Boolean = false,
     /**
      * Shown, filling the view, instead of the graph when the layout fails, for example because the graph is
      * invalid (see [validateInvariants]). It receives the exception. It is replaced by the graph as soon as a
@@ -150,17 +121,14 @@ fun CompoundGraphLayoutView(
     layoutErrorContent: @Composable (Throwable) -> Unit = { DefaultLayoutErrorContent(it) },
     /** Called with the exception each time a layout fails, for example to log it; [layoutErrorContent] is shown as well. */
     onLayoutError: (Throwable) -> Unit = {},
-    /**
-     * The smallest zoom the user can zoom out to (pinch or scroll wheel), and the furthest
-     * [InitialViewPlacement.FIT_AND_CENTRE] zooms out. Null (the default) is the zoom at which the whole graph
-     * just fits the view, but at least down to 0.5 for a graph that is smaller than that.
-     */
-    minZoom: Float? = null,
-    /** The largest zoom the user can zoom in to (pinch or scroll wheel). */
-    maxZoom: Float = DEFAULT_MAX_ZOOM,
 ) {
     CompositionLocalProvider(LocalCompoundGraphLayoutColors provides colors) {
-        CompoundGraphLayoutViewContent(state, viewState, updateView, modifier, layoutKey, colors, initialView, avoidLabelOverlap, directEdgeEndGap, layingOutPlaceholder, focusNodeId, relayoutAnimationMillis, stableRelayout, layoutErrorContent, onLayoutError, minZoom, maxZoom)
+        CompoundGraphLayoutViewContent(
+            state, viewState, updateView, modifier, layoutKey, colors, initialView,
+            options.avoidLabelOverlap, options.directEdgeEndGap, layingOutPlaceholder, options.focusNodeId,
+            options.relayoutAnimationMillis, options.stableRelayout, layoutErrorContent, onLayoutError,
+            options.minZoom, options.maxZoom,
+        )
     }
 }
 

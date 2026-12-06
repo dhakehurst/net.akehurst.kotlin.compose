@@ -27,7 +27,7 @@ internal fun nodeBoundsInLayer(
     return graphLayerCoordinates.localBoundingBoxOf(nodeCoordinates, clipBounds = false)
 }
 
-/** Default for the `directEdgeEndGap` of [CompoundGraphLayoutView]. */
+/** Default for [CompoundGraphLayoutOptions.directEdgeEndGap]. */
 val DEFAULT_DIRECT_EDGE_END_GAP: Dp = 2.dp
 
 /**

@@ -48,7 +48,7 @@ internal fun initialViewState(
  * also used when the sizes needed to fit the graph are not known yet.
  */
 internal const val DEFAULT_MIN_ZOOM = 0.5f
-/** Default for the `maxZoom` of [CompoundGraphLayoutView] and the ladder view. */
+/** Default for [CompoundGraphLayoutOptions.maxZoom] and the `maxZoom` of the ladder view. */
 const val DEFAULT_MAX_ZOOM = 5f
 
 /**

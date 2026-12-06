@@ -44,6 +44,8 @@ internal fun composeLayout(
         val (width, height) = if (layoutWidth >= naturalWidth && layoutHeight >= naturalHeight) {
             // The usual case once the layout has the content's size: with at least the natural width
             // and height the content needs no more of either, so no more intrinsic queries are needed.
+            // This assumes content does not need more width at a greater height (or the reverse); content
+            // that does, such as Modifier.aspectRatio, is kept to the layout size, which is where edges end.
             layoutWidth to layoutHeight
         } else {
             // maxIntrinsicWidth takes the available height, and maxIntrinsicHeight the chosen width.

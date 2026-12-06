@@ -49,7 +49,7 @@ class test_StableRelayout {
                 Box(Modifier.size(800.dp, 600.dp).background(Color.White)) {
                     CompoundGraphLayoutView(
                         state = s, viewState = view, updateView = { o, z -> view = GraphLayoutViewState(z, o) },
-                        modifier = Modifier.fillMaxSize(), layoutKey = layoutKey, stableRelayout = stable,
+                        modifier = Modifier.fillMaxSize(), layoutKey = layoutKey, options = CompoundGraphLayoutOptions(stableRelayout = stable),
                     )
                 }
             }
