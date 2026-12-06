@@ -20,6 +20,12 @@ kotlin {
                 implementation(project(":components"))
             }
         }
+        jvmTest {
+            dependencies {
+                implementation(libs.compose.ui.test)
+                implementation(compose.desktop.currentOs)
+            }
+        }
         val jvmDemo by getting {
             dependencies {
                 // OS specific desktop runtime is only needed to run the demos; applications choose their own
