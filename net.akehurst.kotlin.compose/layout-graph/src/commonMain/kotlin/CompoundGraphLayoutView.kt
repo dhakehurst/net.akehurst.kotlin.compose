@@ -1,6 +1,7 @@
 package net.akehurst.kotlin.compose.layout.graph
 
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
@@ -71,6 +72,31 @@ private fun GraphLayoutCompoundGraph.copyForLayout(): GraphLayoutCompoundGraph =
     edges = edges.toMutableMap(),
     children = children.mapValuesTo(mutableMapOf()) { (_, child) -> child.copyForLayout() },
 )
+
+/**
+ * Runs [write] (which stores the result of the layout of [inputs]) unless a newer layout has been started, or has
+ * already stored its result, in the meantime; returns whether it ran.
+ *
+ * Normally a newer layout cancels the older one first. But when the effect's dispatcher does not dispatch (as in
+ * Compose UI tests), the older layout's last steps run on the background thread that computed it, at the same time
+ * as the composition starts the newer layout. Without this check the older result could be stored last, and the
+ * view would wait for a layout of its current inputs that never comes. The write runs in a snapshot that is only
+ * applied when nothing else stored a result meanwhile.
+ */
+internal fun <T> publishLayout(newest: State<T?>, inputs: T, write: () -> Unit): Boolean {
+    val snapshot = Snapshot.takeMutableSnapshot()
+    return try {
+        val wrote = snapshot.enter {
+            if (newest.value == inputs) {
+                write()
+                true
+            } else false
+        }
+        wrote && snapshot.apply().succeeded
+    } finally {
+        snapshot.dispose()
+    }
+}
 
 /**
  * Renders a [GraphLayoutCompoundGraphState] using the [CompoundLayoutEngine].
@@ -171,7 +197,10 @@ private fun CompoundGraphLayoutViewContent(
     // The exception of the latest layout, when it failed; null once a layout succeeds.
     var layoutError by remember(state.id) { mutableStateOf<Throwable?>(null) }
     val currentOnLayoutError by rememberUpdatedState(onLayoutError)
+    // The inputs of the newest layout started. Not read by the composition; see publishLayout.
+    val newestLayoutInputs = remember(state.id) { mutableStateOf<LayoutInputs?>(null) }
     LaunchedEffect(state.id, layoutInputs) {
+        newestLayoutInputs.value = layoutInputs
         // Copied here, on the UI thread, so the caller can change the graph while the layout runs.
         val snapshot = state.copyForLayout()
         val previous = if (stableRelayout) computedLayout?.second else null
@@ -196,12 +225,13 @@ private fun CompoundGraphLayoutViewContent(
             throw e
         } catch (e: Exception) {
             // An exception here would end the composition (and the app); show it in the view instead.
-            layoutError = e
-            currentOnLayoutError(e)
+            if (publishLayout(newestLayoutInputs, layoutInputs) { layoutError = e }) currentOnLayoutError(e)
             return@LaunchedEffect
         }
-        layoutError = null
-        computedLayout = layoutInputs to result
+        publishLayout(newestLayoutInputs, layoutInputs) {
+            layoutError = null
+            computedLayout = layoutInputs to result
+        }
     }
     layoutError?.let { error ->
         Box(modifier = modifier.testTag(CompoundGraphLayoutViewTags.LAYOUT_ERROR)) {
