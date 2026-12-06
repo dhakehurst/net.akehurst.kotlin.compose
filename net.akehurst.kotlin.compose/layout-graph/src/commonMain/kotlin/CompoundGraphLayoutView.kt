@@ -518,9 +518,17 @@ private fun composeLayout(
         val naturalWidth = measurable.maxIntrinsicWidth(Constraints.Infinity)
         val naturalHeight = measurable.maxIntrinsicHeight(naturalWidth)
         onContentMeasured(childNode.nodeId, naturalWidth.toDouble() to naturalHeight.toDouble())
-        // maxIntrinsicWidth takes the available height, and maxIntrinsicHeight the chosen width.
-        val width = max(measurable.maxIntrinsicWidth(childNode.height.roundToInt()), childNode.width.roundToInt())
-        val height = max(measurable.maxIntrinsicHeight(width), childNode.height.roundToInt())
+        val layoutWidth = childNode.width.roundToInt()
+        val layoutHeight = childNode.height.roundToInt()
+        val (width, height) = if (layoutWidth >= naturalWidth && layoutHeight >= naturalHeight) {
+            // The usual case once the layout has the content's size: with at least the natural width
+            // and height the content needs no more of either, so no more intrinsic queries are needed.
+            layoutWidth to layoutHeight
+        } else {
+            // maxIntrinsicWidth takes the available height, and maxIntrinsicHeight the chosen width.
+            val w = max(measurable.maxIntrinsicWidth(layoutHeight), layoutWidth)
+            w to max(measurable.maxIntrinsicHeight(w), layoutHeight)
+        }
         measurable.measure(Constraints.fixed(width, height))
     }
     val requiredChildWidth = requiredChildHostWidth(placeables.map { it.width.toDouble() }, childNodes, contentOriginX)
@@ -545,6 +553,20 @@ private fun composeLayout(
                 (childNode.globalY - contentOriginY).roundToInt()
             )
         }
+    }
+}
+
+/** The last placed edge label centres, kept while their inputs (the key) are unchanged. */
+private class LabelCentresCache {
+    private var key: Any? = null
+    private var centres: List<Offset> = emptyList()
+
+    fun get(key: Any, compute: () -> List<Offset>): List<Offset> {
+        if (key != this.key) {
+            centres = compute()
+            this.key = key
+        }
+        return centres
     }
 }
 
@@ -1138,6 +1160,21 @@ private fun CompoundGraphLayoutViewContent(
         }
         collect(state.root)
     }
+    // Dividing lines (global coordinates) between the regions of each tessellated graph, worked out once per layout.
+    val tessellationDividers = remember(layoutResult, tessellatedGraphIds) {
+        tessellatedGraphIds.flatMap { graphId ->
+            val nodesInGraph = layoutResult.nodeLayoutsById.values.filter { it.ownerGraphId == graphId }
+            if (nodesInGraph.size < 2) return@flatMap emptyList()
+            val minGraphX = nodesInGraph.minOf { it.globalX }
+            val maxGraphX = nodesInGraph.maxOf { it.globalX + it.width }
+            val minGraphY = nodesInGraph.minOf { it.globalY }
+            val maxGraphY = nodesInGraph.maxOf { it.globalY + it.height }
+            val xDividers = nodesInGraph.map { it.globalX + it.width }.distinct().sorted().filter { it > minGraphX && it < maxGraphX }
+            val yDividers = nodesInGraph.map { it.globalY + it.height }.distinct().sorted().filter { it > minGraphY && it < maxGraphY }
+            xDividers.map { x -> (x to minGraphY) to (x to maxGraphY) } +
+                yDividers.map { y -> (minGraphX to y) to (maxGraphX to y) }
+        }
+    }
     val contentOrigins = remember(layoutResult) {
         layoutResult.graphLayoutsById.values
             .filter { it.containerNodeId != null }
@@ -1378,45 +1415,13 @@ private fun CompoundGraphLayoutViewContent(
                         }
                 ) {
                     // Draw tessellation separators once per tessellated graph to avoid doubled region borders.
-                    tessellatedGraphIds.forEach { graphId ->
-                        val nodesInGraph = layoutResult.nodeLayoutsById.values
-                            .filter { it.ownerGraphId == graphId }
-                        if (nodesInGraph.size >= 2) {
-                            val minGraphX = nodesInGraph.minOf { it.globalX }
-                            val maxGraphX = nodesInGraph.maxOf { it.globalX + it.width }
-                            val minGraphY = nodesInGraph.minOf { it.globalY }
-                            val maxGraphY = nodesInGraph.maxOf { it.globalY + it.height }
-
-                            val xDividers = nodesInGraph
-                                .map { it.globalX + it.width }
-                                .distinct()
-                                .sorted()
-                                .filter { it > minGraphX && it < maxGraphX }
-                            val yDividers = nodesInGraph
-                                .map { it.globalY + it.height }
-                                .distinct()
-                                .sorted()
-                                .filter { it > minGraphY && it < maxGraphY }
-
-                            xDividers.forEach { x ->
-                                val px = (x + globalToViewportOffsetX).toFloat()
-                                drawLine(
-                                    color = colors.tessellationBorder,
-                                    start = Offset(px, (minGraphY + globalToViewportOffsetY).toFloat()),
-                                    end = Offset(px, (maxGraphY + globalToViewportOffsetY).toFloat()),
-                                    strokeWidth = 1.5.dp.toPx()
-                                )
-                            }
-                            yDividers.forEach { y ->
-                                val py = (y + globalToViewportOffsetY).toFloat()
-                                drawLine(
-                                    color = colors.tessellationBorder,
-                                    start = Offset((minGraphX + globalToViewportOffsetX).toFloat(), py),
-                                    end = Offset((maxGraphX + globalToViewportOffsetX).toFloat(), py),
-                                    strokeWidth = 1.5.dp.toPx()
-                                )
-                            }
-                        }
+                    tessellationDividers.forEach { (start, end) ->
+                        drawLine(
+                            color = colors.tessellationBorder,
+                            start = Offset((start.first + globalToViewportOffsetX).toFloat(), (start.second + globalToViewportOffsetY).toFloat()),
+                            end = Offset((end.first + globalToViewportOffsetX).toFloat(), (end.second + globalToViewportOffsetY).toFloat()),
+                            strokeWidth = 1.5.dp.toPx()
+                        )
                     }
 
                     sortedEdgeIds.forEach { edgeId ->
@@ -1602,6 +1607,7 @@ private fun CompoundGraphLayoutViewContent(
                 }
                 // ── Layer 3: Edge text overlays ───────────────────────────────────
                 if (edgeTextPlacements.isNotEmpty()) {
+                    val labelCentresCache = remember { LabelCentresCache() }
                     Layout(
                         content = {
                             edgeTextPlacements.forEach { placement ->
@@ -1631,27 +1637,32 @@ private fun CompoundGraphLayoutViewContent(
                         val placeables = measurables.map { m ->
                             m.measure(Constraints(minWidth = 0, maxWidth = Constraints.Infinity, minHeight = 0, maxHeight = Constraints.Infinity))
                         }
-                        val edgeTextDistance = 18.dp.toPx()
-                        val labels = edgeTextPlacements.mapIndexed { index, placement ->
-                            val route = layoutResult.edgeRoutesByEdgeId[placement.edgeId].orEmpty()
-                            val anchor = routeAnchor(route, placement.position)
-                            val textOffset = edgeTextOffset(placement.position, anchor.angleRadians, edgeTextDistance)
-                            EdgeLabelToPlace(
-                                route = route,
-                                position = placement.position,
-                                width = placeables[index].width.toFloat(),
-                                height = placeables[index].height.toFloat(),
-                                defaultCentre = Offset(
-                                    anchor.point.first.toFloat() + textOffset.x,
-                                    anchor.point.second.toFloat() + textOffset.y
+                        // Placing the labels (with overlap avoidance) is only redone when the layout,
+                        // the labels or their sizes change, not on every measure pass.
+                        val cacheKey = listOf(layoutResult, edgeTextPlacements, placeables.map { it.width to it.height }, avoidLabelOverlap, density)
+                        val centres = labelCentresCache.get(cacheKey) {
+                            val edgeTextDistance = 18.dp.toPx()
+                            val labels = edgeTextPlacements.mapIndexed { index, placement ->
+                                val route = layoutResult.edgeRoutesByEdgeId[placement.edgeId].orEmpty()
+                                val anchor = routeAnchor(route, placement.position)
+                                val textOffset = edgeTextOffset(placement.position, anchor.angleRadians, edgeTextDistance)
+                                EdgeLabelToPlace(
+                                    route = route,
+                                    position = placement.position,
+                                    width = placeables[index].width.toFloat(),
+                                    height = placeables[index].height.toFloat(),
+                                    defaultCentre = Offset(
+                                        anchor.point.first.toFloat() + textOffset.x,
+                                        anchor.point.second.toFloat() + textOffset.y
+                                    )
                                 )
-                            )
+                            }
+                            val nodeRects = layoutResult.nodeLayoutsById.values
+                                .filter { !it.isContainer }
+                                .sortedBy { it.nodeId }
+                                .map { Rect(it.globalX.toFloat(), it.globalY.toFloat(), (it.globalX + it.width).toFloat(), (it.globalY + it.height).toFloat()) }
+                            placeEdgeLabels(labels, nodeRects, 4.dp.toPx(), edgeTextDistance, avoidLabelOverlap)
                         }
-                        val nodeRects = layoutResult.nodeLayoutsById.values
-                            .filter { !it.isContainer }
-                            .sortedBy { it.nodeId }
-                            .map { Rect(it.globalX.toFloat(), it.globalY.toFloat(), (it.globalX + it.width).toFloat(), (it.globalY + it.height).toFloat()) }
-                        val centres = placeEdgeLabels(labels, nodeRects, 4.dp.toPx(), edgeTextDistance, avoidLabelOverlap)
                         layout(viewportWidth, viewportHeight) {
                             centres.forEachIndexed { index, centre ->
                                 val anchorX = centre.x + globalToViewportOffsetX.toFloat()
