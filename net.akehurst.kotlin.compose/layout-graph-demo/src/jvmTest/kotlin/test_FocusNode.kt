@@ -68,7 +68,7 @@ class test_FocusNode {
                         state = s, viewState = view,
                         updateView = { o, z -> view = GraphLayoutViewState(z, o); updates += view },
                         modifier = Modifier.fillMaxSize(), layoutKey = layoutKey,
-                        initialView = initialView, focusNodeId = focusId,
+                        initialView = initialView, options = CompoundGraphLayoutOptions(focusNodeId = focusId),
                     )
                 }
             }
@@ -107,8 +107,8 @@ class test_FocusNode {
                 Box(Modifier.testTag("root").size(800.dp, 600.dp).background(Color.White)) {
                     CompoundGraphLayoutView(
                         state = s, viewState = view, updateView = { o, z -> view = GraphLayoutViewState(z, o) },
-                        modifier = Modifier.fillMaxSize(), layoutKey = layoutKey, focusNodeId = focusId,
-                        relayoutAnimationMillis = 1000,
+                        modifier = Modifier.fillMaxSize(), layoutKey = layoutKey,
+                        options = CompoundGraphLayoutOptions(focusNodeId = focusId, relayoutAnimationMillis = 1000),
                     )
                 }
             }

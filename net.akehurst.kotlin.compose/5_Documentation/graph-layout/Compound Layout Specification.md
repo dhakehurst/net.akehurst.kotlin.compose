@@ -325,13 +325,13 @@ View options of `CompoundGraphLayoutView` (all default to the earlier look and b
   `CENTRE` (zoom 1, centred), or `FIT_AND_CENTRE` (zoomed out so the graph fits, never zoomed in beyond 1,
   and not below `minZoom`, then centred). The view calls `updateView` with the placement
   until the user pans or zooms.
-- `avoidLabelOverlap: Boolean = true` — an edge label that would overlap an earlier edge label slides along
+- `options.avoidLabelOverlap: Boolean = true` — an edge label that would overlap an earlier edge label slides along
   its own edge to the nearest place where it overlaps no label and no leaf node. Labels that do not overlap
   are not moved. The layout does not reserve space for labels, so in a tight layout a moved label can still
   cover part of another edge's line.
 - `layoutKey: Any` — change it to lay out again after changing the graph in place (for example after
   `toggleCollapsed`): the model is plain mutable data that the view cannot observe.
-- `directEdgeEndGap: Dp = 2.dp` — for `EdgeRouting.DIRECT`, the gap between each edge end and the drawn node border.
+- `options.directEdgeEndGap: Dp = 2.dp` — for `EdgeRouting.DIRECT`, the gap between each edge end and the drawn node border.
 
 Since 2.4.10:
 
@@ -340,13 +340,13 @@ Since 2.4.10:
   `layingOutPlaceholder: @Composable () -> Unit` is shown, centred, until the first layout of a state id is ready;
   later layouts keep the previous one on screen. While a layout is computed or a transition runs, the view carries
   the test tag `CompoundGraphLayoutViewTags.LAYING_OUT`.
-- `focusNodeId: String? = null` — when a new layout replaces the one shown, this node keeps its screen position:
+- `options.focusNodeId: String? = null` — when a new layout replaces the one shown, this node keeps its screen position:
   the view changes the offset (not the zoom) and calls `updateView` with it, instead of applying `initialView`.
-- `relayoutAnimationMillis: Int = 0` — animated transition to a new layout of the same state id: nodes move and
+- `options.relayoutAnimationMillis: Int = 0` — animated transition to a new layout of the same state id: nodes move and
   resize, new nodes fade in growing out of their container or a connected node, removed nodes and edges fade out,
   edge ends stay on the drawn node borders. The transition waits (up to 1 s) for new nodes to be measured. Clicks
   are ignored while it runs. 0 switches at once.
-- `stableRelayout: Boolean = false` — a new layout of the same state id starts from the one shown
+- `options.stableRelayout: Boolean = false` — a new layout of the same state id starts from the one shown
   (`CompoundLayoutEngine.layout(previous = ...)`, `ChildLayoutInput.previousBoundsById`): for layered layouts nodes
   keep their layer where the edges allow and their order in a layer unless a full crossing reduction finds fewer
   crossings. The layout then depends on what was shown before.
@@ -355,11 +355,14 @@ Since 2.4.10:
   (default: the message in `CompoundGraphLayoutColors.error`), with test tag
   `CompoundGraphLayoutViewTags.LAYOUT_ERROR`, and the callback is called. The graph comes back when a later layout
   succeeds. Before 2.4.10 the exception ended the composition.
-- `minZoom: Float? = null`, `maxZoom: Float = 5f` — the zoom range of pinch and scroll-wheel zoom, also used by
+- `options.minZoom: Float? = null`, `options.maxZoom: Float = 5f` — the zoom range of pinch and scroll-wheel zoom, also used by
   `FIT_AND_CENTRE`. Null `minZoom` is the zoom at which the whole graph fits, or 0.5 for a graph smaller than that,
   so a large graph can always be zoomed out to be seen whole. (Before 2.4.10 the range was fixed at 0.5 to 5.)
   `LadderLayoutView` has the same two parameters.
 - Scroll-wheel zoom consumes the scroll event, so a scrolling parent does not scroll as well.
+- The options marked `options.` above are fields of one parameter, `options: CompoundGraphLayoutOptions`
+  (a data class; all fields have defaults), instead of separate parameters. Before 2.4.10 `avoidLabelOverlap`
+  and `directEdgeEndGap` were parameters of the view: pass `options = CompoundGraphLayoutOptions(avoidLabelOverlap = false)`.
 
 This mirrors the pattern of the earlier flat-state API while extending it so both node visuals and edge visuals are externally supplied and remain stable across recomputations. The algorithm receives only `root: GraphLayoutCompoundGraph`; the renderer looks up node composables and edge rendering entries by the same stable IDs present in the layout result and applies them to the computed node bounds and edge routes. This keeps the boundary clean without preventing the library from being used as a Compose layout engine.
 

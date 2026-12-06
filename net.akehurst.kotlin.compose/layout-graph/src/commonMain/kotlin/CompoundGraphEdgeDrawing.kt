@@ -1,0 +1,331 @@
+package net.akehurst.kotlin.compose.layout.graph
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.absoluteValue
+
+internal fun nodeBoundsInLayer(
+    graphLayerCoordinates: LayoutCoordinates?,
+    nodeCoordinates: LayoutCoordinates?
+): Rect? {
+    if (graphLayerCoordinates == null || nodeCoordinates == null) {
+        return null
+    }
+    return graphLayerCoordinates.localBoundingBoxOf(nodeCoordinates, clipBounds = false)
+}
+
+/** Default for [CompoundGraphLayoutOptions.directEdgeEndGap]. */
+val DEFAULT_DIRECT_EDGE_END_GAP: Dp = 2.dp
+
+/**
+ * Moves the first point of [route] towards the second, and the last point towards the one before it,
+ * by [gap] each, so the route stops short of the nodes at its ends.
+ * An end segment is shortened by at most a third of its length, so short segments keep their direction.
+ */
+internal fun withEndGaps(route: List<Pair<Double, Double>>, gap: Double): List<Pair<Double, Double>> {
+    if (route.size < 2 || gap <= 0.0) return route
+    fun moveToward(from: Pair<Double, Double>, to: Pair<Double, Double>): Pair<Double, Double> {
+        val dx = to.first - from.first
+        val dy = to.second - from.second
+        val length = kotlin.math.sqrt(dx * dx + dy * dy)
+        if (length < 1e-9) return from
+        val d = minOf(gap, length / 3.0)
+        return (from.first + dx / length * d) to (from.second + dy / length * d)
+    }
+    val result = route.toMutableList()
+    result[0] = moveToward(route[0], route[1])
+    result[result.lastIndex] = moveToward(route[route.lastIndex], route[route.lastIndex - 1])
+    return result
+}
+
+/**
+ * Finds the point where a ray from [center] (which is inside the rectangle) exits
+ * the rectangle, going in the direction of [toward].
+ *
+ * Returns [center] if no exit is found (degenerate case).
+ */
+internal fun rectExitPoint(
+    center: Pair<Double, Double>,
+    toward: Pair<Double, Double>,
+    rectLeft: Double,
+    rectTop: Double,
+    rectRight: Double,
+    rectBottom: Double
+): Pair<Double, Double> {
+    val dx = toward.first - center.first
+    val dy = toward.second - center.second
+    if (dx.absoluteValue < 1e-9 && dy.absoluteValue < 1e-9) return center
+
+    var tExit = Double.MAX_VALUE
+
+    // For each boundary side, find t where the ray crosses it (must be positive = forward)
+    if (dx.absoluteValue > 1e-9) {
+        val t = if (dx > 0) (rectRight - center.first) / dx else (rectLeft - center.first) / dx
+        if (t > 0) tExit = minOf(tExit, t)
+    }
+    if (dy.absoluteValue > 1e-9) {
+        val t = if (dy > 0) (rectBottom - center.second) / dy else (rectTop - center.second) / dy
+        if (t > 0) tExit = minOf(tExit, t)
+    }
+
+    if (tExit == Double.MAX_VALUE) return center
+    return (center.first + tExit * dx) to (center.second + tExit * dy)
+}
+
+internal fun drawEdgeSymbol(
+    symbol: GraphLayoutEdgeSymbol,
+    anchor: EdgeAnchor,
+    globalToViewportOffsetX: Double,
+    globalToViewportOffsetY: Double,
+    /** Pixels per dp: the symbol's points and stroke width are in dp. */
+    scale: Float,
+    drawPathOnCanvas: (Path, Color?, Stroke?) -> Unit
+) {
+    if (symbol.pathPoints.isEmpty()) return
+
+    val cosTheta = cos(anchor.angleRadians)
+    val sinTheta = sin(anchor.angleRadians)
+    val anchorX = (anchor.point.first + globalToViewportOffsetX).toFloat()
+    val anchorY = (anchor.point.second + globalToViewportOffsetY).toFloat()
+    val transformedPath = Path().apply {
+        symbol.pathPoints.forEachIndexed { index, point ->
+            val x = anchorX + (point.x * scale * cosTheta) - (point.y * scale * sinTheta)
+            val y = anchorY + (point.x * scale * sinTheta) + (point.y * scale * cosTheta)
+            if (index == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        if (symbol.isClosed) close()
+    }
+
+    if (symbol.isClosed && symbol.fillColor.alpha > 0f) {
+        drawPathOnCanvas(transformedPath, symbol.fillColor, null)
+    }
+    if (symbol.strokeWidth > 0f && symbol.strokeColor.alpha > 0f) {
+        drawPathOnCanvas(transformedPath, symbol.strokeColor, Stroke(width = symbol.strokeWidth * scale))
+    }
+}
+
+/**
+ * Draws the edge lines and their end symbols, the tessellation dividers and the debug overlays.
+ * Route points are in layout global space; adding [globalToViewportOffsetX]/[globalToViewportOffsetY]
+ * gives canvas space.
+ */
+internal fun DrawScope.drawGraphEdges(
+    state: GraphLayoutCompoundGraphState,
+    layoutResult: CompoundLayoutResult,
+    sortedEdgeIds: List<String>,
+    edgeContentById: Map<String, GraphLayoutEdgeContent>,
+    edgeAlpha: Map<String, Float>,
+    hiddenBusSymbolEnds: Map<String, Boolean>,
+    nodeCoordinatesById: Map<String, LayoutCoordinates>,
+    graphLayerCoordinates: LayoutCoordinates?,
+    tessellationDividers: List<Pair<Pair<Double, Double>, Pair<Double, Double>>>,
+    contentOrigins: List<Pair<Double, Double>>,
+    globalToViewportOffsetX: Double,
+    globalToViewportOffsetY: Double,
+    directEdgeEndGap: Dp,
+    colors: CompoundGraphLayoutColors,
+) {
+    // Draw tessellation separators once per tessellated graph to avoid doubled region borders.
+    tessellationDividers.forEach { (start, end) ->
+        drawLine(
+            color = colors.tessellationBorder,
+            start = Offset((start.first + globalToViewportOffsetX).toFloat(), (start.second + globalToViewportOffsetY).toFloat()),
+            end = Offset((end.first + globalToViewportOffsetX).toFloat(), (end.second + globalToViewportOffsetY).toFloat()),
+            strokeWidth = 1.5.dp.toPx()
+        )
+    }
+
+    sortedEdgeIds.forEach { edgeId ->
+        val route = layoutResult.edgeRoutesByEdgeId[edgeId] ?: return@forEach
+
+        // Get the actual rendered node positions to properly attach edge endpoints
+        val endpoints = layoutResult.edgeEndpointsByEdgeId[edgeId]
+        // Orthogonal routes already end on the node borders; moving their end points
+        // to the rendered bounds would add diagonal segments.
+        val clippedRoute = if (state.routing == EdgeRouting.DIRECT && endpoints != null && graphLayerCoordinates != null) {
+            val (sourceNodeId, targetNodeId) = endpoints
+            val sourceCoords = nodeCoordinatesById[sourceNodeId]
+            val targetCoords = nodeCoordinatesById[targetNodeId]
+
+            if (sourceCoords != null && targetCoords != null) {
+                // nodeBoundsInLayer returns bounds in canvas/viewport space.
+                // Route points are in layout global space.
+                // viewport = global + globalToViewportOffset  =>  global = viewport - globalToViewportOffset
+                val sourceBoundsViewport = nodeBoundsInLayer(graphLayerCoordinates, sourceCoords)
+                val targetBoundsViewport = nodeBoundsInLayer(graphLayerCoordinates, targetCoords)
+
+                when {
+                    sourceBoundsViewport == null || targetBoundsViewport == null -> route
+                    route.size < 2 -> route
+                    else -> {
+                        // Convert measured viewport bounds to layout global space so they
+                        // are in the same coordinate space as the stored route points.
+                        val srcLeft = (sourceBoundsViewport.left - globalToViewportOffsetX).toDouble()
+                        val srcTop = (sourceBoundsViewport.top - globalToViewportOffsetY).toDouble()
+                        val srcRight = (sourceBoundsViewport.right - globalToViewportOffsetX).toDouble()
+                        val srcBottom = (sourceBoundsViewport.bottom - globalToViewportOffsetY).toDouble()
+
+                        val dstLeft = (targetBoundsViewport.left - globalToViewportOffsetX).toDouble()
+                        val dstTop = (targetBoundsViewport.top - globalToViewportOffsetY).toDouble()
+                        val dstRight = (targetBoundsViewport.right - globalToViewportOffsetX).toDouble()
+                        val dstBottom = (targetBoundsViewport.bottom - globalToViewportOffsetY).toDouble()
+
+                        // Use the actual measured node centers as the origin of each endpoint ray.
+                        // This ensures the edge exits/enters the correct boundary regardless of
+                        // any difference between layout-predicted and Compose-rendered positions.
+                        val srcCenter = (srcLeft + srcRight) / 2.0 to (srcTop + srcBottom) / 2.0
+                        val dstCenter = (dstLeft + dstRight) / 2.0 to (dstTop + dstBottom) / 2.0
+
+                        // Direction for start: from source center toward first waypoint (or target)
+                        val startToward = if (route.size > 2) route[1] else dstCenter
+                        // Direction for end: from target center toward last waypoint (or source)
+                        val endToward = if (route.size > 2) route[route.size - 2] else srcCenter
+
+                        val adjustedStart = rectExitPoint(
+                            center = srcCenter, toward = startToward,
+                            rectLeft = srcLeft, rectTop = srcTop,
+                            rectRight = srcRight, rectBottom = srcBottom
+                        )
+                        val adjustedEnd = rectExitPoint(
+                            center = dstCenter, toward = endToward,
+                            rectLeft = dstLeft, rectTop = dstTop,
+                            rectRight = dstRight, rectBottom = dstBottom
+                        )
+
+                        // Preserve intermediate waypoints; only replace endpoints
+                        when {
+                            route.size == 2 -> listOf(adjustedStart, adjustedEnd)
+                            else -> listOf(adjustedStart) + route.drop(1).dropLast(1) + listOf(adjustedEnd)
+                        }
+                    }
+                }
+            } else {
+                route
+            }
+        } else {
+            route
+        }
+
+        val drawRoute = if (state.routing == EdgeRouting.DIRECT) {
+            withEndGaps(clippedRoute, directEdgeEndGap.toPx().toDouble())
+        } else {
+            clippedRoute
+        }
+
+        val edgeContent = edgeContentById[edgeId]
+        val edgeAlpha = edgeAlpha[edgeId] ?: 1f
+        if (drawRoute.size >= 2) {
+            drawPath(
+                alpha = edgeAlpha,
+                path = Path().apply {
+                    drawRoute.forEachIndexed { index, point ->
+                        val x = (point.first + globalToViewportOffsetX).toFloat()
+                        val y = (point.second + globalToViewportOffsetY).toFloat()
+                        if (0 == index) moveTo(x, y) else lineTo(x, y)
+                    }
+                },
+                color = edgeContent?.lineColor ?: colors.edgeLine,
+                style = Stroke(
+                    width = (edgeContent?.lineWidth ?: GraphLayoutEdgeContent.DEFAULT_LINE_WIDTH).dp.toPx(),
+                    pathEffect = edgeContent?.lineDash?.let { dash ->
+                        PathEffect.dashPathEffect(FloatArray(dash.size) { dash[it].dp.toPx() }, phase = 0f)
+                    }
+                )
+            )
+        }
+
+        // Draw debug endpoint circles if enabled
+        if (state.showDebugOverlay.value && drawRoute.size >= 2) {
+            // Draw circle at start endpoint
+            val startX = (drawRoute[0].first + globalToViewportOffsetX).toFloat()
+            val startY = (drawRoute[0].second + globalToViewportOffsetY).toFloat()
+            drawCircle(color = colors.debugEdgeStart, radius = 4.dp.toPx(), center = Offset(startX, startY))
+            // Draw circle at end endpoint
+            val endX = (drawRoute[drawRoute.lastIndex].first + globalToViewportOffsetX).toFloat()
+            val endY = (drawRoute[drawRoute.lastIndex].second + globalToViewportOffsetY).toFloat()
+            drawCircle(color = colors.debugEdgeEnd, radius = 4.dp.toPx(), center = Offset(endX, endY))
+        }
+
+        if (edgeContent != null) {
+            edgeContent.startSymbol?.takeIf { hiddenBusSymbolEnds[edgeId] != true }?.let { symbol ->
+                drawEdgeSymbol(
+                    symbol = symbol,
+                    anchor = routeAnchor(drawRoute, EdgeContentPosition.START),
+                    globalToViewportOffsetX = globalToViewportOffsetX,
+                    globalToViewportOffsetY = globalToViewportOffsetY,
+                    scale = density
+                ) { path, color, stroke ->
+                    if (stroke == null) {
+                        drawPath(path = path, color = color ?: Color.Transparent, alpha = edgeAlpha)
+                    } else {
+                        drawPath(path = path, color = color ?: Color.Transparent, style = stroke, alpha = edgeAlpha)
+                    }
+                }
+            }
+            edgeContent.endSymbol?.takeIf { hiddenBusSymbolEnds[edgeId] != false }?.let { symbol ->
+                drawEdgeSymbol(
+                    symbol = symbol,
+                    anchor = routeAnchor(drawRoute, EdgeContentPosition.END),
+                    globalToViewportOffsetX = globalToViewportOffsetX,
+                    globalToViewportOffsetY = globalToViewportOffsetY,
+                    scale = density
+                ) { path, color, stroke ->
+                    if (stroke == null) {
+                        drawPath(path = path, color = color ?: Color.Transparent, alpha = edgeAlpha)
+                    } else {
+                        drawPath(path = path, color = color ?: Color.Transparent, style = stroke, alpha = edgeAlpha)
+                    }
+                }
+            }
+        }
+    }
+
+    // Overlays: drawn once, after all the edges.
+    if (state.showContentOrigins.value) {
+        contentOrigins.forEach { origin ->
+            val ox = (origin.first + globalToViewportOffsetX).toFloat()
+            val oy = (origin.second + globalToViewportOffsetY).toFloat()
+            val r = 6.dp.toPx()
+            drawLine(
+                color = colors.contentOrigin,
+                start = Offset(ox - r, oy),
+                end = Offset(ox + r, oy),
+                strokeWidth = 1.5.dp.toPx()
+            )
+            drawLine(
+                color = colors.contentOrigin,
+                start = Offset(ox, oy - r),
+                end = Offset(ox, oy + r),
+                strokeWidth = 1.5.dp.toPx()
+            )
+        }
+    }
+
+    if (state.showDebugOverlay.value) {
+        // ── DEBUG: Draw measured node bounds ────────────────────────
+        val debugColors = colors.debugNodeBounds
+        nodeCoordinatesById.entries.sortedBy { it.key }.forEachIndexed { index, (_, coordinates) ->
+            val rect = nodeBoundsInLayer(graphLayerCoordinates, coordinates) ?: return@forEachIndexed
+            val color = debugColors[index % debugColors.size]
+            drawRect(
+                color = color,
+                topLeft = Offset(rect.left, rect.top),
+                size = androidx.compose.ui.geometry.Size(rect.width, rect.height),
+                style = Stroke(width = 2.dp.toPx())
+            )
+        }
+    }
+}
