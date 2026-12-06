@@ -1,5 +1,6 @@
 package net.akehurst.kotlin.compose.layout.ladder
 
+import net.akehurst.kotlin.compose.layout.graph.GraphPoint
 import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,13 +38,13 @@ class test_LadderLayoutEngine {
             listOf(LadderRung("m1", "a", "b"), LadderRung("m2", "b", "a"), LadderRung("m3", "a", "b"))
         )
         val result = engine.layout(model, sizes(listOf("a", "b")))
-        val ys = result.rungs.map { it.points.first().second }
+        val ys = result.rungs.map { it.points.first().y }
         assertEquals(listOf("m1", "m2", "m3"), result.rungs.map { it.rungId })
         assertTrue(ys.zipWithNext().all { (a, b) -> b - a >= config.rungSpacing - 1e-9 }, "ys=$ys")
         val ax = result.rails[0].x
         val bx = result.rails[1].x
-        assertEquals(listOf(ax to ys[0], bx to ys[0]), result.rungs[0].points)
-        assertEquals(listOf(bx to ys[1], ax to ys[1]), result.rungs[1].points)
+        assertEquals(listOf(GraphPoint(ax, ys[0]), GraphPoint(bx, ys[0])), result.rungs[0].points)
+        assertEquals(listOf(GraphPoint(bx, ys[1]), GraphPoint(ax, ys[1])), result.rungs[1].points)
         assertTrue(result.rails.all { it.lineBottom > ys.last() })
     }
 
@@ -59,8 +60,8 @@ class test_LadderLayoutEngine {
         assertTrue(span > narrow.rails[2].x - narrow.rails[0].x)
         val label = wide.rungs[0].labels.getValue(EdgeContentPosition.MIDDLE)
         val line = wide.rungs[0].points
-        assertEquals((line[0].first + line[1].first) / 2, (label.left + label.right) / 2, 1e-9)
-        assertEquals(line[0].second - config.labelGap, label.bottom, 1e-9)
+        assertEquals((line[0].x + line[1].x) / 2, (label.left + label.right) / 2, 1e-9)
+        assertEquals(line[0].y - config.labelGap, label.bottom, 1e-9)
     }
 
     @Test
@@ -70,13 +71,13 @@ class test_LadderLayoutEngine {
         val p = result.rungs.single().points
         val ax = result.rails[0].x
         assertEquals(4, p.size)
-        assertEquals(ax, p[0].first, 1e-9)
-        assertEquals(ax, p[3].first, 1e-9)
-        assertTrue(p[1].first > ax)
-        assertEquals(p[0].second, p[1].second, 1e-9)
-        assertEquals(p[2].second, p[3].second, 1e-9)
-        assertEquals(config.selfRungHeight, p[3].second - p[0].second, 1e-9)
-        assertTrue(p[1].first < result.rails[1].x)
+        assertEquals(ax, p[0].x, 1e-9)
+        assertEquals(ax, p[3].x, 1e-9)
+        assertTrue(p[1].x > ax)
+        assertEquals(p[0].y, p[1].y, 1e-9)
+        assertEquals(p[2].y, p[3].y, 1e-9)
+        assertEquals(config.selfRungHeight, p[3].y - p[0].y, 1e-9)
+        assertTrue(p[1].x < result.rails[1].x)
     }
 
     @Test
@@ -94,10 +95,10 @@ class test_LadderLayoutEngine {
         val bar = result.bars.single()
         val call = result.rungs.first { it.rungId == "call" }.points
         val reply = result.rungs.first { it.rungId == "reply" }.points
-        assertEquals(call[0].second, bar.rect.top, 1e-9)
-        assertEquals(reply[0].second, bar.rect.bottom, 1e-9)
-        assertEquals(bar.rect.left, call[1].first, 1e-9)
-        assertEquals(bar.rect.left, reply[0].first, 1e-9)
+        assertEquals(call[0].y, bar.rect.top, 1e-9)
+        assertEquals(reply[0].y, bar.rect.bottom, 1e-9)
+        assertEquals(bar.rect.left, call[1].x, 1e-9)
+        assertEquals(bar.rect.left, reply[0].x, 1e-9)
         assertEquals(result.rails[1].x, (bar.rect.left + bar.rect.right) / 2, 1e-9)
     }
 
@@ -122,9 +123,9 @@ class test_LadderLayoutEngine {
         assertTrue(inner.rect.height >= config.minBarHeight - 1e-9)
         assertTrue(outer.rect.top <= inner.rect.top && outer.rect.bottom >= inner.rect.bottom)
         val p = result.rungs.single().points
-        assertEquals(outer.rect.right, p[0].first, 1e-9)
-        assertEquals(inner.rect.right, p[3].first, 1e-9)
-        assertEquals(inner.rect.top, p[3].second, 1e-9)
+        assertEquals(outer.rect.right, p[0].x, 1e-9)
+        assertEquals(inner.rect.right, p[3].x, 1e-9)
+        assertEquals(inner.rect.top, p[3].y, 1e-9)
     }
 
     @Test
@@ -150,7 +151,7 @@ class test_LadderLayoutEngine {
             )
         )
         val g = result.groups.single()
-        val y = result.rungs.associate { it.rungId to it.points.first().second }
+        val y = result.rungs.associate { it.rungId to it.points.first().y }
         val ax = result.rails[0].x
         val bx = result.rails[1].x
         val cx = result.rails[2].x
@@ -232,6 +233,6 @@ class test_LadderLayoutEngine {
         val model = LadderModel(rails("a"), listOf(LadderRung("m", "a", "x"), LadderBarStart("open", "a"), LadderRung("s", "a", "a")))
         val result = engine.layout(model, sizes(listOf("a")))
         assertEquals(listOf("s"), result.rungs.map { it.rungId })
-        assertTrue(result.bars.single().rect.bottom >= result.rungs.single().points.last().second)
+        assertTrue(result.bars.single().rect.bottom >= result.rungs.single().points.last().y)
     }
 }

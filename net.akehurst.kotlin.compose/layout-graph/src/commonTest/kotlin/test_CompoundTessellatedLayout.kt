@@ -72,8 +72,8 @@ class test_CompoundTessellatedLayout {
 
         assertTrue(route.isNotEmpty())
         assertTrue(route.all { point ->
-            point.first >= left - eps && point.first <= right + eps &&
-                point.second >= top - eps && point.second <= bottom + eps
+            point.x >= left - eps && point.x <= right + eps &&
+                point.y >= top - eps && point.y <= bottom + eps
         }, "Route should remain inside Machine bounds: $route")
     }
 }

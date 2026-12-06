@@ -79,11 +79,11 @@ internal fun interpolateLayouts(
 
     // Graphs: their content origin moves with their container node, so children are placed consistently.
     val graphs = LinkedHashMap<String, CompoundGraphLayout>()
-    fun containerShift(graph: CompoundGraphLayout, inSpace: Map<String, CompoundNodeLayout>): Pair<Double, Double> {
-        val container = graph.containerNodeId ?: return 0.0 to 0.0
-        val drawn = nodes[container] ?: return 0.0 to 0.0
-        val ref = inSpace[container] ?: return 0.0 to 0.0
-        return (drawn.globalX - ref.globalX) to (drawn.globalY - ref.globalY)
+    fun containerShift(graph: CompoundGraphLayout, inSpace: Map<String, CompoundNodeLayout>): GraphPoint {
+        val container = graph.containerNodeId ?: return GraphPoint(0.0, 0.0)
+        val drawn = nodes[container] ?: return GraphPoint(0.0, 0.0)
+        val ref = inSpace[container] ?: return GraphPoint(0.0, 0.0)
+        return GraphPoint(drawn.globalX - ref.globalX, drawn.globalY - ref.globalY)
     }
     // A graph's content keeps its place inside its container as in the new layout (a collapsed graph's
     // offsets in the old layout mean nothing), so it moves with the drawn container.
@@ -106,16 +106,16 @@ internal fun interpolateLayouts(
 
     // Edges.
     val edgeAlpha = mutableMapOf<String, Float>()
-    val routes = LinkedHashMap<String, List<Pair<Double, Double>>>()
+    val routes = LinkedHashMap<String, List<GraphPoint>>()
     val endpoints = LinkedHashMap<String, Pair<String, String>>()
     endpoints.putAll(from.edgeEndpointsByEdgeId)
     endpoints.putAll(to.edgeEndpointsByEdgeId)
-    fun centre(n: CompoundNodeLayout) = (n.globalX + n.width / 2.0) to (n.globalY + n.height / 2.0)
+    fun centre(n: CompoundNodeLayout) = GraphPoint(n.globalX + n.width / 2.0, n.globalY + n.height / 2.0)
     /**
      * A new edge grows from (a removed edge shrinks to) the straight line between where its end nodes
      * start (end): each point moves between its place on the route and its place on that line.
      */
-    fun grow(route: List<Pair<Double, Double>>, a: String?, b: String?, line: Map<String, CompoundNodeLayout>, towardsRoute: Double): List<Pair<Double, Double>> {
+    fun grow(route: List<GraphPoint>, a: String?, b: String?, line: Map<String, CompoundNodeLayout>, towardsRoute: Double): List<GraphPoint> {
         val na = a?.let { line[it] }
         val nb = b?.let { line[it] }
         if (route.size < 2 || na == null || nb == null) return route
@@ -124,12 +124,12 @@ internal fun interpolateLayouts(
         val fractions = fractionsAlong(route)
         return route.mapIndexed { i, (x, y) ->
             val f = fractions[i]
-            lerp(lerp(ax, bx, f), x, towardsRoute) to lerp(lerp(ay, by, f), y, towardsRoute)
+            GraphPoint(lerp(lerp(ax, bx, f), x, towardsRoute), lerp(lerp(ay, by, f), y, towardsRoute))
         }
     }
-    val refRouteById = mutableMapOf<String, Pair<List<Pair<Double, Double>>, Map<String, CompoundNodeLayout>>>()
+    val refRouteById = mutableMapOf<String, Pair<List<GraphPoint>, Map<String, CompoundNodeLayout>>>()
     // For edges in both layouts, the route they move from (their ends slide round the node border).
-    val fromRouteById = mutableMapOf<String, List<Pair<Double, Double>>>()
+    val fromRouteById = mutableMapOf<String, List<GraphPoint>>()
     to.edgeRoutesByEdgeId.forEach { (id, end) ->
         val start = from.edgeRoutesByEdgeId[id]
         val ends = to.edgeEndpointsByEdgeId[id]
@@ -159,7 +159,7 @@ internal fun interpolateLayouts(
         if (route.size < 2 || refRoute.size < 2) return@forEach
         val snapped = route.toMutableList()
         val fromRoute = fromRouteById[id]
-        fun place(nodeId: String, refPoint: Pair<Double, Double>, fromPoint: Pair<Double, Double>?): Pair<Double, Double>? {
+        fun place(nodeId: String, refPoint: GraphPoint, fromPoint: GraphPoint?): GraphPoint? {
             val drawnNode = nodes[nodeId] ?: return null
             val ref = refNodes[nodeId] ?: return null
             val toS = perimeterPosition(refPoint, ref)
@@ -197,7 +197,7 @@ internal fun interpolateLayouts(
  * Where [point] is round the border of [node], from 0 to 4: top 0..1 (left to right), right 1..2,
  * bottom 2..3 (right to left), left 3..4. A point not on the border is taken to the nearest side.
  */
-private fun perimeterPosition(point: Pair<Double, Double>, node: CompoundNodeLayout): Double {
+private fun perimeterPosition(point: GraphPoint, node: CompoundNodeLayout): Double {
     val (x, y) = point
     val fx = if (node.width > 0.0) ((x - node.globalX) / node.width).coerceIn(0.0, 1.0) else 0.5
     val fy = if (node.height > 0.0) ((y - node.globalY) / node.height).coerceIn(0.0, 1.0) else 0.5
@@ -214,13 +214,13 @@ private fun perimeterPosition(point: Pair<Double, Double>, node: CompoundNodeLay
 }
 
 /** The point at [s] (see [perimeterPosition]) round the border of [node]. */
-private fun pointAtPerimeter(s: Double, node: CompoundNodeLayout): Pair<Double, Double> {
+private fun pointAtPerimeter(s: Double, node: CompoundNodeLayout): GraphPoint {
     val x = node.globalX; val y = node.globalY; val w = node.width; val h = node.height
     return when {
-        s < 1.0 -> x + s * w to y
-        s < 2.0 -> x + w to y + (s - 1.0) * h
-        s < 3.0 -> x + (1.0 - (s - 2.0)) * w to y + h
-        else -> x to y + (1.0 - (s - 3.0)) * h
+        s < 1.0 -> GraphPoint(x + s * w, y)
+        s < 2.0 -> GraphPoint(x + w, y + (s - 1.0) * h)
+        s < 3.0 -> GraphPoint(x + (1.0 - (s - 2.0)) * w, y + h)
+        else -> GraphPoint(x, y + (1.0 - (s - 3.0)) * h)
     }
 }
 
@@ -254,11 +254,11 @@ private fun anchorFor(
 }
 
 /** For each point of [route], how far along the route it is (0 at the start, 1 at the end). */
-private fun fractionsAlong(route: List<Pair<Double, Double>>): DoubleArray {
+private fun fractionsAlong(route: List<GraphPoint>): DoubleArray {
     val result = DoubleArray(route.size)
     var total = 0.0
     for (i in 1 until route.size) {
-        total += abs(route[i].first - route[i - 1].first) + abs(route[i].second - route[i - 1].second)
+        total += abs(route[i].x - route[i - 1].x) + abs(route[i].y - route[i - 1].y)
         result[i] = total
     }
     if (total <= 0.0) {
@@ -270,7 +270,7 @@ private fun fractionsAlong(route: List<Pair<Double, Double>>): DoubleArray {
 }
 
 /** [route] resampled to [count] points spread evenly along its length (both ends kept). */
-internal fun resampleRoute(route: List<Pair<Double, Double>>, count: Int): List<Pair<Double, Double>> {
+internal fun resampleRoute(route: List<GraphPoint>, count: Int): List<GraphPoint> {
     if (route.size < 2 || count < 2) return route
     val fractions = fractionsAlong(route)
     var seg = 1
@@ -282,7 +282,7 @@ internal fun resampleRoute(route: List<Pair<Double, Double>>, count: Int): List<
         val u = if (f1 - f0 <= 0.0) 0.0 else ((f - f0) / (f1 - f0)).coerceIn(0.0, 1.0)
         val a = route[seg - 1]
         val b = route[seg]
-        lerp(a.first, b.first, u) to lerp(a.second, b.second, u)
+        GraphPoint(lerp(a.x, b.x, u), lerp(a.y, b.y, u))
     }
 }
 
@@ -290,10 +290,10 @@ internal fun resampleRoute(route: List<Pair<Double, Double>>, count: Int): List<
  * The route part way between [start] and [end]. When both have the same number of points, each point moves
  * to its counterpart, so orthogonal routes stay orthogonal where they bend alike; otherwise both are resampled.
  */
-internal fun interpolateRoutes(start: List<Pair<Double, Double>>, end: List<Pair<Double, Double>>, t: Double): List<Pair<Double, Double>> {
+internal fun interpolateRoutes(start: List<GraphPoint>, end: List<GraphPoint>, t: Double): List<GraphPoint> {
     val (a, b) = if (start.size == end.size) start to end else {
         val n = max(16, max(start.size, end.size) * 4)
         resampleRoute(start, n) to resampleRoute(end, n)
     }
-    return a.indices.map { i -> lerp(a[i].first, b[i].first, t) to lerp(a[i].second, b[i].second, t) }
+    return a.indices.map { i -> GraphPoint(lerp(a[i].x, b[i].x, t), lerp(a[i].y, b[i].y, t)) }
 }

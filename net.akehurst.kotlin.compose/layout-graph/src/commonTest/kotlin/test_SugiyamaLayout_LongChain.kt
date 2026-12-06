@@ -21,7 +21,7 @@ class test_SugiyamaLayout_LongChain {
         assertEquals(n, d.nodePositions.size)
         // the chain keeps its direction: each node is below the one before it
         for (i in 1 until n) {
-            assertTrue(d.nodePositions.getValue("N$i").second > d.nodePositions.getValue("N${i - 1}").second, "N$i is not below N${i - 1}")
+            assertTrue(d.nodePositions.getValue("N$i").y > d.nodePositions.getValue("N${i - 1}").y, "N$i is not below N${i - 1}")
         }
         assertTrue(d.edgeRoutes.containsKey(closing), "the closing edge has a route")
     }

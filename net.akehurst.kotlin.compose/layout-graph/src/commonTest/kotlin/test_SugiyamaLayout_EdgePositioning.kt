@@ -12,8 +12,8 @@ class test_SugiyamaLayout_EdgePositioning {
     private fun edge(start: Int, finish: Int) = SugiyamaEdge("$start->$finish", start, finish)
 
     private fun assertPointOnNodeBorder(
-        point: Pair<Double, Double>,
-        nodePos: Pair<Double, Double>,
+        point: GraphPoint,
+        nodePos: GraphPoint,
         nodeWidth: Double,
         nodeHeight: Double,
         message: String,
@@ -33,8 +33,8 @@ class test_SugiyamaLayout_EdgePositioning {
     }
 
     private fun assertPointWithinNodeBounds(
-        point: Pair<Double, Double>,
-        nodePos: Pair<Double, Double>,
+        point: GraphPoint,
+        nodePos: GraphPoint,
         nodeWidth: Double,
         nodeHeight: Double,
         message: String,
@@ -497,8 +497,8 @@ class test_SugiyamaLayout_EdgePositioning {
             for (i in 0 until route.size - 1) {
                 val p1 = route[i]
                 val p2 = route[i + 1]
-                val isHorizontal = kotlin.math.abs(p1.second - p2.second) < 0.01
-                val isVertical = kotlin.math.abs(p1.first - p2.first) < 0.01
+                val isHorizontal = kotlin.math.abs(p1.y - p2.y) < 0.01
+                val isVertical = kotlin.math.abs(p1.x - p2.x) < 0.01
                 assertTrue(
                     isHorizontal || isVertical,
                     "Rectilinear route segment from $p1 to $p2 should be horizontal or vertical"
@@ -631,27 +631,27 @@ class test_SugiyamaLayout_EdgePositioning {
         val endPoint = route.last()
 
         // Start point should be at bottom-center of node 1
-        val expectedStartX = node1Pos.first + nodeW / 2
-        val expectedStartY = node1Pos.second + nodeH
+        val expectedStartX = node1Pos.x + nodeW / 2
+        val expectedStartY = node1Pos.y + nodeH
         assertTrue(
-            kotlin.math.abs(startPoint.first - expectedStartX) < 1.0,
-            "Edge start X should be at center of node 1 bottom. Expected ~$expectedStartX, got ${startPoint.first}"
+            kotlin.math.abs(startPoint.x - expectedStartX) < 1.0,
+            "Edge start X should be at center of node 1 bottom. Expected ~$expectedStartX, got ${startPoint.x}"
         )
         assertTrue(
-            kotlin.math.abs(startPoint.second - expectedStartY) < 1.0,
-            "Edge start Y should be at bottom of node 1. Expected ~$expectedStartY, got ${startPoint.second}"
+            kotlin.math.abs(startPoint.y - expectedStartY) < 1.0,
+            "Edge start Y should be at bottom of node 1. Expected ~$expectedStartY, got ${startPoint.y}"
         )
 
         // End point should be at top-center of node 2
-        val expectedEndX = node2Pos.first + nodeW / 2
-        val expectedEndY = node2Pos.second
+        val expectedEndX = node2Pos.x + nodeW / 2
+        val expectedEndY = node2Pos.y
         assertTrue(
-            kotlin.math.abs(endPoint.first - expectedEndX) < 1.0,
-            "Edge end X should be at center of node 2 top. Expected ~$expectedEndX, got ${endPoint.first}"
+            kotlin.math.abs(endPoint.x - expectedEndX) < 1.0,
+            "Edge end X should be at center of node 2 top. Expected ~$expectedEndX, got ${endPoint.x}"
         )
         assertTrue(
-            kotlin.math.abs(endPoint.second - expectedEndY) < 1.0,
-            "Edge end Y should be at top of node 2. Expected ~$expectedEndY, got ${endPoint.second}"
+            kotlin.math.abs(endPoint.y - expectedEndY) < 1.0,
+            "Edge end Y should be at top of node 2. Expected ~$expectedEndY, got ${endPoint.y}"
         )
     }
 
@@ -678,17 +678,17 @@ class test_SugiyamaLayout_EdgePositioning {
         val end12 = route12.last()
 
         // Start should be at bottom-center of node 1
-        val node1CenterX = node1Pos.first + nodeW / 2
+        val node1CenterX = node1Pos.x + nodeW / 2
         assertTrue(
-            kotlin.math.abs(start12.first - node1CenterX) < 1.0,
-            "Edge 1->2 start X should be centered. Expected ~$node1CenterX, got ${start12.first}"
+            kotlin.math.abs(start12.x - node1CenterX) < 1.0,
+            "Edge 1->2 start X should be centered. Expected ~$node1CenterX, got ${start12.x}"
         )
 
         // End should be at top-center of node 2
-        val node2CenterX = node2Pos.first + nodeW / 2
+        val node2CenterX = node2Pos.x + nodeW / 2
         assertTrue(
-            kotlin.math.abs(end12.first - node2CenterX) < 1.0,
-            "Edge 1->2 end X should be centered. Expected ~$node2CenterX, got ${end12.first}"
+            kotlin.math.abs(end12.x - node2CenterX) < 1.0,
+            "Edge 1->2 end X should be centered. Expected ~$node2CenterX, got ${end12.x}"
         )
 
         // Check edge 2->3
@@ -700,15 +700,15 @@ class test_SugiyamaLayout_EdgePositioning {
 
         // Start should be at bottom-center of node 2
         assertTrue(
-            kotlin.math.abs(start23.first - node2CenterX) < 1.0,
-            "Edge 2->3 start X should be centered. Expected ~$node2CenterX, got ${start23.first}"
+            kotlin.math.abs(start23.x - node2CenterX) < 1.0,
+            "Edge 2->3 start X should be centered. Expected ~$node2CenterX, got ${start23.x}"
         )
 
         // End should be at top-center of node 3
-        val node3CenterX = node3Pos.first + nodeW / 2
+        val node3CenterX = node3Pos.x + nodeW / 2
         assertTrue(
-            kotlin.math.abs(end23.first - node3CenterX) < 1.0,
-            "Edge 2->3 end X should be centered. Expected ~$node3CenterX, got ${end23.first}"
+            kotlin.math.abs(end23.x - node3CenterX) < 1.0,
+            "Edge 2->3 end X should be centered. Expected ~$node3CenterX, got ${end23.x}"
         )
     }
 
@@ -733,7 +733,7 @@ class test_SugiyamaLayout_EdgePositioning {
         val route = actual.edgeRoutes[e12]!!
 
         // With large spacing, nodes should be far apart
-        val verticalDistance = node2Pos.second - (node1Pos.second + sizes[1]!!.second)
+        val verticalDistance = node2Pos.y - (node1Pos.y + sizes[1]!!.second)
         assertTrue(verticalDistance >= 300.0, "Layer spacing should be respected: actual distance = $verticalDistance")
 
         // Edge endpoints should still be within node bounds

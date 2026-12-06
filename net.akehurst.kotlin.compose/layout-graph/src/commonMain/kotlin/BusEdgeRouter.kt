@@ -49,7 +49,7 @@ data class BusRouterEdge(
 
 data class BusRoutingResult(
     /** Routes of the edges put on a bus, from source to target, in global coordinates. */
-    val routesByEdgeId: Map<String, List<Pair<Double, Double>>>,
+    val routesByEdgeId: Map<String, List<GraphPoint>>,
     val buses: List<EdgeBus>,
     /** Edges not put on a bus; route them some other way. */
     val unroutedEdgeIds: List<String>
@@ -92,11 +92,11 @@ class BusEdgeRouter(
             BorderSide.RIGHT, BorderSide.LEFT -> y
         }
 
-        fun xy(u: Double, v: Double): Pair<Double, Double> = when (side) {
-            BorderSide.BOTTOM -> v to u
-            BorderSide.TOP -> v to -u
-            BorderSide.RIGHT -> u to v
-            BorderSide.LEFT -> -u to v
+        fun xy(u: Double, v: Double): GraphPoint = when (side) {
+            BorderSide.BOTTOM -> GraphPoint(v, u)
+            BorderSide.TOP -> GraphPoint(v, -u)
+            BorderSide.RIGHT -> GraphPoint(u, v)
+            BorderSide.LEFT -> GraphPoint(-u, v)
         }
 
         /** (uMin, uMax, vMin, vMax) of a rectangle. */
@@ -249,9 +249,9 @@ class BusEdgeRouter(
                 .map { rectById.getValue(it.id) }
         }
 
-        fun hits(a: Pair<Double, Double>, b: Pair<Double, Double>, obstacles: List<Rect>): Boolean {
-            val l = min(a.first, b.first); val r = max(a.first, b.first)
-            val t = min(a.second, b.second); val btm = max(a.second, b.second)
+        fun hits(a: GraphPoint, b: GraphPoint, obstacles: List<Rect>): Boolean {
+            val l = min(a.x, b.x); val r = max(a.x, b.x)
+            val t = min(a.y, b.y); val btm = max(a.y, b.y)
             return obstacles.any { o -> l < o.right - eps && r > o.left + eps && t < o.bottom - eps && btm > o.top + eps }
         }
 
@@ -260,20 +260,20 @@ class BusEdgeRouter(
          * between [channelLo] and [channelHi] (u), the gap between the shared node and its nearest branch node.
          */
         data class Built(
-            val busCoord: Double, val busLo: Double, val busHi: Double, val routes: Map<String, List<Pair<Double, Double>>>,
+            val busCoord: Double, val busLo: Double, val busHi: Double, val routes: Map<String, List<GraphPoint>>,
             val channelLo: Double = busCoord, val channelHi: Double = busCoord
         )
 
-        val routes = mutableMapOf<String, List<Pair<Double, Double>>>()
+        val routes = mutableMapOf<String, List<GraphPoint>>()
         val buses = mutableListOf<EdgeBus>()
         // Per group, after filtering: (group, frame, bus line in u/v) for spacing buses apart.
         val builtGroups = mutableListOf<Triple<Group, Built, MutableMap<String, String>>>()
         val obstaclesByGroup = mutableMapOf<Group, Pair<List<Rect>, Map<String, List<Rect>>>>()
 
         // Segments of a route from the shared node: across the trunk, (trunk, bus, branch); along it, (trunk, branch).
-        fun trunkOrBusHits(g: Group, pts: List<Pair<Double, Double>>, obstacles: List<Rect>) =
+        fun trunkOrBusHits(g: Group, pts: List<GraphPoint>, obstacles: List<Rect>) =
             if (g.hint?.busAlongTrunk == true) hits(pts[0], pts[1], obstacles) else hits(pts[0], pts[1], obstacles) || hits(pts[1], pts[2], obstacles)
-        fun branchHits(g: Group, pts: List<Pair<Double, Double>>, obstacles: List<Rect>) =
+        fun branchHits(g: Group, pts: List<GraphPoint>, obstacles: List<Rect>) =
             if (g.hint?.busAlongTrunk == true) hits(pts[1], pts[2], obstacles) else hits(pts[2], pts[3], obstacles)
 
         groups.forEachIndexed { gi, g ->
@@ -290,7 +290,7 @@ class BusEdgeRouter(
 
             fun build(): Built {
                 val list = members.entries.sortedBy { it.key }
-                val built = mutableMapOf<String, List<Pair<Double, Double>>>()
+                val built = mutableMapOf<String, List<GraphPoint>>()
                 if (g.hint?.busAlongTrunk == true) {
                     var far = n[1]
                     list.forEach { (edgeId, otherId) ->
@@ -328,8 +328,8 @@ class BusEdgeRouter(
                 }
                 if (built.routes.values.none { pts -> trunkOrBusHits(g, pts, trunkObstacles) }) break
                 // Drop the member furthest along the bus from the trunk.
-                val furthest = built.routes.entries.maxWithOrNull(compareBy<Map.Entry<String, List<Pair<Double, Double>>>> { (_, pts) ->
-                    abs(f.v(pts.last().first, pts.last().second) - trunkV) + abs(f.u(pts.last().first, pts.last().second) - n[1])
+                val furthest = built.routes.entries.maxWithOrNull(compareBy<Map.Entry<String, List<GraphPoint>>> { (_, pts) ->
+                    abs(f.v(pts.last().x, pts.last().y) - trunkV) + abs(f.u(pts.last().x, pts.last().y) - n[1])
                 }.thenBy { it.key }) ?: break
                 members.remove(furthest.key)
             }
@@ -397,7 +397,7 @@ class BusEdgeRouter(
             val f = Frame(g.side)
             val newCoord = spacedCoordByGroup[g]
             val movedRoutes = b.routes.mapValues { (_, pts) ->
-                if (newCoord == null) pts else pts.mapIndexed { i, p -> if (i == 1 || i == 2) f.xy(newCoord, f.v(p.first, p.second)) else p }
+                if (newCoord == null) pts else pts.mapIndexed { i, p -> if (i == 1 || i == 2) f.xy(newCoord, f.v(p.x, p.y)) else p }
             }
             // Moving the bus apart from another must not take it into a node; then it stays where it was.
             val (trunkObstacles, branchObstacles) = obstaclesByGroup.getValue(g)
@@ -457,15 +457,15 @@ class BusEdgeRouter(
     }
 
     /** Removes repeated and collinear points. */
-    private fun simplify(points: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
-        val dedup = mutableListOf<Pair<Double, Double>>()
-        points.forEach { p -> if (dedup.isEmpty() || abs(dedup.last().first - p.first) > eps || abs(dedup.last().second - p.second) > eps) dedup.add(p) }
+    private fun simplify(points: List<GraphPoint>): List<GraphPoint> {
+        val dedup = mutableListOf<GraphPoint>()
+        points.forEach { p -> if (dedup.isEmpty() || abs(dedup.last().x - p.x) > eps || abs(dedup.last().y - p.y) > eps) dedup.add(p) }
         if (dedup.size <= 2) return dedup
         val result = mutableListOf(dedup.first())
         for (i in 1 until dedup.size - 1) {
             val a = result.last(); val b = dedup[i]; val c = dedup[i + 1]
-            val collinear = (abs(a.first - b.first) < eps && abs(b.first - c.first) < eps) ||
-                (abs(a.second - b.second) < eps && abs(b.second - c.second) < eps)
+            val collinear = (abs(a.x - b.x) < eps && abs(b.x - c.x) < eps) ||
+                (abs(a.y - b.y) < eps && abs(b.y - c.y) < eps)
             if (!collinear) result.add(b)
         }
         result.add(dedup.last())

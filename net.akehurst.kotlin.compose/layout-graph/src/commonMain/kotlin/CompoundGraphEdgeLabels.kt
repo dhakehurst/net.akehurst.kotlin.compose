@@ -23,7 +23,7 @@ internal fun EdgeTextBubble(text: GraphLayoutEdgeText) {
 }
 
 internal data class EdgeAnchor(
-    val point: Pair<Double, Double>,
+    val point: GraphPoint,
     val angleRadians: Float
 )
 
@@ -34,13 +34,13 @@ internal data class EdgeTextPlacement(
     val isMissing: Boolean = false
 )
 
-internal fun routeAnchor(route: List<Pair<Double, Double>>, position: EdgeContentPosition): EdgeAnchor {
-    if (route.isEmpty()) return EdgeAnchor(0.0 to 0.0, 0f)
+internal fun routeAnchor(route: List<GraphPoint>, position: EdgeContentPosition): EdgeAnchor {
+    if (route.isEmpty()) return EdgeAnchor(GraphPoint.ZERO, 0f)
     if (route.size == 1) return EdgeAnchor(route.first(), 0f)
 
-    fun angle(from: Pair<Double, Double>, to: Pair<Double, Double>) = atan2(
-        (to.second - from.second).toFloat(),
-        (to.first - from.first).toFloat()
+    fun angle(from: GraphPoint, to: GraphPoint) = atan2(
+        (to.y - from.y).toFloat(),
+        (to.x - from.x).toFloat()
     )
 
     return when (position) {
@@ -48,8 +48,8 @@ internal fun routeAnchor(route: List<Pair<Double, Double>>, position: EdgeConten
         EdgeContentPosition.END -> EdgeAnchor(route.last(), angle(route[route.lastIndex - 1], route.last()))
         EdgeContentPosition.MIDDLE -> {
             val segmentLengths = route.zipWithNext { start, end ->
-                val dx = end.first - start.first
-                val dy = end.second - start.second
+                val dx = end.x - start.x
+                val dy = end.y - start.y
                 sqrt((dx * dx) + (dy * dy))
             }
             val totalLength = segmentLengths.sum()
@@ -68,10 +68,9 @@ internal fun routeAnchor(route: List<Pair<Double, Double>>, position: EdgeConten
                 val segmentLength = segmentLengths[segmentIndex].coerceAtLeast(1e-6)
                 val ratio = ((targetLength - traversed) / segmentLength).coerceIn(0.0, 1.0)
                 EdgeAnchor(
-                    point = (
-                        start.first + ((end.first - start.first) * ratio)
-                    ) to (
-                        start.second + ((end.second - start.second) * ratio)
+                    point = GraphPoint(
+                        start.x + ((end.x - start.x) * ratio),
+                        start.y + ((end.y - start.y) * ratio)
                     ),
                     angleRadians = angle(start, end)
                 )
@@ -80,34 +79,34 @@ internal fun routeAnchor(route: List<Pair<Double, Double>>, position: EdgeConten
     }
 }
 /** The point [distance] along [route] from its start, with the direction of the segment it is on. */
-internal fun pointAlongRoute(route: List<Pair<Double, Double>>, distance: Double): Pair<Pair<Double, Double>, Float> {
-    if (route.isEmpty()) return (0.0 to 0.0) to 0f
+internal fun pointAlongRoute(route: List<GraphPoint>, distance: Double): Pair<GraphPoint, Float> {
+    if (route.isEmpty()) return GraphPoint.ZERO to 0f
     if (route.size == 1) return route.first() to 0f
     var remaining = distance.coerceAtLeast(0.0)
     for (i in 0 until route.lastIndex) {
         val a = route[i]
         val b = route[i + 1]
-        val dx = b.first - a.first
-        val dy = b.second - a.second
+        val dx = b.x - a.x
+        val dy = b.y - a.y
         val len = sqrt(dx * dx + dy * dy)
         if (remaining <= len || i == route.lastIndex - 1) {
             val r = if (len <= 1e-9) 0.0 else (remaining / len).coerceIn(0.0, 1.0)
-            return (a.first + dx * r to a.second + dy * r) to atan2(dy.toFloat(), dx.toFloat())
+            return GraphPoint(a.x + dx * r, a.y + dy * r) to atan2(dy.toFloat(), dx.toFloat())
         }
         remaining -= len
     }
     return route.last() to 0f
 }
 
-internal fun routeLength(route: List<Pair<Double, Double>>): Double = route.zipWithNext { a, b ->
-    val dx = b.first - a.first
-    val dy = b.second - a.second
+internal fun routeLength(route: List<GraphPoint>): Double = route.zipWithNext { a, b ->
+    val dx = b.x - a.x
+    val dy = b.y - a.y
     sqrt(dx * dx + dy * dy)
 }.sum()
 
 /** An edge label to place: its route, where on the route it goes, its size, and its usual centre. */
 internal data class EdgeLabelToPlace(
-    val route: List<Pair<Double, Double>>,
+    val route: List<GraphPoint>,
     val position: EdgeContentPosition,
     val width: Float,
     val height: Float,
@@ -154,7 +153,7 @@ internal fun placeEdgeLabels(
                     val d = d0 + sign * k * safeStep
                     if (d < 0.0 || d > length) continue
                     val (p, _) = pointAlongRoute(l.route, d)
-                    val c = Offset(p.first.toFloat(), p.second.toFloat())
+                    val c = Offset(p.x.toFloat(), p.y.toFloat())
                     val b = box(c, l)
                     if (placed.none { it.hits(b) } && obstacles.none { it.hits(b) }) {
                         found = c
@@ -249,8 +248,8 @@ internal fun EdgeLabelsLayer(
                         width = placeables[index].width.toFloat(),
                         height = placeables[index].height.toFloat(),
                         defaultCentre = Offset(
-                            anchor.point.first.toFloat() + textOffset.x,
-                            anchor.point.second.toFloat() + textOffset.y
+                            anchor.point.x.toFloat() + textOffset.x,
+                            anchor.point.y.toFloat() + textOffset.y
                         )
                     )
                 }

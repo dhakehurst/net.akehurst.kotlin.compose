@@ -71,12 +71,12 @@ data class TreeChildLayout(
         val childrenById = parentById.entries.groupBy({ it.value }, { it.key })
             .mapValues { (_, children) -> children.sortedBy { order.getValue(it) } }
 
-        val topLeftById = mutableMapOf<String, Pair<Double, Double>>()
+        val topLeftById = mutableMapOf<String, GraphPoint>()
         val hints = mutableMapOf<String, BusHint>()
         var y = 0.0
         fun place(id: String, x: Double) {
             val (w, h) = size(id)
-            topLeftById[id] = x to y
+            topLeftById[id] = GraphPoint(x, y)
             y += h + rowSpacing
             val children = childrenById[id].orEmpty()
             if (children.isEmpty()) return
@@ -96,8 +96,8 @@ data class TreeChildLayout(
             place(root, 0.0)
         }
 
-        val contentWidth = nodeIds.maxOfOrNull { topLeftById.getValue(it).first + size(it).first } ?: 0.0
-        val contentHeight = nodeIds.maxOfOrNull { topLeftById.getValue(it).second + size(it).second } ?: 0.0
+        val contentWidth = nodeIds.maxOfOrNull { topLeftById.getValue(it).x + size(it).width } ?: 0.0
+        val contentHeight = nodeIds.maxOfOrNull { topLeftById.getValue(it).y + size(it).height } ?: 0.0
         return ChildLayoutResult(
             nodeSizesById = input.nodeSizesById,
             nodeTopLeftById = topLeftById,

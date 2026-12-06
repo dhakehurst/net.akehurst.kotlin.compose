@@ -90,12 +90,12 @@ data class CompoundLayoutResult(
     val graphId: String = "",
     val localBounds: CompoundRect = CompoundRect(0.0, 0.0, 0.0, 0.0),
     val globalBounds: CompoundRect = CompoundRect(0.0, 0.0, 0.0, 0.0),
-    val localNodePositions: Map<String, Pair<Double, Double>> = emptyMap(),
-    val globalNodePositions: Map<String, Pair<Double, Double>> = emptyMap(),
+    val localNodePositions: Map<String, GraphPoint> = emptyMap(),
+    val globalNodePositions: Map<String, GraphPoint> = emptyMap(),
     val childResults: Map<String, CompoundLayoutResult> = emptyMap(),
     val nodeLayoutsById: Map<String, CompoundNodeLayout>,
     val graphLayoutsById: Map<String, CompoundGraphLayout>,
-    val edgeRoutesByEdgeId: Map<String, List<Pair<Double, Double>>>,
+    val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,
     val edgeEndpointsByEdgeId: Map<String, Pair<String, String>> = emptyMap(),
     /** For [EdgeRouting.BUS]: the edges drawn with a shared trunk and bus. */
     val edgeBuses: List<EdgeBus> = emptyList()
@@ -119,12 +119,12 @@ private data class RectBounds(
 private data class PlannedGraphLayout(
     val graphId: String,
     val childLayout: ChildLayoutAlgorithm,
-    val childOriginByContainerNodeId: Map<String, Pair<Double, Double>>,
+    val childOriginByContainerNodeId: Map<String, GraphPoint>,
     val childTrailingXByContainerNodeId: Map<String, Double>,
     val nodeOrder: List<GraphLayoutCompoundNode>,
-    val nodeSizesById: Map<String, Pair<Double, Double>>,
-    val nodeTopLeftById: Map<String, Pair<Double, Double>>,
-    val edgeRoutesByEdgeId: Map<String, List<Pair<Double, Double>>>,
+    val nodeSizesById: Map<String, GraphSize>,
+    val nodeTopLeftById: Map<String, GraphPoint>,
+    val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,
     val childPlansById: Map<String, PlannedGraphLayout>,
     /** All node IDs that have a child graph, regardless of collapse state. */
     val containerNodeIds: Set<String>,
@@ -174,7 +174,7 @@ class CompoundLayoutEngine(
          * Measured content size of nodes (width to height): leaves, ports and containers (for a container,
          * what its content draws, not counting its children). Hints act as minimums.
          */
-        leafSizesByNodeId: Map<String, Pair<Double, Double>> = emptyMap(),
+        leafSizesByNodeId: Map<String, GraphSize> = emptyMap(),
         /**
          * The layout this one replaces, if it should stay close to it. Each graph level's algorithm gets where
          * its nodes were ([ChildLayoutInput.previousBoundsById]); [SugiyamaChildLayout] then keeps nodes in their
@@ -202,13 +202,13 @@ class CompoundLayoutEngine(
         state: GraphLayoutCompoundGraphState,
         index: CompoundGraphIndex,
         containerMetricsByNodeId: Map<String, ContainerChildHostMetrics>,
-        leafSizesByNodeId: Map<String, Pair<Double, Double>>,
+        leafSizesByNodeId: Map<String, GraphSize>,
         /** Sides of border nodes known before this pass (chosen in an earlier pass). Pinned sides are always known. */
         knownBorderSides: Map<String, BorderSide>,
         previous: CompoundLayoutResult?
     ): CompoundLayoutResult {
         val initialChildLayout = state.root.childLayout ?: config.defaultChildLayout
-        val borderSizesById = mutableMapOf<String, Pair<Double, Double>>()
+        val borderSizesById = mutableMapOf<String, GraphSize>()
         val borderFootprintsById = mutableMapOf<String, List<Double>>()
         val allEdges = mutableListOf<GraphLayoutCompoundEdge>()
         fun collectEdges(g: GraphLayoutCompoundGraph) {
@@ -235,14 +235,14 @@ class CompoundLayoutEngine(
         )
         val nodeLayouts = mutableMapOf<String, CompoundNodeLayout>()
         val graphLayouts = mutableMapOf<String, CompoundGraphLayout>()
-        val edgeRoutesByEdgeId = mutableMapOf<String, List<Pair<Double, Double>>>()
+        val edgeRoutesByEdgeId = mutableMapOf<String, List<GraphPoint>>()
 
         materialize(
             plan = rootPlan,
             parentGraphId = null,
             containerNodeId = null,
-            localOffset = 0.0 to 0.0,
-            globalOffset = 0.0 to 0.0,
+            localOffset = GraphPoint(0.0, 0.0),
+            globalOffset = GraphPoint(0.0, 0.0),
             nodeLayouts = nodeLayouts,
             graphLayouts = graphLayouts,
             edgeRoutesByEdgeId = edgeRoutesByEdgeId
@@ -360,10 +360,10 @@ class CompoundLayoutEngine(
         index: CompoundGraphIndex,
         inheritedChildLayout: ChildLayoutAlgorithm,
         containerMetricsByNodeId: Map<String, ContainerChildHostMetrics>,
-        leafSizesByNodeId: Map<String, Pair<Double, Double>>,
+        leafSizesByNodeId: Map<String, GraphSize>,
         knownBorderSides: Map<String, BorderSide>,
         /** Collects the size of every port, for placing them after the layout. */
-        borderSizesById: MutableMap<String, Pair<Double, Double>>,
+        borderSizesById: MutableMap<String, GraphSize>,
         allEdges: List<GraphLayoutCompoundEdge>,
         /** Collects how far each port's own ports stick out of it (left, top, right, bottom). */
         borderFootprintsById: MutableMap<String, List<Double>>,
@@ -403,8 +403,8 @@ class CompoundLayoutEngine(
             // A measured node takes its content size, never smaller than its hints; an expanded container
             // is also large enough for its children. Until it is measured the default size is used when there is no hint.
             val measured = leafSizesByNodeId[node.id]
-            val widthHint = if (measured != null) max(node.widthHint ?: 0.0, measured.first) else (node.widthHint ?: config.defaultNodeWidth)
-            val heightHint = if (measured != null) max(node.heightHint ?: 0.0, measured.second) else (node.heightHint ?: config.defaultNodeHeight)
+            val widthHint = if (measured != null) max(node.widthHint ?: 0.0, measured.width) else (node.widthHint ?: config.defaultNodeWidth)
+            val heightHint = if (measured != null) max(node.heightHint ?: 0.0, measured.height) else (node.heightHint ?: config.defaultNodeHeight)
             val width = max(
                 widthHint,
                 (childPlan?.contentWidth ?: 0.0) + metrics.originX + metrics.insetRight
@@ -413,7 +413,7 @@ class CompoundLayoutEngine(
                 heightHint,
                 (childPlan?.contentHeight ?: 0.0) + metrics.originY + metrics.insetBottom
             ) + paddingHintHeight
-            node.id to (width to height)
+            node.id to GraphSize(width, height)
         }
         // A port takes its measured content size, never smaller than its hints.
         val allPorts = mutableListOf<GraphLayoutCompoundPort>()
@@ -423,13 +423,13 @@ class CompoundLayoutEngine(
         nodes.forEach { collectNested(it.ports) }
         val baseSizeById = allPorts.associate { port ->
             val measured = leafSizesByNodeId[port.id]
-            val w = if (measured != null) max(port.widthHint ?: 0.0, measured.first) else (port.widthHint ?: config.defaultPortWidth)
-            val h = if (measured != null) max(port.heightHint ?: 0.0, measured.second) else (port.heightHint ?: config.defaultPortHeight)
-            port.id to (w to h)
+            val w = if (measured != null) max(port.widthHint ?: 0.0, measured.width) else (port.widthHint ?: config.defaultPortWidth)
+            val h = if (measured != null) max(port.heightHint ?: 0.0, measured.height) else (port.heightHint ?: config.defaultPortHeight)
+            port.id to GraphSize(w, h)
         }
         // A port with ports of its own grows to fit them, like any host; its footprint is how far they stick out.
-        val portSizesById = mutableMapOf<String, Pair<Double, Double>>()
-        fun sizeOf(port: GraphLayoutCompoundPort): Pair<Double, Double> = portSizesById[port.id] ?: run {
+        val portSizesById = mutableMapOf<String, GraphSize>()
+        fun sizeOf(port: GraphLayoutCompoundPort): GraphSize = portSizesById[port.id] ?: run {
             val base = baseSizeById.getValue(port.id)
             val size = if (port.ports.isEmpty()) {
                 borderFootprintsById[port.id] = listOf(0.0, 0.0, 0.0, 0.0)
@@ -437,7 +437,7 @@ class CompoundLayoutEngine(
             } else {
                 val req = sideRequirements(port.ports, knownBorderSides, ::sizeOf, borderFootprintsById)
                 borderFootprintsById[port.id] = req.outside
-                max(base.first, max(req.needed(1), req.needed(3))) to max(base.second, max(req.needed(0), req.needed(2)))
+                GraphSize(max(base.width, max(req.needed(1), req.needed(3))), max(base.height, max(req.needed(0), req.needed(2))))
             }
             portSizesById[port.id] = size
             size
@@ -449,7 +449,7 @@ class CompoundLayoutEngine(
         // room around it for the part of them that sticks out.
         val hostInsetsById = mutableMapOf<String, List<Double>>()
         val hostInnerInsetsById = mutableMapOf<String, List<Double>>()
-        val hostMinSizeById = mutableMapOf<String, Pair<Double, Double>>()
+        val hostMinSizeById = mutableMapOf<String, GraphSize>()
         nodes.filter { it.ports.isNotEmpty() }.forEach { owner ->
             val hostId = owner.id
             val req = sideRequirements(owner.ports, knownBorderSides, ::sizeOf, borderFootprintsById)
@@ -462,20 +462,20 @@ class CompoundLayoutEngine(
             if (hostIsContainer) {
                 hostInnerInsetsById[hostId] = req.inside.mapIndexed { i, d -> if (req.counts[i] == 0) 0.0 else d + 2 * config.edgeRouter.margin + borderNodeGap }
             }
-            hostMinSizeById[hostId] = max(req.needed(1), req.needed(3)) to (max(req.needed(0), req.needed(2)) + headerHeight)
+            hostMinSizeById[hostId] = GraphSize(max(req.needed(1), req.needed(3)), (max(req.needed(0), req.needed(2)) + headerHeight))
         }
         val nodeSizesById = nodes.associate { node ->
             val inner = hostInnerInsetsById[node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
             val (w, h) = ownSizesById.getValue(node.id).let { (w, h) -> (w + inner[0] + inner[2]) to (h + inner[1] + inner[3]) }
-            val min = hostMinSizeById[node.id] ?: (0.0 to 0.0)
+            val min = hostMinSizeById[node.id] ?: GraphSize(0.0, 0.0)
             val insets = hostInsetsById[node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
-            node.id to ((max(w, min.first) + insets[0] + insets[2]) to (max(h, min.second) + insets[1] + insets[3]))
+            node.id to GraphSize(max(w, min.width) + insets[0] + insets[2], max(h, min.height) + insets[1] + insets[3])
         }
 
         val childOriginByContainerNodeId = childPlansById.keys.associateWith { childId ->
             val childPlan = childPlansById[childId]
             val metrics = containerMetricsByNodeId[childId] ?: fallbackContainerMetrics(childPlan)
-            metrics.originX to metrics.originY
+            GraphPoint(metrics.originX, metrics.originY)
         }
         // Space a container keeps to the right of its children (measured inset plus padding hint).
         val childTrailingXByContainerNodeId = childPlansById.keys.associateWith { childId ->
@@ -552,24 +552,24 @@ class CompoundLayoutEngine(
         plan: PlannedGraphLayout,
         parentGraphId: String?,
         containerNodeId: String?,
-        localOffset: Pair<Double, Double>,
-        globalOffset: Pair<Double, Double>,
+        localOffset: GraphPoint,
+        globalOffset: GraphPoint,
         nodeLayouts: MutableMap<String, CompoundNodeLayout>,
         /** Horizontal shift of the children inside the container's child area (included in the offsets). */
         centring: Double = 0.0,
         /** Vertical shift of the children inside the container's child area (included in the offsets). */
         shiftY: Double = 0.0,
         graphLayouts: MutableMap<String, CompoundGraphLayout>,
-        edgeRoutesByEdgeId: MutableMap<String, List<Pair<Double, Double>>>
+        edgeRoutesByEdgeId: MutableMap<String, List<GraphPoint>>
     ) {
         graphLayouts[plan.graphId] = CompoundGraphLayout(
             graphId = plan.graphId,
             parentGraphId = parentGraphId,
             containerNodeId = containerNodeId,
-            localOffsetX = localOffset.first,
-            localOffsetY = localOffset.second,
-            globalOffsetX = globalOffset.first,
-            globalOffsetY = globalOffset.second,
+            localOffsetX = localOffset.x,
+            localOffsetY = localOffset.y,
+            globalOffsetX = globalOffset.x,
+            globalOffsetY = globalOffset.y,
             contentWidth = plan.contentWidth,
             contentHeight = plan.contentHeight,
             childLayout = plan.childLayout,
@@ -581,48 +581,44 @@ class CompoundLayoutEngine(
             // A host is inset by the room reserved for its border nodes.
             val insets = plan.hostInsetsById[node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
             val laidOutTopLeft = plan.nodeTopLeftById.getValue(node.id)
-            val localTopLeft = (laidOutTopLeft.first + insets[0]) to (laidOutTopLeft.second + insets[1])
-            val globalTopLeft = (globalOffset.first + localTopLeft.first) to (globalOffset.second + localTopLeft.second)
+            val localTopLeft = GraphPoint(laidOutTopLeft.x + insets[0], laidOutTopLeft.y + insets[1])
+            val globalTopLeft = globalOffset + localTopLeft
             val laidOutSize = plan.nodeSizesById.getValue(node.id)
-            val size = (laidOutSize.first - insets[0] - insets[2]) to (laidOutSize.second - insets[1] - insets[3])
+            val size = GraphSize(laidOutSize.width - insets[0] - insets[2], laidOutSize.height - insets[1] - insets[3])
 
             nodeLayouts[node.id] = CompoundNodeLayout(
                 nodeId = node.id,
                 ownerGraphId = plan.graphId,
-                localX = localTopLeft.first,
-                localY = localTopLeft.second,
-                globalX = globalTopLeft.first,
-                globalY = globalTopLeft.second,
-                width = size.first,
-                height = size.second,
+                localX = localTopLeft.x,
+                localY = localTopLeft.y,
+                globalX = globalTopLeft.x,
+                globalY = globalTopLeft.y,
+                width = size.width,
+                height = size.height,
                 isContainer = node.id in plan.containerNodeIds
             )
         }
 
         plan.edgeRoutesByEdgeId.forEach { (edgeId, route) ->
             edgeRoutesByEdgeId[edgeId] = route.map { point ->
-                point.first + globalOffset.first to point.second + globalOffset.second
+                point + globalOffset
             }
         }
 
         plan.childPlansById.keys.sorted().forEach { childId ->
             val childPlan = plan.childPlansById.getValue(childId)
             val childContainer = nodeLayouts[childId] ?: return@forEach
-            val origin = plan.childOriginByContainerNodeId[childId] ?: (0.0 to 0.0)
+            val origin = plan.childOriginByContainerNodeId[childId] ?: GraphPoint.ZERO
             // When the container is wider than its children (e.g. a long name), centre them horizontally.
             // Room kept for border nodes that reach into the container.
             val inner = plan.hostInnerInsetsById[childId] ?: listOf(0.0, 0.0, 0.0, 0.0)
-            val available = childContainer.width - origin.first - (plan.childTrailingXByContainerNodeId[childId] ?: 0.0) - inner[0] - inner[2]
+            val available = childContainer.width - origin.x - (plan.childTrailingXByContainerNodeId[childId] ?: 0.0) - inner[0] - inner[2]
             // Tessellated children fill the area instead (spec 6.6), so they are not centred.
             val centring = inner[0] + if (childPlan.childLayout == TessellateChildLayout) 0.0 else max(0.0, (available - childPlan.contentWidth) / 2.0)
             val shiftY = inner[1]
-            val childOrigin = (origin.first + centring) to (origin.second + shiftY)
-            val childLocalOffset =
-                (childContainer.localX + childOrigin.first) to
-                    (childContainer.localY + childOrigin.second)
-            val childGlobalOffset =
-                (childContainer.globalX + childOrigin.first) to
-                    (childContainer.globalY + childOrigin.second)
+            val childOrigin = GraphPoint(origin.x + centring, origin.y + shiftY)
+            val childLocalOffset = GraphPoint(childContainer.localX, childContainer.localY) + childOrigin
+            val childGlobalOffset = GraphPoint(childContainer.globalX, childContainer.globalY) + childOrigin
 
             materialize(
                 plan = childPlan,
@@ -670,7 +666,7 @@ class CompoundLayoutEngine(
     private fun sideRequirements(
         ports: List<GraphLayoutCompoundPort>,
         knownBorderSides: Map<String, BorderSide>,
-        sizeOf: (GraphLayoutCompoundPort) -> Pair<Double, Double>,
+        sizeOf: (GraphLayoutCompoundPort) -> GraphSize,
         footprints: Map<String, List<Double>>
     ): SideRequirements {
         val outside = DoubleArray(4)
@@ -712,7 +708,7 @@ class CompoundLayoutEngine(
         root: GraphLayoutCompoundGraph,
         index: CompoundGraphIndex,
         knownBorderSides: Map<String, BorderSide>,
-        borderSizesById: Map<String, Pair<Double, Double>>,
+        borderSizesById: Map<String, GraphSize>,
         borderFootprintsById: Map<String, List<Double>>,
         edgeDescriptors: Collection<EdgeDescriptor>,
         collapsedRedirectMap: Map<String, String>,
@@ -727,7 +723,7 @@ class CompoundLayoutEngine(
         walk(root)
         if (borderNodes.isEmpty()) return
 
-        fun centreOf(id: String): Pair<Double, Double>? {
+        fun centreOf(id: String): GraphPoint? {
             val resolved = collapsedRedirectMap[id] ?: id
             // A port that is not placed yet: the nearest placed node it is on stands in for it.
             var id2: String? = resolved
@@ -737,18 +733,18 @@ class CompoundLayoutEngine(
                 id2 = index.borderHostByNodeId[id2]
             }
             if (n == null) return null
-            return (n.globalX + n.width / 2.0) to (n.globalY + n.height / 2.0)
+            return GraphPoint(n.globalX + n.width / 2.0, n.globalY + n.height / 2.0)
         }
 
         // Centres of the nodes at the other end of each border node's edges.
-        val otherEnds = mutableMapOf<String, MutableList<Pair<Double, Double>>>()
+        val otherEnds = mutableMapOf<String, MutableList<GraphPoint>>()
         edgeDescriptors.sortedBy { it.edgeId }.forEach { e ->
             if (e.sourceId in index.borderHostByNodeId) centreOf(e.targetId)?.let { otherEnds.getOrPut(e.sourceId) { mutableListOf() }.add(it) }
             if (e.targetId in index.borderHostByNodeId) centreOf(e.sourceId)?.let { otherEnds.getOrPut(e.targetId) { mutableListOf() }.add(it) }
         }
 
         // A port's own ports connect through it, so their other ends count for it too.
-        fun endsWithNested(id: String): List<Pair<Double, Double>> =
+        fun endsWithNested(id: String): List<GraphPoint> =
             otherEnds[id].orEmpty() + index.portsById[id]?.ports.orEmpty().flatMap { endsWithNested(it.id) }
 
         data class Item(val node: GraphLayoutCompoundPort, val ownerGraphId: String, val host: CompoundNodeLayout, val side: BorderSide, val ideal: Double)
@@ -763,8 +759,8 @@ class CompoundLayoutEngine(
                 val hostCx = host.globalX + host.width / 2.0
                 val hostCy = host.globalY + host.height / 2.0
                 val ends = endsWithNested(node.id)
-                val meanX = if (ends.isEmpty()) hostCx else ends.sumOf { it.first } / ends.size
-                val meanY = if (ends.isEmpty()) hostCy else ends.sumOf { it.second } / ends.size
+                val meanX = if (ends.isEmpty()) hostCx else ends.sumOf { it.x } / ends.size
+                val meanY = if (ends.isEmpty()) hostCy else ends.sumOf { it.y } / ends.size
                 val chosen = node.side ?: knownBorderSides[node.id] ?: if (ends.isEmpty()) {
                     listOf(BorderSide.RIGHT, BorderSide.LEFT, BorderSide.BOTTOM, BorderSide.TOP)
                         .minBy { countBySide[hostId to it] ?: 0 }
@@ -797,7 +793,7 @@ class CompoundLayoutEngine(
                 val sorted = group.sortedWith(compareBy({ it.ideal }, { it.node.id }))
                 fun footprint(item: Item) = borderFootprintsById[item.node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
                 // Along the side, a port's own ports on its ends take room too.
-                fun length(item: Item): Double = borderSizesById.getValue(item.node.id).let { if (horizontal) it.first else it.second } +
+                fun length(item: Item): Double = borderSizesById.getValue(item.node.id).let { if (horizontal) it.width else it.height } +
                     footprint(item).let { if (horizontal) it[0] + it[2] else it[1] + it[3] }
                 // Start of each node along the side: as near its ideal centre as possible, without overlaps, within the side.
                 val starts = DoubleArray(sorted.size)
@@ -860,9 +856,9 @@ class CompoundLayoutEngine(
     private fun routeDirectEdge(
         sourceNode: CompoundNodeLayout,
         targetNode: CompoundNodeLayout
-    ): List<Pair<Double, Double>> {
-        val sourceCenter = sourceNode.globalX + sourceNode.width / 2.0 to sourceNode.globalY + sourceNode.height / 2.0
-        val targetCenter = targetNode.globalX + targetNode.width / 2.0 to targetNode.globalY + targetNode.height / 2.0
+    ): List<GraphPoint> {
+        val sourceCenter = GraphPoint(sourceNode.globalX + sourceNode.width / 2.0, sourceNode.globalY + sourceNode.height / 2.0)
+        val targetCenter = GraphPoint(targetNode.globalX + targetNode.width / 2.0, targetNode.globalY + targetNode.height / 2.0)
         val sourceRect = RectBounds(sourceNode.globalX, sourceNode.globalY, sourceNode.width, sourceNode.height)
         val targetRect = RectBounds(targetNode.globalX, targetNode.globalY, targetNode.width, targetNode.height)
         val sourceEndpoint = clipRayToRectBoundary(sourceCenter, targetCenter, sourceRect)
@@ -874,7 +870,7 @@ class CompoundLayoutEngine(
         graph: GraphLayoutCompoundGraph,
         graphLayouts: Map<String, CompoundGraphLayout>,
         nodeLayouts: Map<String, CompoundNodeLayout>,
-        edgeRoutesByEdgeId: Map<String, List<Pair<Double, Double>>>,
+        edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,
         edgeDescriptorsById: Map<String, EdgeDescriptor>,
         edgeEndpointsByEdgeId: Map<String, Pair<String, String>>
     ): Map<String, CompoundLayoutResult> {
@@ -884,10 +880,10 @@ class CompoundLayoutEngine(
             val graphLayout = graphLayouts.getValue(graphNode.id)
             val localNodePositions = nodeLayouts.values
                 .filter { it.ownerGraphId == graphNode.id }
-                .associate { it.nodeId to (it.localX to it.localY) }
+                .associate { it.nodeId to GraphPoint(it.localX, it.localY) }
             val globalNodePositions = nodeLayouts.values
                 .filter { it.ownerGraphId == graphNode.id }
-                .associate { it.nodeId to (it.globalX to it.globalY) }
+                .associate { it.nodeId to GraphPoint(it.globalX, it.globalY) }
             val childResults = graphNode.children.keys.sorted()
                 .filter { childId -> !graphNode.children.getValue(childId).isCollapsed }
                 .associateWith { childId ->
@@ -932,50 +928,50 @@ class CompoundLayoutEngine(
     }
 
     private fun clipRayToRectBoundary(
-        from: Pair<Double, Double>,
-        to: Pair<Double, Double>,
+        from: GraphPoint,
+        to: GraphPoint,
         rect: RectBounds
-    ): Pair<Double, Double> {
-        val dx = to.first - from.first
-        val dy = to.second - from.second
+    ): GraphPoint {
+        val dx = to.x - from.x
+        val dy = to.y - from.y
         if (abs(dx) < boundaryEpsilon && abs(dy) < boundaryEpsilon) {
             return normalizePoint(sideCenter(rect, BoundarySide.RIGHT))
         }
 
-        val candidates = mutableListOf<Triple<Double, BoundarySide, Pair<Double, Double>>>()
+        val candidates = mutableListOf<Triple<Double, BoundarySide, GraphPoint>>()
 
         if (abs(dx) >= boundaryEpsilon) {
-            val tRight = (rect.x + rect.width - from.first) / dx
+            val tRight = (rect.x + rect.width - from.x) / dx
             if (tRight > boundaryEpsilon) {
-                val y = from.second + tRight * dy
+                val y = from.y + tRight * dy
                 if (y >= rect.y - boundaryEpsilon && y <= rect.y + rect.height + boundaryEpsilon) {
-                    candidates.add(Triple(tRight, BoundarySide.RIGHT, rect.x + rect.width to y))
+                    candidates.add(Triple(tRight, BoundarySide.RIGHT, GraphPoint(rect.x + rect.width, y)))
                 }
             }
 
-            val tLeft = (rect.x - from.first) / dx
+            val tLeft = (rect.x - from.x) / dx
             if (tLeft > boundaryEpsilon) {
-                val y = from.second + tLeft * dy
+                val y = from.y + tLeft * dy
                 if (y >= rect.y - boundaryEpsilon && y <= rect.y + rect.height + boundaryEpsilon) {
-                    candidates.add(Triple(tLeft, BoundarySide.LEFT, rect.x to y))
+                    candidates.add(Triple(tLeft, BoundarySide.LEFT, GraphPoint(rect.x, y)))
                 }
             }
         }
 
         if (abs(dy) >= boundaryEpsilon) {
-            val tBottom = (rect.y + rect.height - from.second) / dy
+            val tBottom = (rect.y + rect.height - from.y) / dy
             if (tBottom > boundaryEpsilon) {
-                val x = from.first + tBottom * dx
+                val x = from.x + tBottom * dx
                 if (x >= rect.x - boundaryEpsilon && x <= rect.x + rect.width + boundaryEpsilon) {
-                    candidates.add(Triple(tBottom, BoundarySide.BOTTOM, x to rect.y + rect.height))
+                    candidates.add(Triple(tBottom, BoundarySide.BOTTOM, GraphPoint(x, rect.y + rect.height)))
                 }
             }
 
-            val tTop = (rect.y - from.second) / dy
+            val tTop = (rect.y - from.y) / dy
             if (tTop > boundaryEpsilon) {
-                val x = from.first + tTop * dx
+                val x = from.x + tTop * dx
                 if (x >= rect.x - boundaryEpsilon && x <= rect.x + rect.width + boundaryEpsilon) {
-                    candidates.add(Triple(tTop, BoundarySide.TOP, x to rect.y))
+                    candidates.add(Triple(tTop, BoundarySide.TOP, GraphPoint(x, rect.y)))
                 }
             }
         }
@@ -993,11 +989,11 @@ class CompoundLayoutEngine(
         return normalizePoint(best.third)
     }
 
-    private fun sideCenter(rect: RectBounds, side: BoundarySide): Pair<Double, Double> = when (side) {
-        BoundarySide.RIGHT -> rect.x + rect.width to rect.y + rect.height / 2.0
-        BoundarySide.BOTTOM -> rect.x + rect.width / 2.0 to rect.y + rect.height
-        BoundarySide.LEFT -> rect.x to rect.y + rect.height / 2.0
-        BoundarySide.TOP -> rect.x + rect.width / 2.0 to rect.y
+    private fun sideCenter(rect: RectBounds, side: BoundarySide): GraphPoint = when (side) {
+        BoundarySide.RIGHT -> GraphPoint(rect.x + rect.width, rect.y + rect.height / 2.0)
+        BoundarySide.BOTTOM -> GraphPoint(rect.x + rect.width / 2.0, rect.y + rect.height)
+        BoundarySide.LEFT -> GraphPoint(rect.x, rect.y + rect.height / 2.0)
+        BoundarySide.TOP -> GraphPoint(rect.x + rect.width / 2.0, rect.y)
     }
 
     private fun sidePriority(side: BoundarySide): Int = when (side) {
@@ -1007,16 +1003,16 @@ class CompoundLayoutEngine(
         BoundarySide.TOP -> 3
     }
 
-    private fun normalizePoint(point: Pair<Double, Double>): Pair<Double, Double> {
+    private fun normalizePoint(point: GraphPoint): GraphPoint {
         fun normalizeValue(value: Double): Double = if (abs(value) < boundaryEpsilon) 0.0 else value
-        return normalizeValue(point.first) to normalizeValue(point.second)
+        return GraphPoint(normalizeValue(point.x), normalizeValue(point.y))
     }
 
-    private fun samePoint(a: Pair<Double, Double>, b: Pair<Double, Double>): Boolean {
-        return abs(a.first - b.first) <= boundaryEpsilon && abs(a.second - b.second) <= boundaryEpsilon
+    private fun samePoint(a: GraphPoint, b: GraphPoint): Boolean {
+        return abs(a.x - b.x) <= boundaryEpsilon && abs(a.y - b.y) <= boundaryEpsilon
     }
 
-    private fun collapseConsecutiveDuplicates(points: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
+    private fun collapseConsecutiveDuplicates(points: List<GraphPoint>): List<GraphPoint> {
         if (points.isEmpty()) return points
         val deduped = mutableListOf(points.first())
         points.drop(1).forEach { point ->

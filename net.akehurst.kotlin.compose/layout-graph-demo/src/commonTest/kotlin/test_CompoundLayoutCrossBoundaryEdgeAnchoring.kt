@@ -1,5 +1,6 @@
 package net.akehurst.kotlin.compose.layout.graph.demo
 
+import net.akehurst.kotlin.compose.layout.graph.GraphPoint
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine
 import net.akehurst.kotlin.compose.layout.graph.CompoundNodeLayout
 import kotlin.math.abs
@@ -105,11 +106,11 @@ class test_CompoundLayoutCrossBoundaryEdgeAnchoring {
     // ── helpers ─────────────────────────────────────────────────────────────
 
     private fun nodeCenter(node: CompoundNodeLayout) =
-        node.globalX + node.width / 2.0 to node.globalY + node.height / 2.0
+        GraphPoint(node.globalX + node.width / 2.0, node.globalY + node.height / 2.0)
 
-    private fun isOnRectBoundary(point: Pair<Double, Double>, container: CompoundNodeLayout): Boolean {
-        val x = point.first
-        val y = point.second
+    private fun isOnRectBoundary(point: GraphPoint, container: CompoundNodeLayout): Boolean {
+        val x = point.x
+        val y = point.y
         val left = container.globalX
         val right = container.globalX + container.width
         val top = container.globalY
@@ -124,44 +125,44 @@ class test_CompoundLayoutCrossBoundaryEdgeAnchoring {
     }
 
     private fun assertPointClose(
-        expected: Pair<Double, Double>,
-        actual: Pair<Double, Double>,
+        expected: GraphPoint,
+        actual: GraphPoint,
         label: String
     ) {
-        assertTrue(abs(expected.first  - actual.first)  < 0.001, "$label x: expected=${expected.first},  actual=${actual.first}")
-        assertTrue(abs(expected.second - actual.second) < 0.001, "$label y: expected=${expected.second}, actual=${actual.second}")
+        assertTrue(abs(expected.x  - actual.x)  < 0.001, "$label x: expected=${expected.x},  actual=${actual.x}")
+        assertTrue(abs(expected.y - actual.y) < 0.001, "$label y: expected=${expected.y}, actual=${actual.y}")
     }
 
     private fun clipToBoundary(
-        from: Pair<Double, Double>,
-        to: Pair<Double, Double>,
+        from: GraphPoint,
+        to: GraphPoint,
         rect: CompoundNodeLayout
-    ): Pair<Double, Double> {
-        val dx = to.first - from.first
-        val dy = to.second - from.second
+    ): GraphPoint {
+        val dx = to.x - from.x
+        val dy = to.y - from.y
         val left = rect.globalX
         val right = rect.globalX + rect.width
         val top = rect.globalY
         val bottom = rect.globalY + rect.height
         val eps = 1e-6
-        if (abs(dx) < eps && abs(dy) < eps) return right to (top + rect.height / 2.0)
+        if (abs(dx) < eps && abs(dy) < eps) return GraphPoint(right, (top + rect.height / 2.0))
 
-        val candidates = mutableListOf<Pair<Double, Pair<Double, Double>>>()
+        val candidates = mutableListOf<Pair<Double, GraphPoint>>()
         if (abs(dx) >= eps) {
-            val tr = (right - from.first) / dx
-            val yr = from.second + tr * dy
-            if (tr > eps && yr >= top - eps && yr <= bottom + eps) candidates += tr to (right to yr)
-            val tl = (left - from.first) / dx
-            val yl = from.second + tl * dy
-            if (tl > eps && yl >= top - eps && yl <= bottom + eps) candidates += tl to (left to yl)
+            val tr = (right - from.x) / dx
+            val yr = from.y + tr * dy
+            if (tr > eps && yr >= top - eps && yr <= bottom + eps) candidates += tr to (GraphPoint(right, yr))
+            val tl = (left - from.x) / dx
+            val yl = from.y + tl * dy
+            if (tl > eps && yl >= top - eps && yl <= bottom + eps) candidates += tl to (GraphPoint(left, yl))
         }
         if (abs(dy) >= eps) {
-            val tb = (bottom - from.second) / dy
-            val xb = from.first + tb * dx
-            if (tb > eps && xb >= left - eps && xb <= right + eps) candidates += tb to (xb to bottom)
-            val tt = (top - from.second) / dy
-            val xt = from.first + tt * dx
-            if (tt > eps && xt >= left - eps && xt <= right + eps) candidates += tt to (xt to top)
+            val tb = (bottom - from.y) / dy
+            val xb = from.x + tb * dx
+            if (tb > eps && xb >= left - eps && xb <= right + eps) candidates += tb to (GraphPoint(xb, bottom))
+            val tt = (top - from.y) / dy
+            val xt = from.x + tt * dx
+            if (tt > eps && xt >= left - eps && xt <= right + eps) candidates += tt to (GraphPoint(xt, top))
         }
         return candidates.minBy { it.first }.second
     }

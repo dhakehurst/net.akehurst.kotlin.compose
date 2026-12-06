@@ -40,25 +40,25 @@ class test_ViewPlacementAndLabels {
 
     // ── placeEdgeLabels ─────────────────────────────────────────────────────
 
-    private fun label(route: List<Pair<Double, Double>>, w: Float = 40f, h: Float = 10f): EdgeLabelToPlace {
+    private fun label(route: List<GraphPoint>, w: Float = 40f, h: Float = 10f): EdgeLabelToPlace {
         val (p, _) = pointAlongRoute(route, 50.0)
-        return EdgeLabelToPlace(route, EdgeContentPosition.MIDDLE, w, h, Offset(p.first.toFloat(), p.second.toFloat()))
+        return EdgeLabelToPlace(route, EdgeContentPosition.MIDDLE, w, h, Offset(p.x.toFloat(), p.y.toFloat()))
     }
 
     private fun box(c: Offset, l: EdgeLabelToPlace) = Rect(c.x - l.width / 2, c.y - l.height / 2, c.x + l.width / 2, c.y + l.height / 2)
 
     @Test
     fun labels_that_do_not_overlap_stay_at_their_usual_place() {
-        val a = label(listOf(0.0 to 0.0, 0.0 to 100.0))
-        val b = label(listOf(200.0 to 0.0, 200.0 to 100.0))
+        val a = label(listOf(GraphPoint(0.0, 0.0), GraphPoint(0.0, 100.0)))
+        val b = label(listOf(GraphPoint(200.0, 0.0), GraphPoint(200.0, 100.0)))
         assertEquals(listOf(a.defaultCentre, b.defaultCentre), placeEdgeLabels(listOf(a, b), emptyList(), 4f, 18f, true))
     }
 
     @Test
     fun overlapping_label_slides_along_its_own_route() {
         // Two parallel vertical edges 8 apart: the labels overlap at the middle.
-        val a = label(listOf(0.0 to 0.0, 0.0 to 100.0))
-        val b = label(listOf(8.0 to 0.0, 8.0 to 100.0))
+        val a = label(listOf(GraphPoint(0.0, 0.0), GraphPoint(0.0, 100.0)))
+        val b = label(listOf(GraphPoint(8.0, 0.0), GraphPoint(8.0, 100.0)))
         val centres = placeEdgeLabels(listOf(a, b), emptyList(), 4f, 18f, true)
         assertEquals(a.defaultCentre, centres[0])
         assertEquals(8f, centres[1].x)
@@ -67,8 +67,8 @@ class test_ViewPlacementAndLabels {
 
     @Test
     fun slid_label_avoids_nodes() {
-        val a = label(listOf(0.0 to 0.0, 0.0 to 100.0))
-        val b = label(listOf(8.0 to 0.0, 8.0 to 100.0))
+        val a = label(listOf(GraphPoint(0.0, 0.0), GraphPoint(0.0, 100.0)))
+        val b = label(listOf(GraphPoint(8.0, 0.0), GraphPoint(8.0, 100.0)))
         // A node covering the lower part of b's route, so it must go up.
         val node = Rect(-50f, 60f, 50f, 100f)
         val centres = placeEdgeLabels(listOf(a, b), listOf(node), 4f, 18f, true)
@@ -80,16 +80,16 @@ class test_ViewPlacementAndLabels {
 
     @Test
     fun off_keeps_usual_places() {
-        val a = label(listOf(0.0 to 0.0, 0.0 to 100.0))
-        val b = label(listOf(8.0 to 0.0, 8.0 to 100.0))
+        val a = label(listOf(GraphPoint(0.0, 0.0), GraphPoint(0.0, 100.0)))
+        val b = label(listOf(GraphPoint(8.0, 0.0), GraphPoint(8.0, 100.0)))
         assertEquals(listOf(a.defaultCentre, b.defaultCentre), placeEdgeLabels(listOf(a, b), emptyList(), 4f, 18f, false))
     }
 
     @Test
     fun point_along_route_follows_bends() {
-        val route = listOf(0.0 to 0.0, 10.0 to 0.0, 10.0 to 10.0)
-        assertEquals((10.0 to 5.0), pointAlongRoute(route, 15.0).first)
-        assertEquals((5.0 to 0.0), pointAlongRoute(route, 5.0).first)
-        assertEquals((10.0 to 10.0), pointAlongRoute(route, 99.0).first)
+        val route = listOf(GraphPoint(0.0, 0.0), GraphPoint(10.0, 0.0), GraphPoint(10.0, 10.0))
+        assertEquals(GraphPoint(10.0, 5.0), pointAlongRoute(route, 15.0).first)
+        assertEquals(GraphPoint(5.0, 0.0), pointAlongRoute(route, 5.0).first)
+        assertEquals(GraphPoint(10.0, 10.0), pointAlongRoute(route, 99.0).first)
     }
 }

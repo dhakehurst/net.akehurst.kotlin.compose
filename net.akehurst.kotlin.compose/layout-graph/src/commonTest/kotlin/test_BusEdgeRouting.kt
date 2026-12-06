@@ -12,9 +12,9 @@ class test_BusEdgeRouting {
 
     private fun node(id: String, x: Double, y: Double, w: Double = 100.0, h: Double = 50.0) = RouterNode(id, x, y, w, h, null)
 
-    private fun assertOrthogonal(route: List<Pair<Double, Double>>) {
+    private fun assertOrthogonal(route: List<GraphPoint>) {
         route.zipWithNext().forEach { (a, b) ->
-            assertTrue(abs(a.first - b.first) < e || abs(a.second - b.second) < e, "segment $a -> $b is not horizontal or vertical")
+            assertTrue(abs(a.x - b.x) < e || abs(a.y - b.y) < e, "segment $a -> $b is not horizontal or vertical")
         }
     }
 
@@ -37,14 +37,14 @@ class test_BusEdgeRouting {
         result.routesByEdgeId.forEach { (id, route) ->
             assertOrthogonal(route)
             // Every route ends at the same point: the middle of the parent's bottom.
-            assertEquals(200.0 to 50.0, route.last(), "edge $id")
+            assertEquals(GraphPoint(200.0, 50.0), route.last(), "edge $id")
             // ... and starts at the top of its child.
-            assertEquals(200.0, route.first().second, "edge $id")
+            assertEquals(200.0, route.first().y, "edge $id")
             // Edges that bend do so on the bus.
-            if (route.size > 2) assertTrue(route.any { abs(it.second - busY) < e }, "edge $id does not use the bus at y=$busY: $route")
+            if (route.size > 2) assertTrue(route.any { abs(it.y - busY) < e }, "edge $id does not use the bus at y=$busY: $route")
         }
         // The middle child is straight below the parent.
-        assertEquals(listOf(200.0 to 200.0, 200.0 to 50.0), result.routesByEdgeId.getValue("b"))
+        assertEquals(listOf(GraphPoint(200.0, 200.0), GraphPoint(200.0, 50.0)), result.routesByEdgeId.getValue("b"))
     }
 
     @Test
@@ -61,7 +61,7 @@ class test_BusEdgeRouting {
         // The two trunks leave the parent at different points.
         val trunkA = result.routesByEdgeId.getValue("a").last()
         val trunkC = result.routesByEdgeId.getValue("c").last()
-        assertTrue(abs(trunkA.first - trunkC.first) > 1.0, "trunks overlap: $trunkA, $trunkC")
+        assertTrue(abs(trunkA.x - trunkC.x) > 1.0, "trunks overlap: $trunkA, $trunkC")
     }
 
     @Test
@@ -122,17 +122,17 @@ class test_BusEdgeRouting {
         assertEquals(2, result.buses.size, "${result.buses}")
         val c1 = result.routesByEdgeId.getValue("c").first()
         val c2 = result.routesByEdgeId.getValue("c2").first()
-        assertEquals(200.0, c1.second)
-        assertEquals(200.0, c2.second)
-        assertTrue(abs(c1.first - c2.first) > 10.0, "both branches enter C at the same point: $c1, $c2")
+        assertEquals(200.0, c1.y)
+        assertEquals(200.0, c2.y)
+        assertTrue(abs(c1.x - c2.x) > 10.0, "both branches enter C at the same point: $c1, $c2")
     }
 
-    private fun crossesInterior(route: List<Pair<Double, Double>>, n: RouterNode): Boolean =
+    private fun crossesInterior(route: List<GraphPoint>, n: RouterNode): Boolean =
         route.zipWithNext().any { (a, b) ->
             (0..40).any { i ->
                 val t = i / 40.0
-                val x = a.first + (b.first - a.first) * t
-                val y = a.second + (b.second - a.second) * t
+                val x = a.x + (b.x - a.x) * t
+                val y = a.y + (b.y - a.y) * t
                 x > n.x + e && x < n.x + n.width - e && y > n.y + e && y < n.y + n.height - e
             }
         }
@@ -213,7 +213,7 @@ class test_BusEdgeRouting {
         val result = BusEdgeRouter().route(nodes, edges)
         assertEquals(setOf("P" to listOf("a", "c"), "Q" to listOf("b", "d")), result.buses.map { it.nodeId to it.edgeIds }.toSet())
         // The horizontal (bus) segment of each route.
-        fun busY(id: String) = result.routesByEdgeId.getValue(id).zipWithNext().single { (s, t) -> abs(s.second - t.second) < e && abs(s.first - t.first) > e }.first.second
+        fun busY(id: String) = result.routesByEdgeId.getValue(id).zipWithNext().single { (s, t) -> abs(s.y - t.y) < e && abs(s.x - t.x) > e }.first.y
         assertEquals(busY("a"), busY("c"))
         assertEquals(busY("b"), busY("d"))
         // Spread evenly over the gap: at a third and two thirds.
@@ -230,8 +230,8 @@ class test_BusEdgeRouting {
         val result = BusEdgeRouter().route(listOf(p) + kids, edges, mapOf("P" to hint))
         assertEquals(listOf(EdgeBus("P", BorderSide.BOTTOM, listOf("a", "b"))), result.buses)
         // A: from its left side, at its middle, to the trunk at x=24, then up to P's bottom.
-        assertEquals(listOf(56.0 to 99.0, 24.0 to 99.0, 24.0 to 50.0), result.routesByEdgeId.getValue("a"))
-        assertEquals(listOf(56.0 to 173.0, 24.0 to 173.0, 24.0 to 50.0), result.routesByEdgeId.getValue("b"))
+        assertEquals(listOf(GraphPoint(56.0, 99.0), GraphPoint(24.0, 99.0), GraphPoint(24.0, 50.0)), result.routesByEdgeId.getValue("a"))
+        assertEquals(listOf(GraphPoint(56.0, 173.0), GraphPoint(24.0, 173.0), GraphPoint(24.0, 50.0)), result.routesByEdgeId.getValue("b"))
     }
 
     // ---- through the engine ----
@@ -263,7 +263,7 @@ class test_BusEdgeRouting {
         val ends = listOf("eA", "eB", "eC").map { result.edgeRoutesByEdgeId.getValue(it).last() }.toSet()
         assertEquals(1, ends.size, "edges do not share a trunk: $ends")
         val end = ends.single()
-        assertTrue(abs(end.second - p.globalY) < e || abs(end.second - (p.globalY + p.height)) < e, "trunk $end is not on P's top or bottom")
+        assertTrue(abs(end.y - p.globalY) < e || abs(end.y - (p.globalY + p.height)) < e, "trunk $end is not on P's top or bottom")
     }
 
     @Test
@@ -300,7 +300,7 @@ class test_BusEdgeRouting {
     @Test
     fun tree_layout_indents_children_under_their_parent() {
         val layout = TreeChildLayout()
-        val sizes = listOf("P", "A", "B", "C", "A1").associateWith { 100.0 to 50.0 }
+        val sizes = listOf("P", "A", "B", "C", "A1").associateWith { GraphSize(100.0, 50.0) }
         val result = layout.layout(
             ChildLayoutInput(
                 graphId = "g",
@@ -314,23 +314,23 @@ class test_BusEdgeRouting {
         )
         val tl = result.nodeTopLeftById
         // Rows in pre-order: P, A, A1, B, C.
-        assertEquals(listOf("P", "A", "A1", "B", "C"), tl.entries.sortedBy { it.value.second }.map { it.key })
+        assertEquals(listOf("P", "A", "A1", "B", "C"), tl.entries.sortedBy { it.value.y }.map { it.key })
         // Children start right of the parent's right side, past trunk and branch.
-        assertEquals(100.0 + 32.0 + 32.0, tl.getValue("A").first)
-        assertEquals(tl.getValue("A").first, tl.getValue("C").first)
-        assertEquals(tl.getValue("A").first + 164.0, tl.getValue("A1").first)
+        assertEquals(100.0 + 32.0 + 32.0, tl.getValue("A").x)
+        assertEquals(tl.getValue("A").x, tl.getValue("C").x)
+        assertEquals(tl.getValue("A").x + 164.0, tl.getValue("A1").x)
         assertEquals(setOf("P", "A"), result.busHintsByNodeId.keys)
         assertEquals(BusHint(BorderSide.RIGHT, allowSingleEdge = true), result.busHintsByNodeId.getValue("P"))
     }
 
     @Test
     fun tree_layout_with_source_parents() {
-        val sizes = listOf("P", "A").associateWith { 100.0 to 50.0 }
+        val sizes = listOf("P", "A").associateWith { GraphSize(100.0, 50.0) }
         val result = TreeChildLayout(parentEnd = TreeParentEnd.SOURCE, trunkSide = TreeTrunkSide.BOTTOM).layout(
             ChildLayoutInput("g", sizes.keys.map { GraphLayoutCompoundNode(it) }, sizes, listOf(ChildLayoutEdge("e", "P", "A")))
         )
-        assertEquals(0.0 to 0.0, result.nodeTopLeftById.getValue("P"))
-        assertEquals(24.0 + 32.0 to 74.0, result.nodeTopLeftById.getValue("A"))
+        assertEquals(GraphPoint(0.0, 0.0), result.nodeTopLeftById.getValue("P"))
+        assertEquals(GraphPoint(24.0 + 32.0, 74.0), result.nodeTopLeftById.getValue("A"))
         assertEquals(BusHint(BorderSide.BOTTOM, busAlongTrunk = true, trunkOffset = 24.0, allowSingleEdge = true), result.busHintsByNodeId.getValue("P"))
     }
 
@@ -343,7 +343,7 @@ class test_BusEdgeRouting {
         listOf("eA", "eB", "eC").forEach { id ->
             val route = result.edgeRoutesByEdgeId.getValue(id)
             assertOrthogonal(route)
-            assertEquals(p.globalX + p.width to p.globalY + p.height / 2.0, route.last(), "edge $id")
+            assertEquals(GraphPoint(p.globalX + p.width, p.globalY + p.height / 2.0), route.last(), "edge $id")
         }
     }
 
@@ -355,7 +355,7 @@ class test_BusEdgeRouting {
         listOf("eA", "eB", "eC").forEach { id ->
             val route = result.edgeRoutesByEdgeId.getValue(id)
             assertOrthogonal(route)
-            assertEquals(p.globalX + 24.0 to p.globalY + p.height, route.last(), "edge $id")
+            assertEquals(GraphPoint(p.globalX + 24.0, p.globalY + p.height), route.last(), "edge $id")
             assertEquals(3, route.size, "edge $id: $route")
         }
     }

@@ -23,7 +23,7 @@ class test_SugiyamaLayout_UnconnectedNode {
         // Default node size is 100 x 50, default nodeSpacing 100.
         val (ux, uy) = d.nodePositions.getValue("U")
         val sameLayer = tops.map { d.nodePositions.getValue(it) }
-        assertTrue(sameLayer.all { abs(it.second - uy) < 1e-6 }, "U is in the top layer: ${d.nodePositions}")
+        assertTrue(sameLayer.all { abs(it.y - uy) < 1e-6 }, "U is in the top layer: ${d.nodePositions}")
         val nearestGap = sameLayer.minOf { (x, _) -> if (x > ux) x - (ux + 100.0) else ux - (x + 100.0) }
         assertTrue(abs(nearestGap - 100.0) < 1e-6, "gap between U and the nearest node of its layer is $nearestGap, expected 100.0: ${d.nodePositions}")
     }
