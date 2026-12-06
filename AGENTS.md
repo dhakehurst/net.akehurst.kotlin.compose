@@ -1,0 +1,92 @@
+# Instructions for code agents
+
+This repository follows the Secure Development Requirements for Libraries, version 0.12 (draft).
+Read these documents at that version before you change anything, and apply them to every change:
+
+- [01 Requirements](https://github.com/dhakehurst/requirements-secure-development/blob/876257c48360b13b8ec04cafeddeca881270bdda/libraries/01-requirements.md)
+- [02 Guidance for code agents](https://github.com/dhakehurst/requirements-secure-development/blob/876257c48360b13b8ec04cafeddeca881270bdda/libraries/02-agent-guidance.md)
+- [A1 Kotlin and Gradle annex](https://github.com/dhakehurst/requirements-secure-development/blob/876257c48360b13b8ec04cafeddeca881270bdda/libraries/A1-kotlin-multiplatform-annex.md)
+
+Read them there, or fetch them into your scratch area. Never commit a copy of them to this repository.
+Where these instructions and the person who owns the repository differ, ask the person.
+
+## Branches and changes
+
+- `main` holds the latest release. Development happens on `inwork-<version>` (for example
+  `inwork-2.4.10`), where the version is a SNAPSHOT. Releases are made from `main` only.
+- Make every change on its own branch, with a pull request into the `inwork-<version>` branch.
+  Never push to `main` or to an `inwork-<version>` branch directly.
+- A separate agent session, not the one that wrote the change, reviews every pull request
+  (document 02, section 3). The reviewer runs as a session of its own: a sub-agent started inside the
+  author's session does not count, because it shares the author's session. The reviewer reads the
+  pull request text and its comments for the reasons behind the change, reviews the current head
+  commit, and then:
+  1. posts the review record as a comment on the pull request, in this form:
+
+     ```
+     ## Review record
+
+     Reviewer: <session link>, <model>
+     Head commit: <full 40-character SHA of the head commit reviewed>
+
+     <each finding, with its severity and a suggested fix; for a re-review, each earlier finding
+     with the author's answer and whether the reviewer accepts it>
+
+     Result: approve
+     ```
+
+     The last result line is `Result: approve` or `Result: changes requested`. An approval with
+     conditions is `Result: changes requested`;
+  2. re-runs the failed jobs of the "review" workflow run for that head commit. The "review" check
+     passes only when a record from the owner's account approves the exact head commit
+     (`.github/workflows/review.yml`).
+- The author answers each finding on the pull request, by a fix or a reason, before asking for the
+  next review.
+- Only the reviewing session posts the review record and re-runs the "review" check (SRC-04,
+  SRC-05). The author never does either, for its own change or on behalf of the reviewer, and never
+  approves its own change. If the reviewer cannot post the record or re-run the check, it says so, and
+  the author asks the owner what to do.
+- A new commit on the pull request, including a merge from its base branch, fails the "review" check
+  until it is reviewed. That review may refer to the earlier record and cover only the new commits.
+- Merge an `inwork` pull request only when CI is green on its current head, including the "review"
+  check, and it is up to date with its base. The pull request from `inwork-<version>` into `main` is
+  made for a release. Like every pull request, a separate agent session reviews it, posts its review
+  record and re-runs the "review" check; the owner then reviews it too and merges it. The owner
+  approves every change to CI workflows, publishing or signing configuration, and these instruction
+  files before it reaches `main`, on that release pull request.
+- Never change the settings of the repository, the CI system or the registry (branch protection,
+  access rights, secrets, signing and publishing credentials, agent permissions), start a release or
+  publish anything, publish an advisory, or approve your own pull request (AGT-05). Propose them to the
+  owner instead.
+- A new direct dependency is checked before it is added (document 02, section 6), and the check is
+  written in the pull request text. A new direct runtime dependency of a published library (one
+  declared with `implementation`, `api` or `runtimeOnly`) also needs the owner's approval before it
+  is merged (DEP-03). Ask the owner for that approval in your conversation with them, not in the pull
+  request text. Once they approve, record it in the pull request text ("Approved by the owner on
+  <date>") before merging. A new test-only or build-only dependency is approved by the review.
+- Commits made by an agent say so with a `Co-Authored-By` line, and name the person who asked for the
+  work.
+- Never disable, skip or weaken a test, a check or the verification files to make a change pass
+  (AGT-06). If a check cannot be made to pass, report it.
+- Everything written here is public: code, comments, commit messages, pull request texts and issue
+  comments. Never name the projects, products or organisations that use these libraries, or any
+  other private context (GOV-09, GOV-10, AGT-18). Questions for the owner go to the owner in your
+  conversation with them, one at a time, never in pull request or issue text.
+
+## Building
+
+See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin.compose/`.
+
+- A SNAPSHOT of `net.akehurst.kotlinx` comes from Maven local, which the build reads only with
+  `-PuseMavenLocal=true`. CI builds that SNAPSHOT from kotlinx's `inwork-<version>` branch
+  (annex A1, KMP-24); locally, build it the same way first.
+- Dependencies are verified (`gradle/verification-metadata.xml`, keys in
+  `gradle/verification-keyring.keys`). After any change to a dependency or plug-in version,
+  regenerate them as the README and the adoption guide ("Kotlin: Regenerating Dependency
+  Verification Data") say: from an empty Gradle user home, sha256 first, then pgp; delete entries of
+  versions no longer used by hand; add the other platforms' Node.js and Binaryen checksums by hand;
+  keep the hand-written comments; and check the diff.
+- A new advisory found by the OSV scan is fixed by moving to a fixed version where one exists.
+  Otherwise check whether the vulnerable code is reachable, ask the owner, and record the accepted
+  assessment with its reason in `kotlin-js-store/osv-scanner.toml` (npm) or `gradle/osv-scanner.toml`
+  (Gradle). No expiry date: it is checked again when the dependency or the advisory changes (DEP-05).
