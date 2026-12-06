@@ -81,13 +81,15 @@ private fun GraphLayoutCompoundGraph.copyForLayout(): GraphLayoutCompoundGraph =
  * Compose UI tests), the older layout's last steps run on the background thread that computed it, at the same time
  * as the composition starts the newer layout. Without this check the older result could be stored last, and the
  * view would wait for a layout of its current inputs that never comes. The write runs in a snapshot that is only
- * applied when nothing else stored a result meanwhile.
+ * applied when nothing else stored a result meanwhile: every publish also sets [published] to its inputs, so two
+ * publishes always conflict, even when [write] stores the same value as the other one (such as no error).
  */
-internal fun <T> publishLayout(newest: State<T?>, inputs: T, write: () -> Unit): Boolean {
+internal fun <T> publishLayout(newest: State<T?>, published: MutableState<T?>, inputs: T, write: () -> Unit): Boolean {
     val snapshot = Snapshot.takeMutableSnapshot()
     return try {
         val wrote = snapshot.enter {
             if (newest.value == inputs) {
+                published.value = inputs
                 write()
                 true
             } else false
@@ -199,6 +201,8 @@ private fun CompoundGraphLayoutViewContent(
     val currentOnLayoutError by rememberUpdatedState(onLayoutError)
     // The inputs of the newest layout started. Not read by the composition; see publishLayout.
     val newestLayoutInputs = remember(state.id) { mutableStateOf<LayoutInputs?>(null) }
+    // The inputs of the layout whose result (or error) was stored last; see publishLayout.
+    val publishedLayoutInputs = remember(state.id) { mutableStateOf<LayoutInputs?>(null) }
     LaunchedEffect(state.id, layoutInputs) {
         newestLayoutInputs.value = layoutInputs
         // Copied here, on the UI thread, so the caller can change the graph while the layout runs.
@@ -225,10 +229,10 @@ private fun CompoundGraphLayoutViewContent(
             throw e
         } catch (e: Exception) {
             // An exception here would end the composition (and the app); show it in the view instead.
-            if (publishLayout(newestLayoutInputs, layoutInputs) { layoutError = e }) currentOnLayoutError(e)
+            if (publishLayout(newestLayoutInputs, publishedLayoutInputs, layoutInputs) { layoutError = e }) currentOnLayoutError(e)
             return@LaunchedEffect
         }
-        publishLayout(newestLayoutInputs, layoutInputs) {
+        publishLayout(newestLayoutInputs, publishedLayoutInputs, layoutInputs) {
             layoutError = null
             computedLayout = layoutInputs to result
         }

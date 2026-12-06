@@ -6,7 +6,8 @@ import androidx.compose.ui.unit.Dp
 /**
  * Options of [CompoundGraphLayoutView]: label placement, the gap at DIRECT edge ends, what happens when a new
  * layout replaces the one shown, and the zoom range. The defaults give the view's usual look and behaviour;
- * change single options with `copy`, for example `CompoundGraphLayoutOptions(focusNodeId = "a")`.
+ * set only the options you need, for example `CompoundGraphLayoutOptions(focusNodeId = "a")`, and change one
+ * with `copy`, for example `options.copy(stableRelayout = true)`.
  */
 @Immutable
 data class CompoundGraphLayoutOptions(
