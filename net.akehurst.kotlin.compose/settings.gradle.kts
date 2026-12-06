@@ -105,3 +105,26 @@ fileTree(".") {
     // project(":$prjName").name = prjName
     project(":$prjName").projectDir = File(prjPath)
 }
+
+// The Dokka plug-in (2.2.0) brings jackson 2.15.3 and jsoup 1.16.1, which have known
+// vulnerabilities (DEP-05). Every build class path and configuration uses the fixed versions below
+// instead; substituting the requested version means the old files are never downloaded. Same block
+// in both settings files (this build and 0_build-logic). Remove when Dokka depends on fixed versions.
+val fixedJackson = "2.18.11"
+val fixedJsoup = "1.23.2"
+gradle.beforeProject {
+    val useFixedJackson: Action<Configuration> = Action {
+        resolutionStrategy.eachDependency {
+            if (requested.group.startsWith("com.fasterxml.jackson") && requested.version?.startsWith("2.15.") == true) {
+                useVersion(fixedJackson)
+                because("jackson 2.15.x has known vulnerabilities")
+            }
+            if (requested.group == "org.jsoup" && requested.name == "jsoup" && requested.version?.startsWith("1.16.") == true) {
+                useVersion(fixedJsoup)
+                because("jsoup 1.16.x has known vulnerabilities")
+            }
+        }
+    }
+    buildscript.configurations.configureEach(useFixedJackson)
+    configurations.configureEach(useFixedJackson)
+}

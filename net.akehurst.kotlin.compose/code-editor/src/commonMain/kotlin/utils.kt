@@ -33,22 +33,28 @@ import net.akehurst.kotlin.compose.editor.api.TextDecorationStyle
 import net.akehurst.kotlin.compose.viewer.CodeViewerState
 
 object ComposeEditorUtils {
-    val STRAIGHT = SquigglyUnderlineSpanPainter(
-        "STRAIGHT",
-        width = 3.sp,
-        wavelength = 20.sp,
-        amplitude = 0.sp,
-        bottomOffset = 1.sp,
-        //animator = underlineAnimator
-    )
-    val SQUIGGLY = SquigglyUnderlineSpanPainter(
-        "SQUIGGLY",
-        width = 3.sp,
-        wavelength = 15.sp,
-        amplitude = 2.sp,
-        bottomOffset = 1.sp,
-        //animator = underlineAnimator
-    )
+    // Lazy, so that nothing graphics related is built when this object is first loaded
+    // (Compose Multiplatform 1.13 registers the graphics backend only when the window starts).
+    val STRAIGHT by lazy {
+        SquigglyUnderlineSpanPainter(
+            "STRAIGHT",
+            width = 3.sp,
+            wavelength = 20.sp,
+            amplitude = 0.sp,
+            bottomOffset = 1.sp,
+            //animator = underlineAnimator
+        )
+    }
+    val SQUIGGLY by lazy {
+        SquigglyUnderlineSpanPainter(
+            "SQUIGGLY",
+            width = 3.sp,
+            wavelength = 15.sp,
+            amplitude = 2.sp,
+            bottomOffset = 1.sp,
+            //animator = underlineAnimator
+        )
+    }
 
     /**
      * Convert a text line number (based on '\n' positions in the source text) to a layout line index

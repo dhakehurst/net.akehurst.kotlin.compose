@@ -17,6 +17,7 @@ package net.akehurst.kotlin.compose.components.table
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -97,81 +98,120 @@ fun TableView(
 }
 
 
-@Composable
-private fun lazyBody(state: TableState, bodyModifier: Modifier, bodyContent: @Composable TableBodyScope.() -> Unit = {}) {
-    // Create a fresh list for this composition (not remembered, so it's recreated on each composition)
-    val rowConfigs = mutableListOf<Pair<@Composable () -> Modifier, @Composable TableRowScope.() -> Unit>>()
+/** What a table body declares, in order: single rows, and blocks of rows made from a list of items. */
+private sealed class TableBodySection {
+    class Single(val rowModifier: @Composable () -> Modifier, val content: @Composable TableRowScope.() -> Unit) : TableBodySection()
+    class Many<T>(
+        val items: List<T>,
+        val key: ((T) -> Any)?,
+        val rowModifier: @Composable (T) -> Modifier,
+        val content: @Composable TableRowScope.(T) -> Unit,
+    ) : TableBodySection()
+}
 
-    // Execute bodyContent to collect row definitions
+/**
+ * Runs [bodyContent] to collect what it declares. Only the declarations run here: the content of a row
+ * runs when the row is shown, so in lazy mode the rows of a [TableBodyScope.tableRows] block that are
+ * off screen never run.
+ */
+@Composable
+private fun collectBodySections(bodyContent: @Composable TableBodyScope.() -> Unit): List<TableBodySection> {
+    // a fresh list for each composition (not remembered): it reflects the latest bodyContent
+    val sections = mutableListOf<TableBodySection>()
+    // bodyContent is a composable lambda, so it can recompose on its own (e.g. when a list it reads changes);
+    // its declarations then arrive after this collection has finished, so the body (the caller, which shows
+    // the collected rows) is recomposed to collect them again
+    val bodyScope = currentRecomposeScope
+    var collecting = true
+    fun add(section: TableBodySection) {
+        if (collecting) sections.add(section) else bodyScope.invalidate()
+    }
     bodyContent(
         object : TableBodyScope {
             @Composable
             override fun tableRow(rowModifier: @Composable () -> Modifier, content: @Composable TableRowScope.() -> Unit) {
-                rowConfigs.add(Pair(rowModifier, content))
+                add(TableBodySection.Single(rowModifier, content))
+            }
+
+            override fun <T> tableRows(
+                items: List<T>,
+                key: ((item: T) -> Any)?,
+                rowModifier: @Composable (item: T) -> Modifier,
+                content: @Composable TableRowScope.(item: T) -> Unit
+            ) {
+                add(TableBodySection.Many(items, key, rowModifier, content))
             }
         }
     )
+    collecting = false
+    return sections
+}
 
-    // Render the collected rows in LazyColumn
+@Composable
+private fun TableBodyRow(state: TableState, rowModifier: Modifier, content: @Composable TableRowScope.() -> Unit) {
+    Row(modifier = rowModifier) {
+        val tableRowScope = object : TableRowScope, RowScope by this {
+            @Composable
+            override fun tableCell(column: Int, boxModifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+                val widthPx = state.columnWidthPx[column] ?: 50
+                val widthDp = with(LocalDensity.current) { widthPx.toDp() }
+                Box(modifier = boxModifier.width(widthDp)) {
+                    content.invoke(this)
+                }
+            }
+        }
+        content.invoke(tableRowScope)
+    }
+}
+
+@Composable
+private fun lazyBody(state: TableState, bodyModifier: Modifier, bodyContent: @Composable TableBodyScope.() -> Unit = {}) {
+    val sections = collectBodySections(bodyContent)
     LazyColumn(
         modifier = bodyModifier
     ) {
-        items(rowConfigs.size) { index ->
-            val (rowModifier, content) = rowConfigs[index]
-            Row(modifier = rowModifier()) {
-                val tableRowScope = object : TableRowScope, RowScope by this {
-                    @Composable
-                    override fun tableCell(column: Int, boxModifier: Modifier, content: @Composable BoxScope.() -> Unit) {
-                        val widthPx = state.columnWidthPx[column] ?: 50
-                        val widthDp = with(LocalDensity.current) { widthPx.toDp() }
-                        Box(modifier = boxModifier.width(widthDp)) {
-                            content.invoke(this)
-                        }
-                    }
+        for (section in sections) {
+            when (section) {
+                is TableBodySection.Single -> item {
+                    TableBodyRow(state, section.rowModifier(), section.content)
                 }
-                content.invoke(tableRowScope)
+
+                is TableBodySection.Many<*> -> lazyRows(state, section)
             }
         }
     }
 }
 
-
-
-
+private fun <T> LazyListScope.lazyRows(state: TableState, section: TableBodySection.Many<T>) {
+    val key = section.key
+    items(section.items.size, key = key?.let { k -> { index: Int -> k(section.items[index]) } }) { index ->
+        val item = section.items[index]
+        TableBodyRow(state, section.rowModifier(item)) { section.content(this, item) }
+    }
+}
 
 @Composable
 private fun staticBody(state: TableState, bodyModifier: Modifier, bodyContent: @Composable TableBodyScope.() -> Unit = {}) {
-    // Create a fresh list for this composition (not remembered, so it's recreated on each composition)
-    val rowConfigs = mutableListOf<Pair<@Composable () -> Modifier, @Composable TableRowScope.() -> Unit>>()
-
-    // Execute bodyContent to collect row definitions
-    bodyContent(
-        object : TableBodyScope {
-            @Composable
-            override fun tableRow(rowModifier: @Composable () -> Modifier, content: @Composable TableRowScope.() -> Unit) {
-                rowConfigs.add(Pair(rowModifier, content))
-            }
-        }
-    )
-
-    // Render the collected rows in Column
+    val sections = collectBodySections(bodyContent)
     Column(
         modifier = bodyModifier
     ) {
-        rowConfigs.forEachIndexed { _, (rowModifier, content) ->
-            Row(modifier = rowModifier()) {
-                val tableRowScope = object : TableRowScope, RowScope by this {
-                    @Composable
-                    override fun tableCell(column: Int, boxModifier: Modifier, content: @Composable BoxScope.() -> Unit) {
-                        val widthPx = state.columnWidthPx[column] ?: 50
-                        val widthDp = with(LocalDensity.current) { widthPx.toDp() }
-                        Box(modifier = boxModifier.width(widthDp)) {
-                            content.invoke(this)
-                        }
-                    }
-                }
-                content.invoke(tableRowScope)
+        for (section in sections) {
+            when (section) {
+                is TableBodySection.Single -> TableBodyRow(state, section.rowModifier(), section.content)
+                is TableBodySection.Many<*> -> staticRows(state, section)
             }
+        }
+    }
+}
+
+@Composable
+private fun <T> staticRows(state: TableState, section: TableBodySection.Many<T>) {
+    val key = section.key
+    section.items.forEachIndexed { index, item ->
+        // keyed like the lazy rows, so a row keeps its state when rows are added or removed before it
+        key(key?.invoke(item) ?: index) {
+            TableBodyRow(state, section.rowModifier(item)) { section.content(this, item) }
         }
     }
 }
@@ -198,8 +238,24 @@ interface TableFooterRowScope : RowScope {
 }
 
 interface TableBodyScope {
+    /**
+     * One row. Its content runs whenever the body is composed, in lazy mode too, so for many rows
+     * use [tableRows].
+     */
     @Composable
     fun tableRow(rowModifier: @Composable () -> Modifier = { Modifier }, content: @Composable TableRowScope.() -> Unit = {})
+
+    /**
+     * One row for each of [items], like `LazyColumn`'s `items`. In lazy mode ([TableState.isLazy]) only the rows
+     * on screen are composed. [key] gives each row a stable key (it must be unique among the table's keyed rows),
+     * so a row keeps its state when rows are inserted, removed or moved; without it rows are keyed by position.
+     */
+    fun <T> tableRows(
+        items: List<T>,
+        key: ((item: T) -> Any)? = null,
+        rowModifier: @Composable (item: T) -> Modifier = { Modifier },
+        content: @Composable TableRowScope.(item: T) -> Unit
+    )
 }
 
 

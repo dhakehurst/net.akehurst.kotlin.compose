@@ -151,6 +151,14 @@ kotlin {
 }
 
 
+// Compose 1.12.2 (built with Kotlin 2.3.20) asks for kotlinx-atomicfu-runtime 2.3.20 on JS.
+// Keep every Kotlin artefact on the build's Kotlin version (published, so users get it too).
+dependencies {
+    constraints {
+        add("commonMainImplementation", libs.kotlin.atomicfu.runtime)
+    }
+}
+
 // The library and the executable distributions write to the same folder. Only the klib is
 // published, so the library distribution is not needed.
 tasks.matching { it.name.endsWith("LibraryDistribution") }.configureEach { enabled = false }

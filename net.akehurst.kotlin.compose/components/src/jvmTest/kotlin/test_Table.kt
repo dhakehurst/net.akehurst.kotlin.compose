@@ -15,7 +15,12 @@
  */
 package net.akehurst.kotlin.compose.components.table
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -92,5 +97,83 @@ class test_Table {
         }
         waitForIdle()
         assertEquals(50, width("c"))
+    }
+
+    // --- tableRows ---
+
+    private fun ComposeUiTest.listTable(state: TableState, items: List<Int>, composed: MutableSet<Int>, key: ((Int) -> Any)? = { it }) {
+        setContent {
+            TableView(
+                state = state,
+                headerContent = { tableHeader { tableHeaderCell(0, boxModifier = Modifier.width(80.dp).testTag("h0")) { Text("N") } } },
+                bodyModifier = Modifier.height(200.dp),
+            ) {
+                tableRow(rowModifier = { Modifier.testTag("first") }) { tableCell(0) { Text("first") } }
+                tableRows(items, key = key, rowModifier = { Modifier.testTag("row$it") }) { item ->
+                    composed.add(item)
+                    tableCell(0, boxModifier = Modifier.testTag("c$item")) { Text("r$item") }
+                }
+            }
+        }
+        waitForIdle()
+    }
+
+    @Test
+    fun lazy_table_rows_composes_only_the_rows_on_screen() = runComposeUiTest {
+        val composed = mutableSetOf<Int>()
+        listTable(TableState(isLazy = true), (0 until 1000).toList(), composed)
+        onNodeWithTag("first").assertIsDisplayed()
+        onNodeWithText("r0").assertIsDisplayed()
+        assertTrue(composed.size in 1..50, "composed ${composed.size} of 1000 rows")
+        assertEquals(width("h0"), width("c0"))
+        onNodeWithText("r999").assertDoesNotExist()
+    }
+
+    @Test
+    fun static_table_rows_composes_every_row() = runComposeUiTest {
+        val composed = mutableSetOf<Int>()
+        listTable(TableState(isLazy = false), (0 until 30).toList(), composed)
+        assertEquals((0 until 30).toSet(), composed)
+        assertTrue(top("first") < top("row0") && top("row0") < top("row1"), "rows out of order")
+        assertEquals(width("h0"), width("c29"))
+    }
+
+    @Test
+    fun keyed_rows_keep_their_state_when_a_row_is_inserted_before_them() {
+        for (lazy in listOf(true, false)) runComposeUiTest {
+            var items by mutableStateOf(listOf(1, 2, 3))
+            val created = mutableListOf<Int>()
+            setContent {
+                TableView(state = TableState(isLazy = lazy)) {
+                    tableRows(items, key = { it }) { item ->
+                        // remembered per row: created again only when the row loses its state
+                        remember { created.add(item); item }
+                        tableCell(0) { Text("r$item") }
+                    }
+                }
+            }
+            waitForIdle()
+            assertEquals(listOf(1, 2, 3), created)
+            runOnUiThread { items = listOf(0, 1, 2, 3) }
+            waitForIdle()
+            assertEquals(listOf(1, 2, 3, 0), created, "lazy=$lazy: rows lost their state")
+            onNodeWithText("r0").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun changing_the_items_updates_the_rows() = runComposeUiTest {
+        var items by mutableStateOf(listOf("a", "b"))
+        setContent {
+            TableView(state = TableState(isLazy = true)) {
+                tableRows(items) { item -> tableCell(0) { Text(item) } }
+            }
+        }
+        waitForIdle()
+        onNodeWithText("b").assertExists()
+        runOnUiThread { items = listOf("c") }
+        waitForIdle()
+        onNodeWithText("b").assertDoesNotExist()
+        onNodeWithText("c").assertExists()
     }
 }

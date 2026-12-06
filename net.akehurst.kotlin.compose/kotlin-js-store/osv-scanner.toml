@@ -53,3 +53,7 @@ reason = "webpack 5.101.3: allowedUris bypass via redirects, only with experimen
 [[IgnoredVulns]]
 id = "GHSA-8fgc-7cc6-rx7x"
 reason = "webpack 5.101.3: allowedUris bypass via URL userinfo, only with experiments.buildHttp, which this build does not use. 5.104 breaks the Kotlin wasm test bundle, so webpack stays at the Kotlin Gradle plug-in's version."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+reason = "glob 7.2.3 / 10.5.0 (via mocha, karma, karma-webpack): an absolute ignore pattern is dropped only when the root/cwd path contains braces and comes from external data; the tooling only globs fixed paths in the build directory. Fixed only in glob 14, a major-version update that mocha and karma do not allow. Owner-approved 2026-12-06."
