@@ -145,14 +145,19 @@ data class GraphLayoutCompoundGraphState(
     val root: GraphLayoutCompoundGraph = GraphLayoutCompoundGraph("root")
 )
 
-data class GraphLayoutCompoundGraph(
+class GraphLayoutCompoundGraph(
     val id: String,
     val childLayout: ChildLayoutAlgorithm? = null,
-    val nodes: MutableMap<String, GraphLayoutCompoundNode> = mutableMapOf(),
-    val edges: MutableMap<String, GraphLayoutCompoundEdge> = mutableMapOf(),
-    val children: MutableMap<String, GraphLayoutCompoundGraph> = mutableMapOf(),
-    var isCollapsed: Boolean = false
-)
+    nodes: Map<String, GraphLayoutCompoundNode> = emptyMap(),     // copied
+    edges: Map<String, GraphLayoutCompoundEdge> = emptyMap(),     // copied
+    children: Map<String, GraphLayoutCompoundGraph> = emptyMap(), // copied
+    isCollapsed: Boolean = false
+) {
+    val nodes: MutableMap<String, GraphLayoutCompoundNode>     // observed by Compose, insertion order
+    val edges: MutableMap<String, GraphLayoutCompoundEdge>     // observed by Compose, insertion order
+    val children: MutableMap<String, GraphLayoutCompoundGraph> // observed by Compose, insertion order
+    var isCollapsed: Boolean                                   // Compose state
+}
 
 data class GraphLayoutCompoundNode(
     val id: String,
@@ -329,14 +334,16 @@ View options of `CompoundGraphLayoutView` (all default to the earlier look and b
   its own edge to the nearest place where it overlaps no label and no leaf node. Labels that do not overlap
   are not moved. The layout does not reserve space for labels, so in a tight layout a moved label can still
   cover part of another edge's line.
-- `layoutKey: Any` — change it to lay out again after changing the graph in place (for example after
-  `toggleCollapsed`): the model is plain mutable data that the view cannot observe.
 - `options.directEdgeEndGap: Dp = 2.dp` — for `EdgeRouting.DIRECT`, the gap between each edge end and the drawn node border.
 
 Since 2.4.10:
 
 - The layout runs off the UI thread (`Dispatchers.Default`). The input is copied first, so the caller can change
-  the graph meanwhile; a layout superseded by newer measurements or a new `layoutKey` is cancelled.
+  the graph meanwhile; a layout superseded by newer measurements or a change to the graph is cancelled.
+- The graph model is observed (since 2.4.10): `nodes`, `edges` and `children` of every `GraphLayoutCompoundGraph`
+  and its `isCollapsed` are Compose snapshot state, so the view lays the graph out again by itself after any
+  change, for example `toggleCollapsed` or adding a node. The maps keep insertion order, so the layout does not
+  depend on how keys hash. Change the graph on the UI thread. The `layoutKey` parameter was removed.
   `layingOutPlaceholder: @Composable () -> Unit` is shown, centred, until the first layout of a state id is ready;
   later layouts keep the previous one on screen. While a layout is computed or a transition runs, the view carries
   the test tag `CompoundGraphLayoutViewTags.LAYING_OUT`.

@@ -57,21 +57,23 @@ object CompoundGraphLayoutViewTags {
 
 /** What a layout of one graph state is computed from; a change starts a new layout. */
 private data class LayoutInputs(
-    val layoutKey: Any,
+    val model: LayoutModel,
+    val routing: EdgeRouting,
     val containerMetrics: Map<String, ContainerChildHostMetrics>,
     val contentSizes: Map<String, GraphSize>,
     val density: Float,
 )
 
-/** A copy of what the layout engine reads, so the layout can run while the caller changes the graph. */
-private fun GraphLayoutCompoundGraphState.copyForLayout(): GraphLayoutCompoundGraphState =
-    GraphLayoutCompoundGraphState(id = id, routing = routing, root = root.copyForLayout())
+/**
+ * A copy of the graph the layout engine reads ([GraphLayoutCompoundGraph.frozenCopy]), so the layout can run while
+ * the caller changes the graph. Compared by identity: a new one is made only when the graph changed.
+ */
+private class LayoutModel(val root: GraphLayoutCompoundGraph)
 
-private fun GraphLayoutCompoundGraph.copyForLayout(): GraphLayoutCompoundGraph = copy(
-    nodes = nodes.toMutableMap(),
-    edges = edges.toMutableMap(),
-    children = children.mapValuesTo(mutableMapOf()) { (_, child) -> child.copyForLayout() },
-)
+/** A new [LayoutModel] only when the graph would be laid out differently. */
+private object LayoutModelPolicy : SnapshotMutationPolicy<LayoutModel> {
+    override fun equivalent(a: LayoutModel, b: LayoutModel): Boolean = a.root.sameLayoutAs(b.root)
+}
 
 /**
  * Runs [write] (which stores the result of the layout of [inputs]) unless a newer layout has been started, or has
@@ -121,11 +123,6 @@ fun CompoundGraphLayoutView(
     viewState: GraphLayoutViewState,
     updateView: (offset: Offset, zoom: Float) -> Unit,
     modifier: Modifier = Modifier,
-    /**
-     * An arbitrary key that, when changed, forces the layout to be recomputed.
-     * Use this to invalidate the cached layout after toggling collapse state.
-     */
-    layoutKey: Any = Unit,
     /** Colours for the edge lines, placeholders and overlays the view draws itself. */
     colors: CompoundGraphLayoutColors = CompoundGraphLayoutColors(),
     /**
@@ -138,7 +135,7 @@ fun CompoundGraphLayoutView(
     options: CompoundGraphLayoutOptions = CompoundGraphLayoutOptions(),
     /**
      * Shown, centred in the view, while the first layout of [state] is computed. The layout runs off the
-     * UI thread; later layouts (after measuring, or for a new [layoutKey]) keep the previous one on screen.
+     * UI thread; later layouts (after measuring, or after a change to the graph) keep the previous one on screen.
      */
     layingOutPlaceholder: @Composable () -> Unit = {},
     /**
@@ -152,7 +149,7 @@ fun CompoundGraphLayoutView(
 ) {
     CompositionLocalProvider(LocalCompoundGraphLayoutColors provides colors) {
         CompoundGraphLayoutViewContent(
-            state, viewState, updateView, modifier, layoutKey, colors, initialView,
+            state, viewState, updateView, modifier, colors, initialView,
             options.avoidLabelOverlap, options.directEdgeEndGap, layingOutPlaceholder, options.focusNodeId,
             options.relayoutAnimationMillis, options.stableRelayout, layoutErrorContent, onLayoutError,
             options.minZoom, options.maxZoom,
@@ -167,7 +164,6 @@ private fun CompoundGraphLayoutViewContent(
     viewState: GraphLayoutViewState,
     updateView: (offset: Offset, zoom: Float) -> Unit,
     modifier: Modifier,
-    layoutKey: Any,
     colors: CompoundGraphLayoutColors,
     initialView: InitialViewPlacement,
     avoidLabelOverlap: Boolean,
@@ -181,12 +177,22 @@ private fun CompoundGraphLayoutViewContent(
     minZoom: Float?,
     maxZoom: Float,
 ) {
-    var measuredContainerMetrics by remember(state.id, layoutKey) {
+    // What the layout reads of the graph, copied again after each change to it (the graph holds Compose state).
+    // The graph is read outside the composition: a caller may build an equal graph in each composition, and
+    // reading graph state created in a composition would invalidate that composition again, for ever.
+    val currentState = remember(state.id) { mutableStateOf(state, referentialEqualityPolicy()) }.apply { value = state }
+    var model by remember(state.id) {
+        mutableStateOf(Snapshot.withoutReadObservation { LayoutModel(state.root.frozenCopy()) }, LayoutModelPolicy)
+    }
+    LaunchedEffect(state.id) {
+        snapshotFlow { LayoutModel(currentState.value.root.frozenCopy()) }.collect { model = it }
+    }
+    var measuredContainerMetrics by remember(state.id, model) {
         mutableStateOf<Map<String, ContainerChildHostMetrics>>(emptyMap())
     }
-    var graphLayerCoordinates by remember(state.id, layoutKey) { mutableStateOf<LayoutCoordinates?>(null) }
-    val nodeCoordinatesById = remember(state.id, layoutKey) { mutableStateMapOf<String, LayoutCoordinates>() }
-    var measuredContentSizes by remember(state.id, layoutKey) {
+    var graphLayerCoordinates by remember(state.id, model) { mutableStateOf<LayoutCoordinates?>(null) }
+    val nodeCoordinatesById = remember(state.id, model) { mutableStateMapOf<String, LayoutCoordinates>() }
+    var measuredContentSizes by remember(state.id, model) {
         mutableStateOf<Map<String, GraphSize>>(emptyMap())
     }
     // The engine works in dp. Everything measured here is in pixels, so convert on the way in,
@@ -194,7 +200,7 @@ private fun CompoundGraphLayoutViewContent(
     val density = LocalDensity.current.density
     // The layout is computed off the UI thread (it can take a while for large graphs). Until a new one is
     // ready, the previous layout of this graph stays on screen; before the first one, [layingOutPlaceholder].
-    val layoutInputs = LayoutInputs(layoutKey, measuredContainerMetrics, measuredContentSizes, density)
+    val layoutInputs = LayoutInputs(model, state.routing, measuredContainerMetrics, measuredContentSizes, density)
     var computedLayout by remember(state.id) { mutableStateOf<Pair<LayoutInputs, CompoundLayoutResult>?>(null) }
     // The exception of the latest layout, when it failed; null once a layout succeeds.
     var layoutError by remember(state.id) { mutableStateOf<Throwable?>(null) }
@@ -205,8 +211,8 @@ private fun CompoundGraphLayoutViewContent(
     val publishedLayoutInputs = remember(state.id) { mutableStateOf<LayoutInputs?>(null) }
     LaunchedEffect(state.id, layoutInputs) {
         newestLayoutInputs.value = layoutInputs
-        // Copied here, on the UI thread, so the caller can change the graph while the layout runs.
-        val snapshot = state.copyForLayout()
+        // The copy of the graph, so the caller can change the graph while the layout runs.
+        val snapshot = GraphLayoutCompoundGraphState(id = state.id, routing = layoutInputs.routing, root = layoutInputs.model.root)
         val previous = if (stableRelayout) computedLayout?.second else null
         val result = try {
             withContext(Dispatchers.Default) {
@@ -216,7 +222,7 @@ private fun CompoundGraphLayoutViewContent(
                 // tiny differences can tip layout choices (for example which side an edge is routed on).
                 // Leaf sizes round up so content always fits.
                 CompoundLayoutEngine().also { engine ->
-                    // A layout superseded by newer measurements (or a new layout key) stops early.
+                    // A layout superseded by newer measurements (or a change to the graph) stops early.
                     engine.checkCancelled = { job.ensureActive() }
                 }.layout(
                     snapshot,
@@ -309,7 +315,7 @@ private fun CompoundGraphLayoutViewContent(
             }
         }.toMap()
     }
-    val tessellatedGraphIds = remember(state.id, layoutKey) {
+    val tessellatedGraphIds = remember(state.id, model) {
         fun collect(graph: GraphLayoutCompoundGraph): List<String> {
             val include = if (graph.childLayout == TessellateChildLayout && !graph.isCollapsed) {
                 listOf(graph.id)
@@ -322,7 +328,7 @@ private fun CompoundGraphLayoutViewContent(
                 .flatMap { collect(it) }
             return include + children
         }
-        collect(state.root)
+        collect(model.root)
     }
     // Dividing lines (global coordinates) between the regions of each tessellated graph, worked out once per layout.
     val tessellationDividers = remember(layoutResult, tessellatedGraphIds) {
@@ -367,8 +373,8 @@ private fun CompoundGraphLayoutViewContent(
     val globalToViewportOffsetX = -minX
     val globalToViewportOffsetY = -minY
 
-    // Keyed like measuredContainerMetrics, so a new layout key writes to the new state, not the first one.
-    val onChildHostMeasured: (String, ContainerChildHostMetrics) -> Unit = remember(state.id, layoutKey) {
+    // Keyed like measuredContainerMetrics, so after a change to the graph it writes to the new state, not the first one.
+    val onChildHostMeasured: (String, ContainerChildHostMetrics) -> Unit = remember(state.id, model) {
         { nodeId, metrics ->
             if (measuredContainerMetrics[nodeId] != metrics) {
                 measuredContainerMetrics = measuredContainerMetrics + (nodeId to metrics)
@@ -377,7 +383,7 @@ private fun CompoundGraphLayoutViewContent(
     }
 
     val currentTargetLayout by rememberUpdatedState(targetLayout)
-    val onContentMeasured: (String, GraphSize) -> Unit = remember(state.id, layoutKey) {
+    val onContentMeasured: (String, GraphSize) -> Unit = remember(state.id, model) {
         { nodeId, size ->
             // Nodes still drawn while they fade out are not in the graph any more.
             if (nodeId in currentTargetLayout.nodeLayoutsById && measuredContentSizes[nodeId] != size) {

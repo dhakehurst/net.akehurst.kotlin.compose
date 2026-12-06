@@ -241,8 +241,8 @@ class CompoundLayoutEngine(
             plan = rootPlan,
             parentGraphId = null,
             containerNodeId = null,
-            localOffset = GraphPoint(0.0, 0.0),
-            globalOffset = GraphPoint(0.0, 0.0),
+            localOffset = GraphPoint.ZERO,
+            globalOffset = GraphPoint.ZERO,
             nodeLayouts = nodeLayouts,
             graphLayouts = graphLayouts,
             edgeRoutesByEdgeId = edgeRoutesByEdgeId

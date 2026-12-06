@@ -2,6 +2,7 @@ package net.akehurst.kotlin.compose.layout.ladder
 
 import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition
 import net.akehurst.kotlin.compose.layout.graph.GraphPoint
+import net.akehurst.kotlin.compose.layout.graph.scaledBy
 import kotlin.math.max
 import kotlin.math.min
 
@@ -128,7 +129,7 @@ data class LadderLayoutResult(
         width = width * f,
         height = height * f,
         rails = rails.map { it.copy(x = it.x * f, header = it.header.scaledBy(f), lineTop = it.lineTop * f, lineBottom = it.lineBottom * f) },
-        rungs = rungs.map { r -> r.copy(points = r.points.map { GraphPoint(it.x * f, it.y * f) }, labels = r.labels.mapValues { it.value.scaledBy(f) }) },
+        rungs = rungs.map { r -> r.copy(points = r.points.map { it.scaledBy(f) }, labels = r.labels.mapValues { it.value.scaledBy(f) }) },
         bars = bars.map { it.copy(rect = it.rect.scaledBy(f)) },
         groups = groups.map { g ->
             g.copy(

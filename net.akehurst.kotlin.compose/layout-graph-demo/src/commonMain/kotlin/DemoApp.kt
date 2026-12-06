@@ -45,10 +45,6 @@ fun DemoApp() {
     // Compound state lives here so the sidebar can toggle collapse on it.
     val compoundState = remember(selectedScenarioId) { selectedScenario.toCompoundGraphState() }
 
-    // Incrementing this triggers layout recomputation inside CompoundGraphLayoutView.
-    // It is reset to 0 whenever the scenario changes (because of the remember key).
-    var collapseVersion by remember(selectedScenarioId) { mutableStateOf(0) }
-
     Row(modifier = Modifier.fillMaxSize().background(Color(0xFFF6F6F6))) {
         Column(
             modifier = Modifier
@@ -88,11 +84,8 @@ fun DemoApp() {
             DebugToggle("Edge IDs", overlay.showEdgeIds) { overlay = overlay.copy(showEdgeIds = it) }
             DebugToggle("Content origins", overlay.showContentOrigins) { overlay = overlay.copy(showContentOrigins = it) }
 
-            // Collapse/expand toggles — re-read collapseVersion so the sidebar recomposes
-            // after each toggle and reflects the updated isCollapsed value.
-            val collapsibleGraphs = if (collapseVersion >= 0) {
-                compoundState.collapsibleChildGraphs().sortedBy { it.id }
-            } else emptyList()
+            // Collapse/expand toggles. isCollapsed is Compose state, so the sidebar and the view follow each toggle.
+            val collapsibleGraphs = compoundState.collapsibleChildGraphs().sortedBy { it.id }
 
             if (collapsibleGraphs.isNotEmpty()) {
                 Text("Containers", style = MaterialTheme.typography.titleMedium)
@@ -102,7 +95,6 @@ fun DemoApp() {
                             checked = childGraph.isCollapsed,
                             onCheckedChange = {
                                 compoundState.toggleCollapsed(childGraph.id)
-                                collapseVersion++
                             }
                         )
                         Text(childGraph.id, style = MaterialTheme.typography.bodySmall)
@@ -125,7 +117,6 @@ fun DemoApp() {
                 title = selectedScenario.title,
                 scenarioId = selectedScenario.id,
                 compoundState = compoundState,
-                collapseVersion = collapseVersion,
                 overlay = overlay
             )
         }
@@ -145,7 +136,6 @@ private fun LiveLayoutCanvas(
     title: String,
     scenarioId: String,
     compoundState: GraphLayoutCompoundGraphState,
-    collapseVersion: Int,
     overlay: DebugOverlaySettings
 ) {
     var viewState by remember(scenarioId) { mutableStateOf(GraphLayoutViewState()) }
@@ -166,7 +156,6 @@ private fun LiveLayoutCanvas(
 
         CompoundGraphLayoutView(
             state = compoundState,
-            layoutKey = collapseVersion,
             viewState = viewState,
             updateView = { offset: Offset, zoom: Float ->
                 viewState = GraphLayoutViewState(zoom = zoom, offset = offset)

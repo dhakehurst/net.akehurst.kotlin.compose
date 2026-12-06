@@ -1,8 +1,10 @@
 package net.akehurst.kotlin.compose.layout.graph
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -115,16 +117,88 @@ data class GraphLayoutEdgeContent(
  *
  * Layout semantics (nodes, edges, containment, collapse state) live here.
  * Container presentation geometry comes from Compose measurement at render time.
+ *
+ * [nodes], [edges], [children] and [isCollapsed] are observed by Compose: a [CompoundGraphLayoutView] showing the
+ * graph lays it out again by itself after any change to them, in this graph or in any graph below it. The maps
+ * keep the order in which entries were added. The maps given to the constructor are copied. Change the graph on
+ * the UI thread. Two graphs are equal when their ids, child layouts, collapse states and contents are equal;
+ * comparing them is not observed.
  */
-data class GraphLayoutCompoundGraph(
+class GraphLayoutCompoundGraph private constructor(
     val id: String,
     /** Optional layout algorithm for this graph's immediate children. Null inherits from parent. */
-    val childLayout: ChildLayoutAlgorithm? = null,
-    val nodes: MutableMap<String, GraphLayoutCompoundNode> = mutableMapOf(),
-    val edges: MutableMap<String, GraphLayoutCompoundEdge> = mutableMapOf(),
-    val children: MutableMap<String, GraphLayoutCompoundGraph> = mutableMapOf(),
-    var isCollapsed: Boolean = false
-)
+    val childLayout: ChildLayoutAlgorithm?,
+    val nodes: MutableMap<String, GraphLayoutCompoundNode>,
+    val edges: MutableMap<String, GraphLayoutCompoundEdge>,
+    val children: MutableMap<String, GraphLayoutCompoundGraph>,
+    private val collapsedState: MutableState<Boolean>?,
+    private var collapsedValue: Boolean,
+) {
+    constructor(
+        id: String,
+        /** Optional layout algorithm for this graph's immediate children. Null inherits from parent. */
+        childLayout: ChildLayoutAlgorithm? = null,
+        nodes: Map<String, GraphLayoutCompoundNode> = emptyMap(),
+        edges: Map<String, GraphLayoutCompoundEdge> = emptyMap(),
+        children: Map<String, GraphLayoutCompoundGraph> = emptyMap(),
+        isCollapsed: Boolean = false,
+    ) : this(
+        id, childLayout, ObservedOrderedMap(nodes), ObservedOrderedMap(edges), ObservedOrderedMap(children),
+        mutableStateOf(isCollapsed), isCollapsed,
+    )
+
+    /** When true, the graph is drawn as its container node only, without its contents. */
+    var isCollapsed: Boolean
+        get() = collapsedState?.value ?: collapsedValue
+        set(value) {
+            if (collapsedState != null) collapsedState.value = value else collapsedValue = value
+        }
+
+    /**
+     * A copy of this graph and every graph below it in plain (not observed) maps, for the layout to read while
+     * the caller changes the graph. Reading this graph to make it is observed, so a `derivedStateOf` of it
+     * changes with the graph. It creates no snapshot state.
+     */
+    internal fun frozenCopy(): GraphLayoutCompoundGraph = GraphLayoutCompoundGraph(
+        id, childLayout,
+        LinkedHashMap(nodes), LinkedHashMap(edges),
+        children.entries.associateTo(LinkedHashMap()) { (key, child) -> key to child.frozenCopy() },
+        null, isCollapsed,
+    )
+
+    /** Equal, and with the entries of every map in the same order, so laid out the same way. */
+    internal fun sameLayoutAs(other: GraphLayoutCompoundGraph): Boolean =
+        this == other &&
+            nodes.keys.toList() == other.nodes.keys.toList() &&
+            edges.keys.toList() == other.edges.keys.toList() &&
+            children.keys.toList() == other.children.keys.toList() &&
+            children.all { (key, child) -> child.sameLayoutAs(other.children.getValue(key)) }
+
+    // equals, hashCode and toString are not observed: Compose compares the parameters of a composable with equals,
+    // and observing that would make a caller that builds an equal graph in each composition recompose for ever.
+    override fun equals(other: Any?): Boolean {
+        if (other === this) return true
+        if (other !is GraphLayoutCompoundGraph) return false
+        return Snapshot.withoutReadObservation {
+            id == other.id && childLayout == other.childLayout && isCollapsed == other.isCollapsed &&
+                nodes == other.nodes && edges == other.edges && children == other.children
+        }
+    }
+
+    override fun hashCode(): Int = Snapshot.withoutReadObservation {
+        var result = id.hashCode()
+        result = 31 * result + (childLayout?.hashCode() ?: 0)
+        result = 31 * result + nodes.hashCode()
+        result = 31 * result + edges.hashCode()
+        result = 31 * result + children.hashCode()
+        result = 31 * result + isCollapsed.hashCode()
+        result
+    }
+
+    override fun toString(): String = Snapshot.withoutReadObservation {
+        "GraphLayoutCompoundGraph(id=$id, childLayout=$childLayout, nodes=$nodes, edges=$edges, children=$children, isCollapsed=$isCollapsed)"
+    }
+}
 
 /** Padding of a container, in dp. */
 data class PaddingHint(

@@ -44,22 +44,18 @@ class test_StableRelayout {
                 }
             }
             var view by mutableStateOf(GraphLayoutViewState(zoom = 1f, offset = Offset(20f, 20f)))
-            var layoutKey by mutableStateOf(0)
             setContent {
                 Box(Modifier.size(800.dp, 600.dp).background(Color.White)) {
                     CompoundGraphLayoutView(
                         state = s, viewState = view, updateView = { o, z -> view = GraphLayoutViewState(z, o) },
-                        modifier = Modifier.fillMaxSize(), layoutKey = layoutKey, options = CompoundGraphLayoutOptions(stableRelayout = stable),
+                        modifier = Modifier.fillMaxSize(), options = CompoundGraphLayoutOptions(stableRelayout = stable),
                     )
                 }
             }
             waitForGraphLayout()
             fun order(ids: List<String>) = ids.sortedBy { onNodeWithTag("node-$it", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x }
             val before = order(listOf("b", "c", "d"))
-            runOnIdle {
-                add("a")
-                layoutKey++
-            }
+            runOnIdle { add("a") }
             waitForGraphLayout()
             result = before to order(listOf("a", "b", "c", "d"))
         }
