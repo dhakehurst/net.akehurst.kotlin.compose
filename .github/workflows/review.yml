@@ -1,4 +1,4 @@
-# The review check of SRC-04 and SRC-05 (Secure Development Requirements for Libraries v0.12,
+# The review check of SRC-04 and SRC-05 (Secure Development Requirements for Libraries v0.14,
 # adoption guide "The Review Check"). Agents here cannot set commit statuses, so this job is the
 # check, as in net.akehurst.kotlinx.
 #

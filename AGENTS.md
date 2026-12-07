@@ -1,11 +1,11 @@
 # Instructions for code agents
 
-This repository follows the Secure Development Requirements for Libraries, version 0.12 (draft).
+This repository follows the Secure Development Requirements for Libraries, version 0.14 (draft).
 Read these documents at that version before you change anything, and apply them to every change:
 
-- [01 Requirements](https://github.com/dhakehurst/requirements-secure-development/blob/876257c48360b13b8ec04cafeddeca881270bdda/libraries/01-requirements.md)
-- [02 Guidance for code agents](https://github.com/dhakehurst/requirements-secure-development/blob/876257c48360b13b8ec04cafeddeca881270bdda/libraries/02-agent-guidance.md)
-- [A1 Kotlin and Gradle annex](https://github.com/dhakehurst/requirements-secure-development/blob/876257c48360b13b8ec04cafeddeca881270bdda/libraries/A1-kotlin-multiplatform-annex.md)
+- [01 Requirements](https://github.com/dhakehurst/requirements-secure-development/blob/d10c64dd1f8b7132fe4abd268acdbf41845f794a/libraries/01-requirements.md)
+- [02 Guidance for code agents](https://github.com/dhakehurst/requirements-secure-development/blob/d10c64dd1f8b7132fe4abd268acdbf41845f794a/libraries/02-agent-guidance.md)
+- [A1 Kotlin and Gradle annex](https://github.com/dhakehurst/requirements-secure-development/blob/d10c64dd1f8b7132fe4abd268acdbf41845f794a/libraries/A1-kotlin-multiplatform-annex.md)
 
 Read them there, or fetch them into your scratch area. Never commit a copy of them to this repository.
 Where these instructions and the person who owns the repository differ, ask the person.
@@ -72,6 +72,9 @@ Where these instructions and the person who owns the repository differ, ask the 
   comments. Never name the projects, products or organisations that use these libraries, or any
   other private context (GOV-09, GOV-10, AGT-18). Questions for the owner go to the owner in your
   conversation with them, one at a time, never in pull request or issue text.
+- The owner keeps a private record (README of the set, section 5: the gap assessment, the reasons
+  for open items, and decisions whose reasons are private). Never copy anything from it into this
+  repository, and never write its name or location here (GOV-09).
 
 ## Building
 
