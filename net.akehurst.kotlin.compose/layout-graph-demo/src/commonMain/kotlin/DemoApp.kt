@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -26,12 +27,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import net.akehurst.kotlin.compose.layout.graph.CompoundGraphLayoutView
+import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState
 import net.akehurst.kotlin.compose.layout.graph.collapsibleChildGraphs
 import net.akehurst.kotlin.compose.layout.graph.toggleCollapsed
 import net.akehurst.kotlin.compose.layout.graph.InitialViewPlacement
 import net.akehurst.kotlin.compose.layout.ladder.LadderLayoutView
+import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 @Composable
 fun DemoApp() {
@@ -153,6 +157,7 @@ private fun LiveLayoutCanvas(
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(bottom = 4.dp)
         )
+        RerunLayoutBar(scenarioId, compoundState)
 
         CompoundGraphLayoutView(
             state = compoundState,
@@ -189,3 +194,47 @@ private fun LiveLadderCanvas(scenario: LadderDemoScenario) {
         )
     }
 }
+
+/**
+ * Lays the graph out [RERUN_COUNT] times with the layout engine alone (using the size hints, not the measured
+ * sizes the view uses) and shows whether every run gave the same layout and how long a layout took.
+ */
+@Composable
+private fun RerunLayoutBar(scenarioId: String, compoundState: GraphLayoutCompoundGraphState) {
+    var status by remember(scenarioId) { mutableStateOf<RerunStatus?>(null) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
+        Button(onClick = { status = rerunLayout(compoundState) }) {
+            Text("Re-run layout x$RERUN_COUNT")
+        }
+        status?.let {
+            Text(
+                text = it.text,
+                color = if (it.identical) Color(0xFF1B5E20) else Color(0xFFB71C1C),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+    }
+}
+
+private const val RERUN_COUNT = 5
+
+internal class RerunStatus(val identical: Boolean, val text: String)
+
+internal fun rerunLayout(state: GraphLayoutCompoundGraphState): RerunStatus {
+    val times = mutableListOf<Duration>()
+    val results = (1..RERUN_COUNT).map {
+        val mark = TimeSource.Monotonic.markNow()
+        val result = CompoundLayoutEngine().layout(state)
+        times += mark.elapsedNow()
+        result
+    }
+    val differing = results.indices.filter { results[it] != results.first() }.map { it + 1 }
+    val median = times.sorted()[times.size / 2]
+    return if (differing.isEmpty()) {
+        RerunStatus(true, "$RERUN_COUNT runs identical, median ${median.inWholeMilliseconds} ms per layout")
+    } else {
+        RerunStatus(false, "runs ${differing.joinToString()} differ from run 1, median ${median.inWholeMilliseconds} ms per layout")
+    }
+}
+

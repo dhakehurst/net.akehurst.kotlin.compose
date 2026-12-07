@@ -254,6 +254,16 @@ Acceptance:
 - Cross-target parity tests pass for selected snapshots.
 - Performance baseline recorded and tracked.
 
+Status (2026-12-07):
+- Done: repeated-run determinism for every demo scenario and routing, and collapse-then-expand giving the same
+  layout (`layout-graph-demo` `test_LayoutDeterminismAndParity`, common test code).
+- Done: cross-target parity. The same test compares four scenarios (UML-like, state-like regions, deep nesting,
+  collapsed container) with snapshots taken on the JVM, on the JVM, JS and Wasm.
+- Done: performance baseline, see [Performance-Baseline.md](Performance-Baseline.md).
+- Done: demo "Re-run layout" button, which lays the graph out five times, shows whether the runs are identical
+  and the median layout time.
+- Open: incremental recompute for collapse/expand and local edits (every layout is still a full layout).
+
 ## Scenario corpus (draft)
 - `flat_chain`: linear A -> B -> C -> D.
 - `single_container_two_nodes`: one container, two internal nodes, one external edge.
