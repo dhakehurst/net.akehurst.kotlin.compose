@@ -63,3 +63,15 @@ The JVM window demos live in each module's `src/jvmDemo` source set and run with
 Design notes for the graph layout are in `net.akehurst.kotlin.compose/5_Documentation/graph-layout`. The options of
 `CompoundGraphLayoutView` are listed in its "Compound Layout Specification", §5.9. Ladder diagrams are described in
 `net.akehurst.kotlin.compose/5_Documentation/ladder-layout`.
+
+## Reporting defects and issues
+
+Report a defect, or ask a question or for a feature, in the
+[issue tracker](https://github.com/dhakehurst/net.akehurst.kotlin.compose/issues), which is also the place to
+discuss proposed changes and problems with using the libraries. Say which module and version you use, on which
+target (JVM, JS or Wasm), what you did, what you expected and what happened; a small piece of code that shows it
+helps most.
+
+The libraries are maintained voluntarily, so issues are handled on a best-effort basis: there is no guaranteed time
+for an answer or a fix. Do not report a vulnerability in a public issue; see [SECURITY.md](SECURITY.md).
+Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md) (public pull requests are not accepted at the moment).
