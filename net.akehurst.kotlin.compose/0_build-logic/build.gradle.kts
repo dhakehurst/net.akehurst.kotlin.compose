@@ -28,5 +28,26 @@ dependencies {
     }
 }
 
+// Locked like the main build (KMP-05): see resolveAndLockAll in ../build.gradle.kts.
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode.set(LockMode.STRICT)
+}
+tasks.register("resolveAndLockAll") {
+    description = "Resolves every resolvable configuration, so that --write-locks updates all lock files."
+    notCompatibleWithConfigurationCache("Resolves configurations at execution time")
+    doFirst {
+        require(gradle.startParameter.isWriteDependencyLocks) { "Run with --write-locks" }
+    }
+    doLast {
+        configurations.filter { it.isCanBeResolved }.forEach { it.resolve() }
+    }
+}
+
 project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${project.name}")
 

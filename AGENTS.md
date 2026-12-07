@@ -83,6 +83,10 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
 - A SNAPSHOT of `net.akehurst.kotlinx` comes from Maven local, which the build reads only with
   `-PuseMavenLocal=true`. CI builds that SNAPSHOT from kotlinx's `inwork-<version>` branch
   (annex A1, KMP-24); locally, build it the same way first.
+- Dependencies are locked (`gradle.lockfile` and `buildscript-gradle.lockfile` in each module and in
+  `0_build-logic`). After any change to a dependency or plug-in version, update them first with
+  `./gradlew resolveAndLockAll :0_build-logic:resolveAndLockAll --write-locks`, and name new transitive
+  dependencies in the pull request text.
 - Dependencies are verified (`gradle/verification-metadata.xml`, keys in
   `gradle/verification-keyring.keys`). After any change to a dependency or plug-in version,
   regenerate them as the README and the adoption guide ("Kotlin: Regenerating Dependency

@@ -15,6 +15,13 @@
  */
 
 
+// Lock the plug-in class path of this build script too (buildscript-gradle.lockfile).
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
 plugins {
     alias(libs.plugins.kotlin) apply false
     alias(libs.plugins.compose) apply false
@@ -62,5 +69,27 @@ allprojects {
     }
     plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenPlugin> {
         the<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec>().downloadBaseUrl.set(null as String?)
+    }
+}
+
+// Every resolved configuration is locked; the lock files (gradle.lockfile) are committed, so the exact
+// versions, including transitive ones, are in the repository and the OSV scan checks them (DEP-02,
+// DEP-05 / KMP-05). After changing a version in gradle/libs.versions.toml, run
+// `./gradlew resolveAndLockAll --write-locks` (here and in 0_build-logic) and commit the changed lock files.
+allprojects {
+    dependencyLocking {
+        lockAllConfigurations()
+        // A configuration with no lock state fails instead of resolving unlocked.
+        lockMode.set(LockMode.STRICT)
+    }
+    tasks.register("resolveAndLockAll") {
+        description = "Resolves every resolvable configuration, so that --write-locks updates all lock files."
+        notCompatibleWithConfigurationCache("Resolves configurations at execution time")
+        doFirst {
+            require(gradle.startParameter.isWriteDependencyLocks) { "Run with --write-locks" }
+        }
+        doLast {
+            configurations.filter { it.isCanBeResolved }.forEach { it.resolve() }
+        }
     }
 }
