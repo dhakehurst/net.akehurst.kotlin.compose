@@ -5,6 +5,10 @@ kotlin = "2.4.10"
 dokka = "2.2.0"
 buildconfig = "6.1.2"
 vanniktech = "0.37.0"
+# SBOM per published module (DEP-09, KMP-08); the same version as in net.akehurst.kotlinx.
+cyclonedx = "3.6.1"
+# Only on the build class path, via the CycloneDX plug-in: raised for GHSA-xxph-c9ww-hj94 (fixed in 33.7.2).
+guava = "33.8.0-jre"
 
 compose = "1.12.2"
 compose-material3 = "1.12.0-alpha03"
@@ -24,6 +28,7 @@ nak-kotlinx-logging-api = { module = "net.akehurst.kotlinx:kotlinx-logging-api",
 kotlin-atomicfu-runtime = { module = "org.jetbrains.kotlin:kotlinx-atomicfu-runtime", version.ref = "kotlin" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params" }
@@ -42,3 +47,4 @@ buildconfig = { id = "com.github.gmazzo.buildconfig", version.ref = "buildconfig
 compose = { id="org.jetbrains.compose", version.ref="compose" }
 kotlin-compose = { id="org.jetbrains.kotlin.plugin.compose", version.ref="kotlin" }
 vanniktech-maven-publish = { id="com.vanniktech.maven.publish", version.ref="vanniktech" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
