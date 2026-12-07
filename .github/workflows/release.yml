@@ -1,0 +1,179 @@
+# Release of the libraries to Maven Central (Secure Development Requirements for Libraries:
+# BLD-02 built in CI, BLD-04 least privilege, BLD-06 signed with checksums, LIB-01 started by the
+# person, LIB-03 versions never replaced, KMP-01 no SNAPSHOTs, KMP-21 Maven Central with an in-memory
+# signing key, DEP-09 SBOM published with it). Modelled on the Release workflow of net.akehurst.kotlinx.
+#
+# Only the owner starts it, by hand, from main (Actions > Release > Run workflow). Its publishing job
+# runs in the GitHub environment "release". The protection comes from that environment's settings,
+# which only the owner can make (AGT-05), not from this file: required reviewer = the owner,
+# deployment branches = main only, and the signing key and the Maven Central token stored as secrets
+# of that environment (never as repository secrets). The "if" on the first job is only a guard
+# against mistakes: a run started on another branch uses that branch's copy of this file.
+# It never publishes on its own:
+#  1. It uploads a deployment to the Central Portal, which is NOT released automatically
+#     (automaticRelease = false). The owner checks it there and presses "Publish".
+#  2. It creates a DRAFT GitHub release for the commit, with headings for the change log. The owner
+#     publishes it, which creates the tag v<version>.
+# Actions are pinned by full commit SHA (DEP-02); the version is in the trailing comment.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Checks only, with no third-party action. contents: write only because GitHub lists draft releases
+  # only to a token that can push.
+  check:
+    name: Check the version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    defaults:
+      run:
+        working-directory: net.akehurst.kotlin.compose
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A release never depends on a SNAPSHOT (KMP-01), and a published version is never replaced
+      # (LIB-03): refuse a version that has a tag, a GitHub release or draft, or a POM on Maven Central.
+      # Any lookup that fails for another reason stops the release too.
+      - name: Check the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^project *= *"\([^"]*\)".*/\1/p' gradle/libs.versions.toml | head -n 1)
+          if [ -z "$version" ]; then echo "::error::No 'project' version in gradle/libs.versions.toml"; exit 1; fi
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::'$version' is not a release version."; exit 1; fi
+          if grep -v '^[[:space:]]*#' gradle/libs.versions.toml | grep -i 'snapshot'; then
+            echo "::error::gradle/libs.versions.toml still has a SNAPSHOT version; a release uses released versions only."
+            exit 1
+          fi
+          rc=0; git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}" "refs/tags/v$version" > /dev/null || rc=$?
+          case "$rc" in
+            0) echo "::error::Tag v$version already exists: version $version has been released already."; exit 1 ;;
+            2) ;;
+            *) echo "::error::Could not list the tags (git exit code $rc)."; exit 1 ;;
+          esac
+          releases=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases" --jq '.[].tag_name')
+          if printf '%s\n' "$releases" | grep -qxF "v$version"; then
+            echo "::error::A GitHub release or draft for v$version already exists. Delete the draft, or the Central Portal deployment it belongs to, before starting again."
+            exit 1
+          fi
+          for module in code-editor-api code-editor components layout-graph layout-multipane; do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' "https://repo1.maven.org/maven2/net/akehurst/kotlin/compose/$module/$version/$module-$version.pom")
+            case "$status" in
+              404) ;;
+              200) echo "::error::$module $version is already on Maven Central."; exit 1 ;;
+              *) echo "::error::Could not check Maven Central for $module (HTTP $status)."; exit 1 ;;
+            esac
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  upload:
+    name: Upload to the Central Portal
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: release
+    defaults:
+      run:
+        working-directory: net.akehurst.kotlin.compose
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      # No cache: a release is built from a clean state, and must not read a cache that other
+      # (less trusted) workflow runs wrote.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+      # Never with useMavenLocal: a release build reads only the repositories in settings.gradle.kts
+      # (DEP-01, KMP-03).
+      - name: Run all tests
+        run: ./gradlew --no-daemon allTests
+      # Signs every publication with the in-memory key (vanniktech maven-publish and Gradle's signing
+      # plug-in) and uploads one deployment with the jars, klibs, sources, Dokka javadoc jars, POMs,
+      # Gradle module metadata, CycloneDX SBOMs, signatures and checksums. The secrets are given only
+      # to this step. The same run publishes to release-repo, to record what was published.
+      - name: Upload to the Central Portal (not released)
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon publishToMavenCentral publishAllPublicationsToReleaseDirRepository
+      # SHA256SUMS of the files just published (from the same Gradle run, so they are the published
+      # bytes). A separate job attests them, so that the build itself never holds the OIDC token.
+      - name: Checksums of the published files
+        working-directory: net.akehurst.kotlin.compose/.gradle-build/release-repo
+        run: |
+          find . -type f ! -name 'maven-metadata*' ! -name '*.md5' ! -name '*.sha1' ! -name '*.sha256' ! -name '*.sha512' \
+            -printf '%P\n' | LC_ALL=C sort > "$RUNNER_TEMP/files"
+          if [ ! -s "$RUNNER_TEMP/files" ]; then echo "::error::Nothing was published to release-repo."; exit 1; fi
+          xargs -r -d '\n' sha256sum < "$RUNNER_TEMP/files" > "$RUNNER_TEMP/SHA256SUMS"
+          cat "$RUNNER_TEMP/SHA256SUMS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SHA256SUMS
+          path: ${{ runner.temp }}/SHA256SUMS
+          if-no-files-found: error
+
+  # Build provenance (SLSA) for the checksums of the published files, in a job that runs no build and
+  # no third-party code apart from the GitHub actions below, so that only it holds the OIDC token.
+  attest:
+    name: Attest the published files
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: SHA256SUMS
+          path: ${{ runner.temp }}/sums
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/sums/SHA256SUMS
+
+  # A separate job, so that the job with a write token runs no build and no third-party action.
+  draft-release:
+    name: Create the draft GitHub release
+    needs: [check, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Create the draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --notes "Libraries uploaded to the Central Portal from commit $GITHUB_SHA, each with its CycloneDX SBOM. Publish the deployment there, fill in the change log below and publish this draft, which creates the tag v$VERSION.
+
+          ## Changes
+
+          ## Security fixes
+          "

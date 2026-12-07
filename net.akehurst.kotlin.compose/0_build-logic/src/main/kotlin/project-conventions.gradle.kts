@@ -178,10 +178,16 @@ tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
     }
 }
 
-// publications, signing and the javadoc jar are configured by the vanniktech plugin (signAllPublications below)
-signing {
-    useGpgCmd()
+// Reproducible archives (KMP-11): no file times, and a fixed file order.
+tasks.withType<AbstractArchiveTask>().configureEach {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
 }
+
+// Publications, signing and the javadoc jar are configured by the vanniktech plug-in. It signs every
+// publication with an in-memory key, given as the Gradle properties signingInMemoryKey and
+// signingInMemoryKeyPassword: in CI from the secrets of the "release" environment (Release workflow), or a
+// throwaway key (release dry run). Never from a file in this repository (KMP-12, KMP-21).
 
 mavenPublishing {
     signAllPublications()
@@ -196,8 +202,8 @@ mavenPublishing {
         licenses {
             license {
                 name.set("The Apache License, Version 2.0")
-                url.set("http://www.apache.org/licenses/LICENSE-2.0.txt")
-                distribution.set("http://www.apache.org/licenses/LICENSE-2.0.txt")
+                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                distribution.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
             }
         }
         developers {
@@ -246,6 +252,14 @@ tasks.withType<org.cyclonedx.gradle.CyclonedxDirectTask>().configureEach {
 // Published with the multiplatform root publication.
 val bomTask = tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom")
 publishing {
+    repositories {
+        // The Release workflow publishes here in the same run as to Maven Central, to record the
+        // checksums of exactly what was published and attest them; the release dry run publishes only here.
+        maven {
+            name = "releaseDir"
+            url = uri(rootProject.layout.projectDirectory.dir(".gradle-build/release-repo"))
+        }
+    }
     publications.withType<MavenPublication>().matching { "kotlinMultiplatform" == it.name }.configureEach {
         artifact(bomTask.flatMap { it.jsonOutput }) { classifier = "cyclonedx"; extension = "json"; builtBy(bomTask) }
         artifact(bomTask.flatMap { it.xmlOutput }) { classifier = "cyclonedx"; extension = "xml"; builtBy(bomTask) }

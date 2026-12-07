@@ -59,6 +59,32 @@ writes; only the text `.keys` file is used. Gradle only records the Node.js and 
 runs on; when their versions change, add the other platforms' checksums from nodejs.org (`SHASUMS256.txt`) and the
 Binaryen GitHub release (`.sha256` files).
 
+## Releasing
+
+Releases are built and published only by the `Release` workflow (`.github/workflows/release.yml`), which
+the owner starts by hand from `main`, once the version and every `net.akehurst` dependency in
+`gradle/libs.versions.toml` are release versions. It refuses a version that already has a tag, a GitHub
+release or draft, or a POM on Maven Central. It runs the tests, signs every publication with the key held
+in the `release` environment, and uploads one deployment to the Central Portal, which is not released
+until the owner publishes it there. Each library is published with its CycloneDX SBOM. The workflow then
+creates a draft GitHub release; publishing that draft creates the tag `v<version>`. The SHA-256 checksums
+of exactly what was published are attested (GitHub build provenance); check a file with
+`gh attestation verify <file> --repo dhakehurst/net.akehurst.kotlin.compose`. The builds are
+reproducible: the artefacts record the commit they were built from, not the time, so rebuilding a release
+commit with the same JDK (21) gives the same bytes, apart from the signatures. The protection comes from
+the settings of the `release` environment, which only the owner changes: the owner as required reviewer,
+deployment from `main` only, and the signing key and the Central Portal token as secrets of that
+environment.
+
+Between releases, the CI job "release dry run" runs the same build with a throwaway key (and the SNAPSHOT
+version): it publishes everything to `.gradle-build/release-repo` only, checks that every file is signed,
+that every jar and klib carries `LICENSE.txt` and `NOTICE.txt` and that every library has its SBOM, and
+checks that a second clean build gives the same bytes.
+
+To publish to your own Maven local repository (`publishToMavenLocal`), give a signing key as the Gradle
+properties `signingInMemoryKey` and `signingInMemoryKeyPassword` in your own `~/.gradle/gradle.properties`
+or environment, never in a file in this repository.
+
 ## Demos
 
 The JVM window demos live in each module's `src/jvmDemo` source set and run with a `run<Name>Demo` task:
