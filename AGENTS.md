@@ -90,3 +90,9 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
   Otherwise check whether the vulnerable code is reachable, ask the owner, and record the accepted
   assessment with its reason in `kotlin-js-store/osv-scanner.toml` (npm) or `gradle/osv-scanner.toml`
   (Gradle). No expiry date: it is checked again when the dependency or the advisory changes (DEP-05).
+
+## Code style
+
+- Follow the Kotlin coding conventions, with one exception: put the constant before the variable in
+  a comparison (`null == x`, `0 == count`).
+- Do not add an annotation without asking the owner first.
