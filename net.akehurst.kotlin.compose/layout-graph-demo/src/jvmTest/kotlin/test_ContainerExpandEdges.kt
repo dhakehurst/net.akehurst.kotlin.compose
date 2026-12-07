@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 
 /**
  * Edges inside a container whose content draws a header above its children must be drawn at their
- * nodes after the container is expanded and the layout key changes (bug: the measured child host
+ * nodes after the container is expanded and laid out again (bug: the measured child host
  * metrics were written to the state of the first layout, so the new layout used the defaults and
  * the edges were drawn about 70 px away from their nodes).
  */
