@@ -169,6 +169,15 @@ tasks.named<Test>("jvmTest") {
     }
 }
 
+// Every jar (classes, sources, javadoc) carries the licence and notice files (DEP-08). The jar's own
+// metaInf spec reaches the Kotlin sources jars and the Dokka javadoc jars too.
+tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
+    metaInf {
+        from(rootProject.layout.projectDirectory.file("../LICENSE.txt"))
+        from(rootProject.layout.projectDirectory.file("../NOTICE.txt"))
+    }
+}
+
 // publications, signing and the javadoc jar are configured by the vanniktech plugin (signAllPublications below)
 signing {
     useGpgCmd()
