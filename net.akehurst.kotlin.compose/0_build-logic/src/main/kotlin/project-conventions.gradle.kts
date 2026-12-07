@@ -136,7 +136,6 @@ kotlin {
     }
 }
 
-
 // Compose 1.12.2 (built with Kotlin 2.3.20) asks for kotlinx-atomicfu-runtime 2.3.20 on JS.
 // Keep every Kotlin artefact on the build's Kotlin version (published, so users get it too).
 dependencies {
@@ -210,23 +209,6 @@ mavenPublishing {
         }
         scm {
             url.set("https://github.com/dhakehurst/net.akehurst.kotlin.compose")
-        }
-    }
-}
-
-publishing {
-    repositories {
-        maven {
-            name = "Other"
-            url = uri(providers.gradleProperty("publishTo").orElse("other"))
-            credentials {
-                username = providers.environmentVariable("NEXUS_USER")
-                    .orElse(providers.gradleProperty("NEXUS_USER"))
-                    .orNull
-                password = providers.environmentVariable("NEXUS_PASS")
-                    .orElse(providers.gradleProperty("NEXUS_PASS"))
-                    .orNull
-            }
         }
     }
 }
