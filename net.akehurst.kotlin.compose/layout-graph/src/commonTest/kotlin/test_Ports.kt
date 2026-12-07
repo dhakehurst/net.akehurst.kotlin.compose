@@ -156,6 +156,23 @@ class test_Ports {
     }
 
     @Test
+    fun siblings_connected_to_left_and_right_ports_are_placed_on_that_side() {
+        // A and B are in the same layer above Host; without the ports they would be ordered by id (A left of B).
+        // B connects to Host's left port and A to its right port, so B goes left and A right and the edges do not cross.
+        val root = GraphLayoutCompoundGraph("root")
+        root.nodes["A"] = node("A", 40.0, 20.0)
+        root.nodes["B"] = node("B", 40.0, 20.0)
+        root.nodes["Host"] = node("Host", ports = listOf(port("L", BorderSide.LEFT), port("R", BorderSide.RIGHT)))
+        root.edges["e1"] = edge("e1", "B", "L")
+        root.edges["e2"] = edge("e2", "A", "R")
+        val r = layout(root)
+
+        val a = assertNotNull(r.nodeLayoutsById["A"])
+        val b = assertNotNull(r.nodeLayoutsById["B"])
+        assertTrue(b.globalX < a.globalX, "B (${b.globalX}) should be left of A (${a.globalX})")
+    }
+
+    @Test
     fun ports_stay_on_a_collapsed_owner() {
         val root = GraphLayoutCompoundGraph("root")
         root.nodes["Host"] = node("Host", ports = listOf(port("P", BorderSide.RIGHT)))

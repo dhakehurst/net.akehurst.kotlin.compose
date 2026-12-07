@@ -16,6 +16,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.min
+import kotlin.math.abs
 
 @Composable
 internal fun EdgeTextBubble(text: GraphLayoutEdgeText) {
@@ -116,11 +117,16 @@ internal data class EdgeLabelToPlace(
 /**
  * Centres for edge labels, in the coordinates of the routes.
  *
- * Each label goes at its usual centre unless that overlaps a label placed before it. Then it slides along
- * its own route, in steps of [step], to the nearest centre where it overlaps neither a placed label nor one
- * of [obstacles] (the nodes). If there is no such place it keeps its usual centre.
+ * Each label goes at its usual centre unless there it overlaps a label placed before it, one of [obstacles]
+ * (the nodes and container headers) or a bend of its own route. Then it slides along its own route, in steps of [step], to the
+ * nearest centre where it overlaps none of these; where the route is too short for that (a short edge between
+ * two nodes), it may also sit beside the route instead of on it. A bend is given up first, then the
+ * nodes; if a label still finds no place it keeps its usual centre.
  * With [avoidOverlap] false every label keeps its usual centre.
  */
+/** How many steps further out than just clear of its route a label beside its route may go. */
+private const val BESIDE_STEPS = 8
+
 internal fun placeEdgeLabels(
     labels: List<EdgeLabelToPlace>,
     obstacles: List<Rect>,
@@ -134,35 +140,53 @@ internal fun placeEdgeLabels(
         Rect(centre.x - l.width / 2f, centre.y - l.height / 2f, centre.x + l.width / 2f, centre.y + l.height / 2f)
     // Touching edges are not an overlap.
     fun Rect.hits(o: Rect) = left < o.right - 0.5f && o.left < right - 0.5f && top < o.bottom - 0.5f && o.top < bottom - 0.5f
+    fun Rect.holds(p: GraphPoint) = p.x > left + 0.5f && p.x < right - 0.5f && p.y > top + 0.5f && p.y < bottom - 0.5f
+    val gap = step.coerceAtLeast(1f)
     return labels.map { l ->
+        val bends = if (l.route.size > 2) l.route.subList(1, l.route.lastIndex) else emptyList()
+        // How strict a place must be: 0 = free of labels, nodes and bends; 1 = free of labels and nodes; 2 = free of labels.
+        fun fits(b: Rect, level: Int) =
+            placed.none { it.hits(b) } &&
+                (level >= 2 || obstacles.none { it.hits(b) }) &&
+                (level >= 1 || bends.none { b.holds(it) })
         val default = box(l.defaultCentre, l)
-        val centre = if (placed.none { it.hits(default) }) {
-            l.defaultCentre
-        } else {
-            val length = routeLength(l.route)
-            val d0 = when (l.position) {
-                EdgeContentPosition.START -> min(edgeTextDistance.toDouble(), length)
-                EdgeContentPosition.MIDDLE -> length / 2.0
-                EdgeContentPosition.END -> max(length - edgeTextDistance, 0.0)
-            }
-            val safeStep = step.coerceAtLeast(1f).toDouble()
-            val maxK = (length / safeStep).toInt() + 1
-            var found: Offset? = null
-            for (k in 1..maxK) {
-                for (sign in intArrayOf(1, -1)) {
-                    val d = d0 + sign * k * safeStep
-                    if (d < 0.0 || d > length) continue
-                    val (p, _) = pointAlongRoute(l.route, d)
-                    val c = Offset(p.x.toFloat(), p.y.toFloat())
-                    val b = box(c, l)
-                    if (placed.none { it.hits(b) } && obstacles.none { it.hits(b) }) {
-                        found = c
-                        break
+        val length = routeLength(l.route)
+        val d0 = when (l.position) {
+            EdgeContentPosition.START -> min(edgeTextDistance.toDouble(), length)
+            EdgeContentPosition.MIDDLE -> length / 2.0
+            EdgeContentPosition.END -> max(length - edgeTextDistance, 0.0)
+        }
+        val safeStep = step.coerceAtLeast(1f).toDouble()
+        val maxK = (length / safeStep).toInt() + 1
+        // Places in order of preference: on the route, nearest first; then beside it, closest to it first
+        // (up to [BESIDE_STEPS] steps further out than just clear of the line).
+        fun candidates(): Sequence<Offset> = sequence {
+            for (out in -1..BESIDE_STEPS) {
+                for (k in 0..maxK) {
+                    for (sign in if (k == 0) intArrayOf(1) else intArrayOf(1, -1)) {
+                        val d = d0 + sign * k * safeStep
+                        if (d < 0.0 || d > length) continue
+                        val (p, angle) = pointAlongRoute(l.route, d)
+                        val c = Offset(p.x.toFloat(), p.y.toFloat())
+                        if (out < 0) {
+                            yield(c)
+                        } else if (abs(cos(angle)) >= abs(sin(angle))) {
+                            val dy = l.height / 2f + gap + out * gap
+                            yield(Offset(c.x, c.y - dy))
+                            yield(Offset(c.x, c.y + dy))
+                        } else {
+                            val dx = l.width / 2f + gap + out * gap
+                            yield(Offset(c.x + dx, c.y))
+                            yield(Offset(c.x - dx, c.y))
+                        }
                     }
                 }
-                if (found != null) break
             }
-            found ?: l.defaultCentre
+        }
+        val centre = if (fits(default, 0)) {
+            l.defaultCentre
+        } else {
+            (0..2).firstNotNullOfOrNull { level -> candidates().firstOrNull { fits(box(it, l), level) } } ?: l.defaultCentre
         }
         placed += box(centre, l)
         centre
@@ -253,10 +277,15 @@ internal fun EdgeLabelsLayer(
                         )
                     )
                 }
+                // Leaf nodes, and the part of an expanded container above its child area (its header).
                 val nodeRects = layoutResult.nodeLayoutsById.values
-                    .filter { !it.isContainer }
                     .sortedBy { it.nodeId }
-                    .map { Rect(it.globalX.toFloat(), it.globalY.toFloat(), (it.globalX + it.width).toFloat(), (it.globalY + it.height).toFloat()) }
+                    .mapNotNull {
+                        val childArea = if (it.isContainer) layoutResult.graphLayoutsById[it.nodeId] else null
+                        val bottom = childArea?.globalOffsetY ?: (it.globalY + it.height)
+                        if (bottom <= it.globalY) null
+                        else Rect(it.globalX.toFloat(), it.globalY.toFloat(), (it.globalX + it.width).toFloat(), bottom.toFloat())
+                    }
                 placeEdgeLabels(labels, nodeRects, 4.dp.toPx(), edgeTextDistance, avoidLabelOverlap)
             }
             layout(viewportWidth, viewportHeight) {
