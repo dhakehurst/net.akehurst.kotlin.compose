@@ -186,16 +186,26 @@ class CompoundLayoutEngine(
         require(validation.isValid) { "Invalid compound graph state: ${validation.errors.joinToString()}" }
 
         val index = buildGraphIndex(state.root)
-        if (index.borderHostByNodeId.isEmpty()) {
+        if (index.borderHostByNodeId.isEmpty() && !hasEdgeIntoContainer(state.root, index)) {
             return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, emptyMap(), previous)
         }
-        // Border nodes: the first pass chooses the free sides from where the connected nodes are;
-        // the second pass makes room for the border nodes on those sides.
+        // The first pass chooses the free sides of border nodes from where the connected nodes are, and shows
+        // on which side of a container the outside ends of the edges into it are; the second pass makes room
+        // for the border nodes on those sides and orders the children of a container towards those ends.
         val first = layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, emptyMap(), previous)
         val sides = first.nodeLayoutsById.values
             .filter { it.borderHostId != null && it.borderSide != null }
             .associate { it.nodeId to it.borderSide!! }
-        return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, sides, previous)
+        val centreXById = first.nodeLayoutsById.mapValues { (_, n) -> n.globalX + n.width / 2.0 }
+        return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, sides, previous, centreXById)
+    }
+
+    /** Whether an edge goes from inside an expanded container to outside it. */
+    private fun hasEdgeIntoContainer(root: GraphLayoutCompoundGraph, index: CompoundGraphIndex): Boolean {
+        fun anyIn(g: GraphLayoutCompoundGraph): Boolean = g.edges.values.any { e ->
+            index.nodeOwnerByNodeId[e.sourceId] != index.nodeOwnerByNodeId[e.targetId]
+        } || g.children.values.any { !it.isCollapsed && anyIn(it) }
+        return anyIn(root)
     }
 
     private fun layoutOnce(
@@ -205,7 +215,9 @@ class CompoundLayoutEngine(
         leafSizesByNodeId: Map<String, GraphSize>,
         /** Sides of border nodes known before this pass (chosen in an earlier pass). Pinned sides are always known. */
         knownBorderSides: Map<String, BorderSide>,
-        previous: CompoundLayoutResult?
+        previous: CompoundLayoutResult?,
+        /** Centre x of every node and port in an earlier pass (empty in the first pass). */
+        earlierCentreXById: Map<String, Double> = emptyMap()
     ): CompoundLayoutResult {
         val initialChildLayout = state.root.childLayout ?: config.defaultChildLayout
         val borderSizesById = mutableMapOf<String, GraphSize>()
@@ -227,6 +239,7 @@ class CompoundLayoutEngine(
             borderSizesById = borderSizesById,
             allEdges = allEdges,
             borderFootprintsById = borderFootprintsById,
+            earlierCentreXById = earlierCentreXById,
             previousByGraphId = previous?.nodeLayoutsById?.values
                 ?.filter { it.borderHostId == null }
                 ?.groupBy { it.ownerGraphId }
@@ -367,6 +380,8 @@ class CompoundLayoutEngine(
         allEdges: List<GraphLayoutCompoundEdge>,
         /** Collects how far each port's own ports stick out of it (left, top, right, bottom). */
         borderFootprintsById: MutableMap<String, List<Double>>,
+        /** Centre x of every node and port in an earlier pass (empty in the first pass). */
+        earlierCentreXById: Map<String, Double>,
         /** Where the nodes of each graph level were in the previous layout, by graph id then node id. */
         previousByGraphId: Map<String, Map<String, CompoundRect>>
     ): PlannedGraphLayout {
@@ -386,6 +401,7 @@ class CompoundLayoutEngine(
                     borderSizesById = borderSizesById,
                     allEdges = allEdges,
                     borderFootprintsById = borderFootprintsById,
+                    earlierCentreXById = earlierCentreXById,
                     previousByGraphId = previousByGraphId
                 )
             }
@@ -500,21 +516,42 @@ class CompoundLayoutEngine(
 
         // Ports of the container whose child graph this is are visible inside it too: a child connected to
         // a port on the left side is pulled to the left, and to the right for a port on the right.
+        // Likewise a node connected to a port on the left or right side of a sibling node is pulled to that
+        // side, so its edge does not cross the edges of the sibling's other ports.
         val pullById = mutableMapOf<String, Double>()
         allEdges.forEach { edge ->
             listOf(edge.sourceId to edge.targetId, edge.targetId to edge.sourceId).forEach { (endId, otherId) ->
-                // The port on the container itself (for a port on a port, the outer one).
+                // The port on its owner itself (for a port on a port, the outer one).
                 var portId = endId
                 while (index.borderHostByNodeId[portId] in index.portsById) portId = index.borderHostByNodeId.getValue(portId)
-                if (index.borderHostByNodeId[portId] != graph.id) return@forEach
+                val ownerId = index.borderHostByNodeId[portId] ?: return@forEach
+                if (ownerId != graph.id && ownerId !in graph.nodes) return@forEach
                 val port = index.portsById.getValue(portId)
                 val sign = when (port.side ?: knownBorderSides[portId]) {
                     BorderSide.LEFT -> -1.0
                     BorderSide.RIGHT -> 1.0
                     else -> return@forEach
                 }
-                val child = projectToLevelNode(graph.id, otherId, index) ?: return@forEach
-                if (child in graph.nodes) pullById[child] = (pullById[child] ?: 0.0) + sign
+                val other = projectToLevelNode(graph.id, otherId, index) ?: return@forEach
+                if (other in graph.nodes && other != ownerId) pullById[other] = (pullById[other] ?: 0.0) + sign
+            }
+        }
+        // A child connected to a node outside this container is pulled towards the side of the container
+        // where that node was in the earlier pass, so edges into the container do not cross each other.
+        // (Ends on the container's own ports are handled above.)
+        val containerCentreX = earlierCentreXById[graph.id]
+        if (containerCentreX != null) {
+            allEdges.forEach { edge ->
+                listOf(edge.sourceId to edge.targetId, edge.targetId to edge.sourceId).forEach { (endId, otherId) ->
+                    val child = projectToLevelNode(graph.id, endId, index) ?: return@forEach
+                    if (child !in graph.nodes || projectToLevelNode(graph.id, otherId, index) != null) return@forEach
+                    var otherOwner = otherId
+                    while (true) otherOwner = index.borderHostByNodeId[otherOwner] ?: break
+                    if (otherOwner == graph.id) return@forEach
+                    val otherX = earlierCentreXById[otherId] ?: return@forEach
+                    val sign = if (otherX < containerCentreX) -1.0 else if (otherX > containerCentreX) 1.0 else return@forEach
+                    pullById[child] = (pullById[child] ?: 0.0) + sign
+                }
             }
         }
 
