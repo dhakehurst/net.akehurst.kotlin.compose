@@ -15,6 +15,20 @@ A selection of Kotlin Multiplatform Compose components, for JVM (desktop), JS an
 
 These modules are demos only and are not published: `code-editor-demo-js` and `layout-graph-demo`.
 
+## What the libraries do on your system
+
+None of the libraries makes a network connection, reads or writes files, reads environment variables or system
+properties, starts processes, collects usage data or sends anything anywhere. They draw Compose UI and act only on
+the data and callbacks your code gives them:
+
+- **code-editor** shows and edits the text your code gives it. The user can copy, cut and paste with the system
+  clipboard, as in any Compose text field. Autocomplete calls the suggestion function your code supplies, on a
+  background coroutine (`Dispatchers.Default`); a newer request cancels the older one.
+- **layout-graph** computes graph layouts on a background coroutine (`Dispatchers.Default`) and draws the result.
+- **layout-multipane** logs failed drag-and-drop operations through `net.akehurst.kotlinx` logging, which writes to
+  the console or to the logging back end that your application configures.
+- **components** and **code-editor-api** have no effects beyond drawing and calling your callbacks.
+
 ## Building
 
 The Gradle project is in the `net.akehurst.kotlin.compose/` folder, so run Gradle from there.
