@@ -95,4 +95,6 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
 
 - Follow the Kotlin coding conventions, with one exception: put the constant before the variable in
   a comparison (`null == x`, `0 == count`).
+- Write code in `commonMain` where possible. Reach a platform API through `expect`/`actual`, and only
+  where common code cannot do the job.
 - Do not add an annotation without asking the owner first.
