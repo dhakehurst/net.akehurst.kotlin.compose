@@ -14,10 +14,6 @@
  * limitations under the License.
  */
 
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.time.ZoneId
-
 plugins {
     alias(libs.plugins.kotlin)
     alias(libs.plugins.dokka)
@@ -37,22 +33,29 @@ project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${pr
 
 fun getProjectProperty(s: String) = project.findProperty(s) as String?
 
+// Build information baked into the artefacts is the commit they were built from, never the clock of
+// the machine that built them, so that rebuilding a release commit gives the same artefacts (KMP-11).
+fun git(vararg args: String): String = try {
+    providers.exec {
+        commandLine("git", *args)
+        workingDir = rootProject.projectDir
+        environment("TZ", "UTC")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+} catch (e: Exception) {
+    "" // no git, for example a build from a source archive
+}
+val gitCommit = git("rev-parse", "HEAD").ifEmpty { "unknown" }
+val gitCommitTime = git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ").ifEmpty { "unknown" }
+
 buildConfig {
     useKotlinOutput {
         this.internalVisibility = false
     }
-    // a real timestamp only when publishing, so normal builds stay up to date / cacheable
-    val isPublishing = gradle.startParameter.taskNames.any { it.contains("publish", ignoreCase = true) }
-    val now = if (isPublishing) Instant.now() else Instant.EPOCH
-    fun fBbuildStamp(): String = DateTimeFormatter.ISO_DATE_TIME.withZone(ZoneId.of("UTC")).format(now)
-    fun fBuildDate(): String = DateTimeFormatter.ofPattern("yyyy-MMM-dd").withZone(ZoneId.of("UTC")).format(now)
-    fun fBuildTime(): String = DateTimeFormatter.ofPattern("HH:mm:ss z").withZone(ZoneId.of("UTC")).format(now)
-
     packageName("${project.group}.${project.name.replace("-", ".")}")
     buildConfigField("String", "version", "\"${project.version}\"")
-    buildConfigField("String", "buildStamp", "\"${fBbuildStamp()}\"")
-    buildConfigField("String", "buildDate", "\"${fBuildDate()}\"")
-    buildConfigField("String", "buildTime", "\"${fBuildTime()}\"")
+    buildConfigField("String", "gitCommit", "\"$gitCommit\"")
+    buildConfigField("String", "gitCommitTime", "\"$gitCommitTime\"")
 }
 
 kotlin {
