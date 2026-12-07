@@ -79,6 +79,38 @@ class test_ViewPlacementAndLabels {
     }
 
     @Test
+    fun label_on_a_bend_slides_off_it() {
+        // An L-shaped route with its bend at the middle, where the label would usually go.
+        val route = listOf(GraphPoint(0.0, 0.0), GraphPoint(50.0, 0.0), GraphPoint(50.0, 50.0))
+        val a = label(route)
+        assertEquals(Offset(50f, 0f), a.defaultCentre)
+        val c = placeEdgeLabels(listOf(a), emptyList(), 4f, 18f, true).single()
+        assertFalse(box(c, a).contains(Offset(50f, 0f)), "the bend is not under the label at $c")
+    }
+
+    @Test
+    fun label_on_a_node_moves_off_it() {
+        // No other label, but a node covers the usual place on the route.
+        val a = label(listOf(GraphPoint(0.0, 0.0), GraphPoint(0.0, 100.0)))
+        val node = Rect(-30f, 40f, 30f, 60f)
+        val c = placeEdgeLabels(listOf(a), listOf(node), 4f, 18f, true).single()
+        assertFalse(box(c, a).overlaps(node))
+    }
+
+    @Test
+    fun label_too_long_for_a_short_edge_goes_beside_it() {
+        // A horizontal edge of 30 between two nodes; the 40 wide label cannot sit on it without covering one.
+        val route = listOf(GraphPoint(0.0, 0.0), GraphPoint(30.0, 0.0))
+        val a = EdgeLabelToPlace(route, EdgeContentPosition.MIDDLE, 40f, 10f, Offset(15f, 0f))
+        val left = Rect(-40f, -12f, 0f, 12f)
+        val right = Rect(30f, -12f, 70f, 12f)
+        val c = placeEdgeLabels(listOf(a), listOf(left, right), 4f, 18f, true).single()
+        val b = box(c, a)
+        assertFalse(b.overlaps(left) || b.overlaps(right), "label at $c overlaps a node")
+        kotlin.test.assertTrue(c.y < -12f || c.y > 12f, "label at $c is above or below the nodes")
+    }
+
+    @Test
     fun off_keeps_usual_places() {
         val a = label(listOf(GraphPoint(0.0, 0.0), GraphPoint(0.0, 100.0)))
         val b = label(listOf(GraphPoint(8.0, 0.0), GraphPoint(8.0, 100.0)))
