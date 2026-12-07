@@ -81,6 +81,11 @@ allprojects {
         lockAllConfigurations()
         // A configuration with no lock state fails instead of resolving unlocked.
         lockMode.set(LockMode.STRICT)
+        // The Compose desktop runtime for tests and demos (compose.desktop.currentOs) is chosen by the OS
+        // of the computer that builds, so it is not locked. Its version comes from the Compose version,
+        // and its files are verified like every other dependency.
+        ignoredDependencies.add("org.jetbrains.compose.desktop:desktop-jvm-*")
+        ignoredDependencies.add("org.jetbrains.skiko:skiko-awt-runtime-*")
     }
     tasks.register("resolveAndLockAll") {
         description = "Resolves every resolvable configuration, so that --write-locks updates all lock files."
