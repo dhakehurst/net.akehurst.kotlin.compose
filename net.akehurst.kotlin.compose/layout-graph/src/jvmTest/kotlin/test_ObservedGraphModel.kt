@@ -13,26 +13,6 @@ import kotlin.test.assertTrue
  */
 class test_ObservedGraphModel {
 
-    /** Whether [write] changes a snapshot state object that [read] read, as Compose decides invalidation. */
-    private fun writeIsSeen(read: () -> Unit, write: () -> Unit): Boolean {
-        val reads = mutableSetOf<Any>()
-        val snapshot = Snapshot.takeSnapshot(readObserver = { reads.add(it) })
-        try {
-            snapshot.enter(read)
-        } finally {
-            snapshot.dispose()
-        }
-        val applied = mutableSetOf<Any>()
-        val handle = Snapshot.registerApplyObserver { changed, _ -> applied.addAll(changed) }
-        try {
-            write()
-            Snapshot.sendApplyNotifications()
-        } finally {
-            handle.dispose()
-        }
-        return applied.any { it in reads }
-    }
-
     private fun graph(): GraphLayoutCompoundGraph {
         val root = GraphLayoutCompoundGraph("root")
         listOf("a", "b", "c").forEach { root.nodes[it] = GraphLayoutCompoundNode(it) }
