@@ -20,6 +20,7 @@ plugins {
     alias(libs.plugins.buildconfig)
     signing
     alias(libs.plugins.vanniktech.maven.publish)
+    alias(libs.plugins.cyclonedx)
 }
 val kotlin_languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4
 val kotlin_apiVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4
@@ -227,5 +228,44 @@ publishing {
                     .orNull
             }
         }
+    }
+}
+
+// Software bill of materials (DEP-09, KMP-08): `cyclonedxDirectBom` writes
+// reports/cyclonedx-direct/bom.{json,xml} for the module, listing what it brings to a user at runtime on
+// every target. It is published with the library, signed, with the classifier "cyclonedx". The
+// libraries declare no npm dependencies, so there are none to list. As in net.akehurst.kotlinx.
+tasks.withType<org.cyclonedx.gradle.CyclonedxDirectTask>().configureEach {
+    includeConfigs.set(listOf("jvmRuntimeClasspath", "jsRuntimeClasspath", "wasmJsRuntimeClasspath"))
+    projectType.set(org.cyclonedx.model.Component.Type.LIBRARY)
+    failOnUnresolvedDependencies.set(true) // never publish an SBOM with components missing
+    // Manufacturer (creator) of the libraries, as metadata.manufacturer (DEP-09). Plug-in 3.6.1 has no
+    // setting for metadata.supplier. Suppliers of dependencies come from their POMs.
+    organizationalEntity.set(org.cyclonedx.model.OrganizationalEntity().apply {
+        name = "Dr. David H. Akehurst"
+        urls = listOf("https://github.com/dhakehurst/net.akehurst.kotlin.compose")
+    })
+    // Reproducible SBOM (KMP-11): no random serial number, no CI run reference, and the commit time in
+    // place of the time the SBOM was written.
+    includeBomSerialNumber.set(false)
+    includeBuildSystem.set(false)
+    val sbomTime = gitCommitTime
+    if ("unknown" != sbomTime) doLast {
+        // Fails if the plug-in's output format changes, rather than silently losing reproducibility.
+        fun java.io.File.replaceOnce(regex: Regex, replacement: String) {
+            val text = readText()
+            check(regex.containsMatchIn(text)) { "No SBOM timestamp found in $this" }
+            writeText(text.replaceFirst(regex, replacement))
+        }
+        jsonOutput.get().asFile.replaceOnce(Regex(""""timestamp"\s*:\s*"[^"]*""""), "\"timestamp\" : \"$sbomTime\"")
+        xmlOutput.get().asFile.replaceOnce(Regex("<timestamp>[^<]*</timestamp>"), "<timestamp>$sbomTime</timestamp>")
+    }
+}
+// Published with the multiplatform root publication.
+val bomTask = tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom")
+publishing {
+    publications.withType<MavenPublication>().matching { "kotlinMultiplatform" == it.name }.configureEach {
+        artifact(bomTask.flatMap { it.jsonOutput }) { classifier = "cyclonedx"; extension = "json"; builtBy(bomTask) }
+        artifact(bomTask.flatMap { it.xmlOutput }) { classifier = "cyclonedx"; extension = "xml"; builtBy(bomTask) }
     }
 }
