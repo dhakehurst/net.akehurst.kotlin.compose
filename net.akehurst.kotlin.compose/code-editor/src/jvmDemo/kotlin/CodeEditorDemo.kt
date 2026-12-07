@@ -194,28 +194,6 @@ class CodeEditorDemo {
         }
     }
 
-    /*
-        @Test
-        fun main3() {
-
-            var composeEditor = ComposableCodeEditor3(
-                initialText = """
-                        \red{Hello} \blue{World}
-                    """.trimIndent(),
-                getLineTokens = { lineNumber, lineStartPosition, lineText -> getLineTokens(lineNumber, lineStartPosition, lineText) },
-                requestAutocompleteSuggestions = { position, text, result -> requestAutocompleteSuggestions(position, text, result) }
-
-            )
-
-            singleWindowApplication(
-                title = "Code Editor Test",
-            ) {
-                Surface {
-                    composeEditor.content()
-                }
-            }
-        }
-    */
     private fun requestAutocompleteSuggestions(request: AutocompleteRequestData, result: AutocompleteSuggestion) {
         when {
             request.depthDelta == 0 -> result.provide(

@@ -97,7 +97,6 @@ fileTree(".") {
     exclude(".gradle-build")
     exclude(".kotlin")
     exclude("kotlin-js-store")
-    exclude("**/temp/**")
     include("**/build.gradle.kts")
 }.forEach {
     val prjName = it.parentFile.name
