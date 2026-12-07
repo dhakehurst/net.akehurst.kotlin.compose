@@ -21,5 +21,12 @@ plugins {
 
 // Repositories are declared only in settings.gradle.kts (KMP-03).
 
+dependencies {
+    constraints {
+        // The CycloneDX plug-in brings in an older Guava; see gradle/libs.versions.toml.
+        implementation(libs.guava)
+    }
+}
+
 project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${project.name}")
 

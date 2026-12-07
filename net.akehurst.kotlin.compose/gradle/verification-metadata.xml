@@ -16,9 +16,11 @@
       </trusted-artifacts>
       <ignored-keys>
          <ignored-key id="2D0685342712A523" reason="Key couldn't be downloaded from any key server"/>
+         <ignored-key id="991EFB94DB91127D" reason="Key couldn't be downloaded from any key server"/>
       </ignored-keys>
       <trusted-keys>
          <trusted-key id="073F7A9345756F3B40CDB99E6C70A3B7599C5736" group="org.fusesource.jansi" name="jansi" version="2.4.2"/>
+         <trusted-key id="0785B3EFF60B1B1BEA94E0BB7C25280EAE63EBE5" group="org.apache.httpcomponents"/>
          <trusted-key id="0E225917414670F4442C250DFD533C07C264648F">
             <trusting group="androidx.compose.runtime"/>
             <trusting group="androidx.lifecycle"/>
@@ -44,34 +46,56 @@
          <trusted-key id="27FDF761A8BE4E584DFF13581E48D52D1924F9A7" group="io.modelcontextprotocol"/>
          <trusted-key id="28118C070CB22A0175A2E8D43D12CA2AC19F3181">
             <trusting group="org.codehaus.woodstox" name="stax2-api" version="4.2.2"/>
+            <trusting group="org.codehaus.woodstox" name="stax2-api" version="4.3.0"/>
             <trusting group="^com[.]fasterxml($|([.].*))" regex="true"/>
          </trusted-key>
          <trusted-key id="2E3A1AFFE42B5F53AF19F780BCF4173966770193" group="org.jetbrains" name="annotations" version="13.0"/>
+         <trusted-key id="2FC53E6B1F681184F4CCD637F5C81DE10A0B8ECC" group="org.yaml" name="snakeyaml" version="2.5"/>
+         <trusted-key id="32118CF76C9EC5D918E54967CA80D1F0EB6CA4BA" group="org.codehaus.plexus"/>
          <trusted-key id="33FD4BFD33554634053D73C0C2148900BCD3C2AF" group="^org[.]jetbrains($|([.].*))" regex="true"/>
-         <trusted-key id="41CD49B4EF5876F9E9F691DABAC30622339994C4" group="org.jspecify" name="jspecify" version="1.0.0"/>
+         <trusted-key id="41CD49B4EF5876F9E9F691DABAC30622339994C4">
+            <trusting group="org.jspecify" name="jspecify" version="1.0.0"/>
+            <trusting group="org.jspecify" name="jspecify" version="1.0.1"/>
+         </trusted-key>
          <trusted-key id="47EB6836245D2D40E89DFB4136D4E9618F3ADAB5" group="io.github.oshai"/>
          <trusted-key id="4DB1A49729B053CAF015CEE9A6ADFC93EF34893E" group="org.hamcrest"/>
+         <trusted-key id="5D283C23D9D9DC2D9C2130E6AADF2C18DCF95764" group="com.github.package-url" name="packageurl-java" version="1.5.0"/>
          <trusted-key id="5FF1FB4BEFD8DE64CC3EE26A6A17887FBC885E08" group="com.github.gmazzo.buildconfig"/>
          <trusted-key id="60200AC4AE761F1614D6C46766D68DAA073BE985" group="org.slf4j"/>
          <trusted-key id="6214760097DC5CFAD0175AC2C9FBAA83A8753994" group="org.codehaus.woodstox"/>
+         <trusted-key id="6A814B1F869C2BBEAB7CB7271A2A1C94BDE89688" group="org.codehaus.plexus" name="plexus-cipher" version="2.0"/>
          <trusted-key id="6F538074CCEBF35F28AF9B066A0975F8B1127B83" group="^org[.]jetbrains[.]kotlin($|([.].*))" regex="true"/>
          <trusted-key id="7B121B76A7ED6CE6E60AD51784E913A8E3A748C0" group="org.bouncycastle"/>
          <trusted-key id="7B72C18D9C362314BF8E981B0CAEBC0883C5BB65" group="^com[.]vanniktech($|([.].*))" regex="true"/>
+         <trusted-key id="84789D24DF77A32433CE1F079EB80E92EB2135B1" group="^org[.]apache($|([.].*))" regex="true"/>
+         <trusted-key id="88BE34F94BDB2B5357044E2E3A387D43964143E3">
+            <trusting group="org.eclipse.sisu"/>
+            <trusting group="^org[.]apache[.]maven($|([.].*))" regex="true"/>
+         </trusted-key>
          <trusted-key id="8B22A34D7812A3E5BB496362F4030798D861A159" group="org.jetbrains.compose.hot-reload"/>
          <trusted-key id="8E3A02905A1AE67E7B0F9ACD3967D4EDA591B991">
             <trusting group="io.ktor"/>
             <trusting group="org.jetbrains.kotlinx"/>
          </trusted-key>
          <trusted-key id="98465301A4939C0279F2E847D89D05374952262B" group="org.jetbrains.dokka"/>
+         <trusted-key id="A5BD02B93E7A40482EB1D66A5F69AD087600B22C" group="org.ow2.asm" name="asm" version="9.10.1"/>
          <trusted-key id="A5F483CD733A4EBAEA378B2AE88979FB9B30ACF2" group="androidx.annotation"/>
+         <trusted-key id="AEB1E1AEC035C66FA39589D13EFC46EE83C40224" group="com.networknt" name="json-schema-validator" version="2.0.8"/>
+         <trusted-key id="B18679A17A21DE79FF9DE8B0636D10E7975B6E6F" group="com.ethlo.time" name="itu" version="1.14.0"/>
+         <trusted-key id="BDB5FA4FE719D787FB3D3197F6D4A1D411E9D1AE" group="com.google.guava"/>
          <trusted-key id="C7BE5BCC9FEC15518CFDA882B0F3710FA64900E7" group="com.google.code.gson"/>
          <trusted-key id="CFBE6E7934FB211224EE1C2B0C0A9468268C79AE" group="org.jetbrains"/>
          <trusted-key id="D477D51812E692011DB11E66A6EA2E2BF22E0543" group="io.github.java-diff-utils"/>
+         <trusted-key id="D5F46BC0B86AF5DC56DF58F05E975CB00C643DBF" group="com.google.inject"/>
          <trusted-key id="DBD744ACE7ADE6AA50DD591F66B50994442D2D40" group="^com[.]squareup($|([.].*))" regex="true"/>
+         <trusted-key id="DC61AE5DFD409C64F592AC1A6FD54E1F311B47E9" group="org.cyclonedx" name="cyclonedx-core-java" version="13.4.0"/>
          <trusted-key id="DFD60A08EC2B0CECED24A01F36A22209606109DC" group="com.typesafe" name="config" version="1.4.5"/>
          <trusted-key id="E7DC75FC24FB3C8DFE8086AD3D5839A2262CBBFB" group="org.jetbrains.kotlinx"/>
          <trusted-key id="EE0CA873074092F806F59B65D364ABAA39A47320" group="com.google.errorprone"/>
          <trusted-key id="F3184BCD55F4D016E30D4C9BF42E87F9665015C9" group="org.jsoup" name="jsoup" version="1.23.2"/>
+         <trusted-key id="F3D15B8FF9902805DE4BE6B18DC6F3D0ABDBD017" group="org.codehaus.plexus" name="plexus-sec-dispatcher" version="2.0"/>
+         <trusted-key id="F4DD59C90148BDC52BEB90A4530AA5F25C25011F" group="commons-codec"/>
+         <trusted-key id="FA77DCFEF2EE6EB2DEBEDD2C012579464D01C06A" group="org.apache"/>
          <trusted-key id="FF6E2C001948C5F2F38B0CC385911F425EC61B51">
             <trusting group="junit"/>
             <trusting group="org.apiguardian"/>
@@ -89,6 +113,26 @@
          </artifact>
          <artifact name="core-common-2.2.0.module">
             <sha256 value="edf4200cfdc2d946232252c99e5dcb9c61bb909eb5450b2613d1d4fdc974b981" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="core-common-2.2.0.pom">
+            <sha256 value="1e17d4af8d6425be2a69f8af4d654a87e0456259a9eef1542869bcb023547e28" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="aopalliance" name="aopalliance" version="1.0">
+         <artifact name="aopalliance-1.0.jar">
+            <sha256 value="0addec670fedcd3f113c5c8091d783280d23f75e3acb841b61a9cdb079376a08" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="aopalliance-1.0.pom">
+            <sha256 value="26e82330157d6b844b67a8064945e206581e772977183e3e31fec6058aa9a59b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.ethlo.time" name="itu" version="1.14.0">
+         <artifact name="itu-1.14.0.jar">
+            <sha256 value="5cf40ab0cc77828ab2b875b1f3ecd71c8295d7721933476abc2e08fddcea164a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="itu-1.14.0.pom">
+            <pgp value="B18679A17A21DE79FF9DE8B0636D10E7975B6E6F"/>
+            <sha256 value="0d5ae0bec09495529c63cc8a6c13253870686832a4e3b206c138165035ae4bc5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.fasterxml" name="oss-parent" version="38">
@@ -112,14 +156,49 @@
             <sha256 value="8e54db60e1080e03b6ddb96b14db3e3e6dbde244a713040204106c167f135233" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.fasterxml" name="oss-parent" version="68">
+         <artifact name="oss-parent-68.pom">
+            <sha256 value="25eafd96dae242b6b5a7108f55b2c14015b828daa5abe234289fd6e774a1ce57" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.fasterxml" name="oss-parent" version="69">
          <artifact name="oss-parent-69.pom">
             <sha256 value="3856d584aaa1c8e33ce94c67244f71f6f70538a259ffe8e781761b9faaad875f" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.fasterxml" name="oss-parent" version="79">
+         <artifact name="oss-parent-79.pom">
+            <sha256 value="9206b7dd67fb138036576c3dfca947a2a8f3e2c4d2d9c1f2d1dea519b3a4dae1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson" name="jackson-base" version="2.18.11">
+         <artifact name="jackson-base-2.18.11.pom">
+            <sha256 value="f0db390604b15535e42b9540dc2a4e74912a4ca73c4b2dfe88b8e6b24af18bfb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson" name="jackson-base" version="2.22.1">
+         <artifact name="jackson-base-2.22.1.pom">
+            <sha256 value="3f5f597c7474d90fe27060477f243b804bec705dc60feca4de27ca326386448a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson" name="jackson-base" version="2.22.3">
+         <artifact name="jackson-base-2.22.3.pom">
+            <sha256 value="1991ff35885b389eb29c23ae318c8eca66562915205bdeea53c722a5bd1b3bcb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.fasterxml.jackson" name="jackson-bom" version="2.18.11">
          <artifact name="jackson-bom-2.18.11.pom">
             <sha256 value="3d929643b852c463090a3597c63d04fcb88d9bc0f22c5a0c781ae624b49deb40" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson" name="jackson-bom" version="2.22.1">
+         <artifact name="jackson-bom-2.22.1.pom">
+            <sha256 value="b366aa5fd26958e2308a4807e5d42b14706b001b3ccbf138e31b8698dc0ac0ec" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson" name="jackson-bom" version="2.22.3">
+         <artifact name="jackson-bom-2.22.3.pom">
+            <sha256 value="8f499c6a8c017bb987a1a73b91f705c22fe24ec2777e7055c7a2a913f14b5440" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.fasterxml.jackson" name="jackson-parent" version="2.15">
@@ -132,12 +211,25 @@
             <sha256 value="916e9bbf43fc0994292f3fde2d385764bd21060c60dffe9c695c091978087d00" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.fasterxml.jackson" name="jackson-parent" version="2.22">
+         <artifact name="jackson-parent-2.22.pom">
+            <sha256 value="7d45a7efb69df207bed7cc54b87a0bb012f10952c095570a273b49485da0d129" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.fasterxml.jackson.core" name="jackson-annotations" version="2.18.11">
          <artifact name="jackson-annotations-2.18.11.jar">
             <sha256 value="9eab0d36da981645392427eedcb087e13be542488e37f935723dc0be50d18a53" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="jackson-annotations-2.18.11.module">
             <sha256 value="a3d63b38399ce7163731886ce315f2a0929ea6e30e5ca0b7135501c1ee5a9856" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson.core" name="jackson-annotations" version="2.22">
+         <artifact name="jackson-annotations-2.22.jar">
+            <sha256 value="21ddb598807d3a51a876704eb979d9296e1c6a6f47ab1826ff88c6d6a127a2d0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jackson-annotations-2.22.module">
+            <sha256 value="3d22704448e98dfd578c5df5646dd0a98aec04080b08a3245cf8beb8a25dcb5d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.fasterxml.jackson.core" name="jackson-core" version="2.18.11">
@@ -148,12 +240,28 @@
             <sha256 value="932066fd607a9ba40b79309866b1e1abb2a98887472a8638942c97d805be480d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.fasterxml.jackson.core" name="jackson-core" version="2.22.3">
+         <artifact name="jackson-core-2.22.3.jar">
+            <sha256 value="8a501126a385b25841915d839508f8a66e2a0dbc8a6709d055ef3b3e852b094c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jackson-core-2.22.3.module">
+            <sha256 value="59bea26ba4225920ed921223d1a8336647f9523f780aaef634ff9b28ac6ce227" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.fasterxml.jackson.core" name="jackson-databind" version="2.18.11">
          <artifact name="jackson-databind-2.18.11.jar">
             <sha256 value="075ad94a76c3edf83e1972dc26f476361eb6b9d0e260d93fc11105509bc79cab" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="jackson-databind-2.18.11.module">
             <sha256 value="8eaf3d85cb5b592d63828248b5d0752f485bd23f1307230e495a61ecd47db57f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson.core" name="jackson-databind" version="2.22.3">
+         <artifact name="jackson-databind-2.22.3.jar">
+            <sha256 value="556db5439e206114346043f68d200497dc96a0bca62a360a81784092ebd0e0a9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jackson-databind-2.22.3.module">
+            <sha256 value="1e86866b42006af7a55f1f1808cfcbb87a3a292a22f390a15d39f8fffbb0b0ad" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.fasterxml.jackson.dataformat" name="jackson-dataformat-xml" version="2.18.11">
@@ -164,12 +272,51 @@
             <sha256 value="8c0dbd908dc76305b690ab9548d4e500ac4ccfb8addadec5af705fcd72380855" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.fasterxml.jackson.dataformat" name="jackson-dataformat-xml" version="2.22.3">
+         <artifact name="jackson-dataformat-xml-2.22.3.jar">
+            <sha256 value="8b99f4a11761246f2d721f02d2865dcca32dd8101082ebfbc3c16133b6c0d3e0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jackson-dataformat-xml-2.22.3.module">
+            <sha256 value="17d8ec8e241ffb413d9df71cabe3eedd74d7ea7f1d3bf3259f8ac4bfdbba6881" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson.dataformat" name="jackson-dataformat-yaml" version="2.22.1">
+         <artifact name="jackson-dataformat-yaml-2.22.1.module">
+            <sha256 value="f418430283e67ac37487e372d7abc2fbde763fe39e00ad3a63e8644356d1a46e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson.dataformat" name="jackson-dataformat-yaml" version="2.22.3">
+         <artifact name="jackson-dataformat-yaml-2.22.3.jar">
+            <sha256 value="2bcbc3b9abaefbeba11409b9e30ec35ed7071a61a47c8c2a9c688e40e45b90f9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jackson-dataformat-yaml-2.22.3.module">
+            <sha256 value="eb07737e9dd49bd699b2814d317fbf3b1d66e434995a0f1a5017a1bb4c2dc11c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson.dataformat" name="jackson-dataformats-text" version="2.22.1">
+         <artifact name="jackson-dataformats-text-2.22.1.pom">
+            <sha256 value="8168041b51313716c4fdaaa046376b0efee78b1c42ce73a2a5d1c4af8a1ba0b6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson.dataformat" name="jackson-dataformats-text" version="2.22.3">
+         <artifact name="jackson-dataformats-text-2.22.3.pom">
+            <sha256 value="8cf73665c9bd9ff974349bf1579ec0a7fab1c0e96ef9e71e3399984e704e112f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.fasterxml.jackson.module" name="jackson-module-kotlin" version="2.18.11">
          <artifact name="jackson-module-kotlin-2.18.11.jar">
             <sha256 value="30701b2c0552269c944a0ff9bb1faea7d0d4789e32576d857d4a97e597f0b21c" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="jackson-module-kotlin-2.18.11.module">
             <sha256 value="01c8451da380778f4327076f03b2323f7e82f4fafe7cf2f358b0ebc062fa3ff9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.fasterxml.jackson.module" name="jackson-module-kotlin" version="2.22.3">
+         <artifact name="jackson-module-kotlin-2.22.3.jar">
+            <sha256 value="bca109a9edba9abd63fe637e9f6d3888a3d6f314f0a381f396a9e82b9eb1a492" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jackson-module-kotlin-2.22.3.module">
+            <sha256 value="f4c7de443228692e43dd00ec5d8306bbb26fa12aff439db9a94f73aeb8de295a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.fasterxml.woodstox" name="woodstox-core" version="6.5.1">
@@ -185,6 +332,14 @@
             <sha256 value="184c25e1bc38428af2bbeb67d77632ec9fe30a82cf20b10f513bed3f92c4e6e4" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.fasterxml.woodstox" name="woodstox-core" version="7.2.0">
+         <artifact name="woodstox-core-7.2.0.jar">
+            <sha256 value="689f5be95f9bb369d6c0e8db99a99f930b0c48d6a69b46151782b5816c7ea820" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="woodstox-core-7.2.0.pom">
+            <sha256 value="24a55f1439060131dfd62943245bfdf79c536ae4372fef5f9446b8a0121a3945" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.github.gmazzo.buildconfig" name="com.github.gmazzo.buildconfig.gradle.plugin" version="6.1.2">
          <artifact name="com.github.gmazzo.buildconfig.gradle.plugin-6.1.2.pom">
             <sha256 value="17eb42a09ffb8d7bc87b313c19e6b488639eab207915fdb4389f7929b58d0725" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -196,6 +351,15 @@
          </artifact>
          <artifact name="plugin-6.1.2.module">
             <sha256 value="b1d2e1aaa854809a87b81dd744e70d9bcded22079b98e33861c329c2a95dd7f9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.github.package-url" name="packageurl-java" version="1.5.0">
+         <artifact name="packageurl-java-1.5.0.jar">
+            <sha256 value="e45551727707acc0c56ac62d56964332ea0f138d6cc3656d988b9369150f5247" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="packageurl-java-1.5.0.pom">
+            <pgp value="5D283C23D9D9DC2D9C2130E6AADF2C18DCF95764"/>
+            <sha256 value="42fdf46c5355bcb9aa0b240d52ac9d89ee728f8cb1386e43127588af916b3e06" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.github.webassembly" name="binaryen" version="125">
@@ -215,6 +379,12 @@
             <sha256 value="7d20f9f22ee1d1a195aecccb21390f8c599b5025219520c7c9f04673b39d2c20" origin="binaryen version_125 GitHub release .sha256"/>
          </artifact>
       </component>
+      <component group="com.google" name="google" version="5">
+         <artifact name="google-5.pom">
+            <pgp value="EC86F41279F2EC8FFD2F54906CCC36CC6C69FC17"/>
+            <sha256 value="e09d345e73ca3fbca7f3e05f30deb74e9d39dd6b79a93fee8c511f23417b6828" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.google.code.gson" name="gson" version="2.11.0">
          <artifact name="gson-2.11.0.jar">
             <sha256 value="57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -223,9 +393,22 @@
             <sha256 value="c0e547bea998888e6e25c5886a90e762272bc88b5275343dd2c05ded6ca2e360" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.google.code.gson" name="gson" version="2.14.0">
+         <artifact name="gson-2.14.0.jar">
+            <sha256 value="2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="gson-2.14.0.pom">
+            <sha256 value="1fa0122c0e3733192642861c36be4c6f799a795327a23bdd2922691b6e9ba480" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.google.code.gson" name="gson-parent" version="2.11.0">
          <artifact name="gson-parent-2.11.0.pom">
             <sha256 value="8acb1f3b72a6f026916ac0735bad9aab0293d527edb7b365327def13a9367b7a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.google.code.gson" name="gson-parent" version="2.14.0">
+         <artifact name="gson-parent-2.14.0.pom">
+            <sha256 value="82b0f6694c5758ab8bb07e05630208d50f589d4b5e04fd0a046d59cdf7ba3d1d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.google.errorprone" name="error_prone_annotations" version="2.27.0">
@@ -236,9 +419,70 @@
             <sha256 value="4ca5a35d61235e16549ac346d1e34551cdf0fe27e84aa57e03cbeb255ea4e5da" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.google.errorprone" name="error_prone_annotations" version="2.48.0">
+         <artifact name="error_prone_annotations-2.48.0.jar">
+            <sha256 value="b49c5c958316ed67a09c699dda9aa749caf434d51d863dea599ef36a49b9c855" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="error_prone_annotations-2.48.0.pom">
+            <sha256 value="189e09ad0489c325e90daaa9d5c8f406330602fa366609bca07cbcdad03ab9da" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.google.errorprone" name="error_prone_parent" version="2.27.0">
          <artifact name="error_prone_parent-2.27.0.pom">
             <sha256 value="fa81829d049559df6927f9c9a6fd6bbd09f8b50e6d4736ae72c8300b6c3d7654" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.google.errorprone" name="error_prone_parent" version="2.48.0">
+         <artifact name="error_prone_parent-2.48.0.pom">
+            <sha256 value="b33fa8a45c9f1794a5008c0b2d83a84eb28b5d0117a6d156f003f9f09be7410f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.google.guava" name="failureaccess" version="1.0.3">
+         <artifact name="failureaccess-1.0.3.jar">
+            <sha256 value="cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="failureaccess-1.0.3.pom">
+            <sha256 value="c54beff37f6d42d43e14722d54a522c9ad51ef97fc5b79277e62a3ebf882f3bb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.google.guava" name="guava" version="33.8.0-jre">
+         <artifact name="guava-33.8.0-jre.jar">
+            <sha256 value="97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="guava-33.8.0-jre.module">
+            <sha256 value="31d65d81581d214d074c3f09bb182a5b5293b1fbec275497972902288e9c638c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.google.guava" name="guava-parent" version="33.4.0-android">
+         <artifact name="guava-parent-33.4.0-android.pom">
+            <sha256 value="7220ede61026596fbc720ee4b93246fa2d14f328058532b59ef053de397c7d83" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.google.guava" name="guava-parent" version="33.8.0-jre">
+         <artifact name="guava-parent-33.8.0-jre.pom">
+            <sha256 value="31b614120ff2858dd84fded11a96b8c00cb75abc8bfcdd14b6551050e27bcdc1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.google.inject" name="guice" version="5.1.0">
+         <artifact name="guice-5.1.0-classes.jar">
+            <sha256 value="142ad4475e19524d2fe3ac995b3f7cbc962fc726f2edb9dbdccc61feab9b2bf9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="guice-5.1.0.pom">
+            <sha256 value="b3b8dc65213d623fb70ed7958dbdd616324256ba836a31652560c388999fd9cd" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.google.inject" name="guice-parent" version="5.1.0">
+         <artifact name="guice-parent-5.1.0.pom">
+            <sha256 value="63d5c0c641797deba6c051c47d5f6923f3a103ef71e4ebc3a85d01c3e878596c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.networknt" name="json-schema-validator" version="2.0.8">
+         <artifact name="json-schema-validator-2.0.8.jar">
+            <sha256 value="26602201cca8a0bc03cd893dad5a719d5218ab3c0b7cda5a68bfbbaa55b6711a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="json-schema-validator-2.0.8.pom">
+            <pgp value="AEB1E1AEC035C66FA39589D13EFC46EE83C40224"/>
+            <sha256 value="f279aa8a5f19e1ba211e24a552af3b39c5c6c36b146c44d8b29a182c4208e223" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.squareup" name="javapoet" version="1.13.0">
@@ -359,6 +603,15 @@
             <pgp value="72ECF46A56B4AD39C907BBB71646B01B86E50310"/>
          </artifact>
       </component>
+      <component group="commons-codec" name="commons-codec" version="1.22.1">
+         <artifact name="commons-codec-1.22.1.jar">
+            <sha256 value="78a5d732fbd715e2d10bd7150d2f8030bae57267f8aacc5c88f642cb6c2e5d3f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="commons-codec-1.22.1.pom">
+            <pgp value="F4DD59C90148BDC52BEB90A4530AA5F25C25011F"/>
+            <sha256 value="4cfc5aa20112d131c6949f80bb1e8adce39ffea9a5a935b4c9a37b7c9aab1c91" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="dev.panuszewski" name="typesafe-conventions-gradle-plugin" version="0.10.0">
          <artifact name="typesafe-conventions-gradle-plugin-0.10.0.jar">
             <sha256 value="e708e60cd49bb586add41acfa4b5180f5c5daf91ac139f66c5ec4d2f1e5c89f4" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -390,6 +643,14 @@
       <component group="io.netty" name="netty-bom" version="4.2.17.Final">
          <artifact name="netty-bom-4.2.17.Final.pom">
             <pgp value="0D35D3F60078655126908E8AF3D1600878E85A3D"/>
+         </artifact>
+      </component>
+      <component group="javax.inject" name="javax.inject" version="1">
+         <artifact name="javax.inject-1.jar">
+            <sha256 value="91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="javax.inject-1.pom">
+            <sha256 value="943e12b100627804638fa285805a0ab788a680266531e650921ebfe4621a8bfa" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="junit" name="junit" version="4.13.2">
@@ -501,6 +762,217 @@
             <pgp value="AE9E53FC28FF2AB1012273D0BF1518E0160788A2"/>
          </artifact>
       </component>
+      <component group="org.apache" name="apache" version="21">
+         <artifact name="apache-21.pom">
+            <sha256 value="af10c108da014f17cafac7b52b2b4b5a3a1c18265fa2af97a325d9143537b380" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache" name="apache" version="39">
+         <artifact name="apache-39.pom">
+            <sha256 value="71752ed4c2435a1d8385fe0a4d330f39d04efec89f0d1ba5d1598d39f7397a44" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache" name="apache" version="40">
+         <artifact name="apache-40.pom">
+            <sha256 value="9c79f575a59ab5b622f591169411a4fdcfab71f8dc0440beaed87ac6b9b941f7" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.commons" name="commons-parent" version="103">
+         <artifact name="commons-parent-103.pom">
+            <pgp value="F4DD59C90148BDC52BEB90A4530AA5F25C25011F"/>
+            <sha256 value="07407815f3c1441a078e16e5dde2deaf652a3dbdfbf2eba3b563d561210794bf" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.httpcomponents" name="httpclient" version="4.5.14">
+         <artifact name="httpclient-4.5.14.jar">
+            <sha256 value="c8bc7e1c51a6d4ce72f40d2ebbabf1c4b68bfe76e732104b04381b493478e9d6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="httpclient-4.5.14.pom">
+            <sha256 value="f18355af4cf80a8a4ef04ebd742a47e90a7eaf080c725b2095dbc4fc5dbdefb7" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.httpcomponents" name="httpcomponents-client" version="4.5.14">
+         <artifact name="httpcomponents-client-4.5.14.pom">
+            <sha256 value="5bad1de4f101447659f89d089868ccbad64a68cc503d2d65410b51f6904aa061" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.httpcomponents" name="httpcomponents-core" version="4.4.16">
+         <artifact name="httpcomponents-core-4.4.16.pom">
+            <sha256 value="f2d75a2c2d423ad18539bf21656d56f88a4091944a662fcaf159d5ae283db7f7" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.httpcomponents" name="httpcomponents-parent" version="11">
+         <artifact name="httpcomponents-parent-11.pom">
+            <sha256 value="a901f87b115c55070c7ee43efff63e20e7b02d30af2443ae292bf1f4e532d3aa" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.httpcomponents" name="httpcore" version="4.4.16">
+         <artifact name="httpcore-4.4.16.jar">
+            <sha256 value="6c9b3dd142a09dc468e23ad39aad6f75a0f2b85125104469f026e52a474e464f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="httpcore-4.4.16.pom">
+            <sha256 value="3cbad849b35dacfe6cec31adada2c623c026c3261141b0d26eec7e399c6cd7fa" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven" version="3.10.0">
+         <artifact name="maven-3.10.0.pom">
+            <sha256 value="65781ed5f7088b969f7d3d78f788320fa5b6e0ad123d220bb9bd476fe399f978" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-artifact" version="3.10.0">
+         <artifact name="maven-artifact-3.10.0.jar">
+            <sha256 value="5f97d58b507cd49887ce5f50e41832573ea204e9cf6705c9187a51b8ade9b543" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-artifact-3.10.0.pom">
+            <sha256 value="81f1a61d1b5b23c4695243738e89298c29772613d23020b3481c1ddc2337c27a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-builder-support" version="3.10.0">
+         <artifact name="maven-builder-support-3.10.0.jar">
+            <sha256 value="ff90d659e923d250464213b89fd452bd3591d5e40c86ad33c389f6894b3796a0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-builder-support-3.10.0.pom">
+            <sha256 value="8df1c951aac333f8683870b75803942a4be9e060e90f13753fd1fc99458750fc" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-core" version="3.10.0">
+         <artifact name="maven-core-3.10.0.jar">
+            <sha256 value="7b6277e9d1e23a7ca225c777c8809abd8626eabace926658df0fba3b853868eb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-core-3.10.0.pom">
+            <sha256 value="7449bd312e9258d6a9ad46d22ff8921bab8109494ad572dbfe027f2dfa025857" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-model" version="3.10.0">
+         <artifact name="maven-model-3.10.0.jar">
+            <sha256 value="a958d15168ffba8fe3a2e936c1bc43604ccfbc46d117dfc0ead58e724badf08f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-model-3.10.0.pom">
+            <sha256 value="0ac6b18486b7b61e2e135f021f1c52aeae9589e0cb475dbdabe16cc201d7521d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-model-builder" version="3.10.0">
+         <artifact name="maven-model-builder-3.10.0.jar">
+            <sha256 value="581a3b95631cfd547a0221ee17a94b3d9a478b24a82c042684a1897c1a7f416e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-model-builder-3.10.0.pom">
+            <sha256 value="188cbf00d4578589f9c32678b14627de3e0e664f441372f0f558ba60327c18c6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-parent" version="50">
+         <artifact name="maven-parent-50.pom">
+            <sha256 value="cf9f5cddd094740deb8912cfe06ddeda81f8bd914779aa9037488c27d08fe7da" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-plugin-api" version="3.10.0">
+         <artifact name="maven-plugin-api-3.10.0.jar">
+            <sha256 value="2d99e70688295072ab35e719dce28b82b95b591c115ef6052b1aac08b4701dfa" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-plugin-api-3.10.0.pom">
+            <sha256 value="875755334c99d7533ea028df522a2e54e6e7ad9d96dc9ca77fd1f1ddb204eaa6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-repository-metadata" version="3.10.0">
+         <artifact name="maven-repository-metadata-3.10.0.jar">
+            <sha256 value="5220a29c803995f5a57d6238184111761ba30d4e5f395ab059c17c708627e4d8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-repository-metadata-3.10.0.pom">
+            <sha256 value="fd5bb901b4d88a2425e90fb5973c6ecdc0902ed121d37a5ff74f51687599aa93" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-resolver-provider" version="3.10.0">
+         <artifact name="maven-resolver-provider-3.10.0.jar">
+            <sha256 value="93f8d834d24a8866054a9544f9b088b6300e3dd0ee1966dbd28dd122a3d9d4f9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-provider-3.10.0.pom">
+            <sha256 value="418fa3d3f3d8438e8fda100dfc69010c0f41a1a03bdf963e2208683243c35a0f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-settings" version="3.10.0">
+         <artifact name="maven-settings-3.10.0.jar">
+            <sha256 value="3a8a1c8388d0008752220302e898db385eda7a7925ab7f84a173b7feebf758fd" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-settings-3.10.0.pom">
+            <sha256 value="264d535bad0a79b8aabd5d59b6ca4927cfbddb5bc65b96147c6a089e8f279f32" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven" name="maven-settings-builder" version="3.10.0">
+         <artifact name="maven-settings-builder-3.10.0.jar">
+            <sha256 value="5d7cd94e41a716cd328f04648c57dfa69470572402deae1845247a542dc30c23" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-settings-builder-3.10.0.pom">
+            <sha256 value="d3cc88b77b482f67c175b91650d7c38e2358c12b5978ec7052357e3914bf973c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver" version="2.0.24">
+         <artifact name="maven-resolver-2.0.24.pom">
+            <sha256 value="84e91db544a36e0a9671626c4c89870f52ad54592e449def1b2b64c97696444b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver-api" version="2.0.24">
+         <artifact name="maven-resolver-api-2.0.24.jar">
+            <sha256 value="1ec0c3370158fd631dc3dcfc8b8f24041e6081f34f329dab1b8fe75c1007ca33" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-api-2.0.24.pom">
+            <sha256 value="bac2ec0e9dc83f177ec5c4e8d41780d2e1841601dca1fdd3e8164ce8fdcc3b53" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver-connector-basic" version="2.0.24">
+         <artifact name="maven-resolver-connector-basic-2.0.24.jar">
+            <sha256 value="90686efd19999cf9eb6c1dfe06be550d090702c2e47a3ec3a29a876b5b120509" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-connector-basic-2.0.24.pom">
+            <sha256 value="ac2af39fa78ee9817d3b69caaceecfa0d71b42034f3914a73c577b650d5653f5" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver-impl" version="2.0.24">
+         <artifact name="maven-resolver-impl-2.0.24.jar">
+            <sha256 value="1be79f951f68764ecdd46f651c008287e2e925763cd51fa97a33d7d8b9b97bd0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-impl-2.0.24.pom">
+            <sha256 value="e40e379747f33b34a9a0968180a16851cc84f7cb27662db2f369403a815ced1c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver-named-locks" version="2.0.24">
+         <artifact name="maven-resolver-named-locks-2.0.24.jar">
+            <sha256 value="227d2bb177b914c0cedca190ba021b48986dcd66634b3774dfd0656e45e9c4d5" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-named-locks-2.0.24.pom">
+            <sha256 value="95ebeab05e1036b24d58e16ba3ac20990bdff97d27264c2be2288b746e3dcb5b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver-spi" version="2.0.24">
+         <artifact name="maven-resolver-spi-2.0.24.jar">
+            <sha256 value="c2e3e1075b49cfa9fcb14f36398ff3d8808b5aba189f4a5bcda1b0fe1aceb11e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-spi-2.0.24.pom">
+            <sha256 value="fae524dcf2d2e3cb26ef4b90465a5cef5238054a89909ee654a5bdbf56b0ad65" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver-transport-apache" version="2.0.24">
+         <artifact name="maven-resolver-transport-apache-2.0.24.jar">
+            <sha256 value="87d5e2321b424bb6b67afa04ffde5297fd3fffb03f23b636fddacad77a6f17b8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-transport-apache-2.0.24.pom">
+            <sha256 value="9f0a6a2ed291f564bb90cd77b6b9eca002dae98335a37ef21759dc9fc8a8c165" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver-transport-file" version="2.0.24">
+         <artifact name="maven-resolver-transport-file-2.0.24.jar">
+            <sha256 value="91121fd03ae8cbd08599aedf6dc2c58119b2d7cc6f3b6f9cdc78562ab6536de3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-transport-file-2.0.24.pom">
+            <sha256 value="dfab7c3d12de5ce5846fb70f9333dc106b913a8122fad3076242b5826a79f0d1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.apache.maven.resolver" name="maven-resolver-util" version="2.0.24">
+         <artifact name="maven-resolver-util-2.0.24.jar">
+            <sha256 value="3fb490e1799f18aa22a05babdc57a74a3a1020c924890865a4cab7a7a34cd286" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="maven-resolver-util-2.0.24.pom">
+            <sha256 value="e4c4f004f186d6d97a779bc4b6bde6914df9e2bd53d957d12cf782f09a2edcbc" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.apiguardian" name="apiguardian-api" version="1.1.2">
          <artifact name="apiguardian-api-1.1.2.jar">
             <sha256 value="b509448ac506d607319f182537f0b35d71007582ec741832a1f111e5b5b70b38" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -514,6 +986,78 @@
             <sha256 value="c1281ed5eaf8f3e405557e7a5205cb6f3cdf753f84de9b1a815c75ebdeb9992a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="org.codehaus.plexus" name="plexus" version="16">
+         <artifact name="plexus-16.pom">
+            <pgp value="84789D24DF77A32433CE1F079EB80E92EB2135B1"/>
+            <sha256 value="68d4eed65a3dbbc342ed80dd138fbe9c67cb7fb4c2abc4f5201cdb5b9f645868" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus" version="27">
+         <artifact name="plexus-27.pom">
+            <sha256 value="dbc7d80d79d3760fed777bea9e41b1c0a370442ea8ecf930d04a6a5620d36b6e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus" version="8">
+         <artifact name="plexus-8.pom">
+            <pgp value="FA77DCFEF2EE6EB2DEBEDD2C012579464D01C06A"/>
+            <sha256 value="ffa349db04e7abf65885bdc5a2062f4197c0ff9d3f1f4e2aa5720b77233f742c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus-cipher" version="2.0">
+         <artifact name="plexus-cipher-2.0.jar">
+            <sha256 value="9a7f1b5c5a9effd61eadfd8731452a2f76a8e79111fac391ef75ea801bea203a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="plexus-cipher-2.0.pom">
+            <pgp value="6A814B1F869C2BBEAB7CB7271A2A1C94BDE89688"/>
+            <sha256 value="04842f331b0225b85a5e20439710d228ea7a6302abe6d53c9c9846fbc5bf99ff" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus-classworlds" version="2.12.1">
+         <artifact name="plexus-classworlds-2.12.1.jar">
+            <sha256 value="7f88ef8b83d6f2be46b12f17b982439a5ec83c566f5e2a04dad2d684e73cda94" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="plexus-classworlds-2.12.1.pom">
+            <sha256 value="c109639d1132ffb035468de43d134b91956148431905a29dc5ccaa6b91f3631d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus-component-annotations" version="2.2.0">
+         <artifact name="plexus-component-annotations-2.2.0.jar">
+            <sha256 value="50edb93c73786e62822b4fe1336e22880fdf147191373cf5c911370e16748fcf" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="plexus-component-annotations-2.2.0.pom">
+            <sha256 value="c5483fc9c8e1a7ef6b0f899e37aaa6ce2f8afae54955bfa559fd63a33dbb065b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus-containers" version="2.2.0">
+         <artifact name="plexus-containers-2.2.0.pom">
+            <sha256 value="743f42d967d02826ee79f0601108e2deeb11dd3e6add24fc5f2758b1b68634ec" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus-interpolation" version="1.30.0">
+         <artifact name="plexus-interpolation-1.30.0.jar">
+            <sha256 value="457307267f6d2ea2582f5449df9350b86728f46c23ccd486341087ace473e9a1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="plexus-interpolation-1.30.0.pom">
+            <sha256 value="c26e2570a02cd28fcf450aaa9b1a517add8362bb4c6c9936aa1e348ccfa0b35a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus-sec-dispatcher" version="2.0">
+         <artifact name="plexus-sec-dispatcher-2.0.jar">
+            <sha256 value="873139960c4c780176dda580b003a2c4bf82188bdce5bb99234e224ef7acfceb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="plexus-sec-dispatcher-2.0.pom">
+            <pgp value="F3D15B8FF9902805DE4BE6B18DC6F3D0ABDBD017"/>
+            <sha256 value="9b28bb307017938a94d06c85b2b099bc46912b859d084fb293e569f432eadb7c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.plexus" name="plexus-utils" version="3.6.2">
+         <artifact name="plexus-utils-3.6.2.jar">
+            <sha256 value="7c2cdf8b4a02a2ee3f0514b8d74ad5eb6e2365eeb073a5cabd6f2d61d8f871df" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="plexus-utils-3.6.2.pom">
+            <sha256 value="5ee26b9f0529038802fc1c205a5ce55be5eff247af0a5e5b55cf831652c173ed" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.codehaus.woodstox" name="stax2-api" version="4.2.1">
          <artifact name="stax2-api-4.2.1.pom">
             <sha256 value="79da410c8c0f46a3f8e8adb30d6c24ccd6065b6ef6bfde87bd97e9881ea0a2e7" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -525,6 +1069,64 @@
          </artifact>
          <artifact name="stax2-api-4.2.2.pom">
             <sha256 value="4e902ec556fc6598b41c2952ec1573edc815037e7330ec4922eab619422686e2" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.codehaus.woodstox" name="stax2-api" version="4.3.0">
+         <artifact name="stax2-api-4.3.0.jar">
+            <sha256 value="7c805f36129ea9fa42b696093b7ae1eb20bb6ccec65c8280d6f33db5609ca5e1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="stax2-api-4.3.0.pom">
+            <pgp value="28118C070CB22A0175A2E8D43D12CA2AC19F3181"/>
+            <sha256 value="8588b8871817e28e74f647e41511d00bdf3f93304463f746b25659f283daf229" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.cyclonedx" name="cyclonedx-core-java" version="13.4.0">
+         <artifact name="cyclonedx-core-java-13.4.0.jar">
+            <sha256 value="5e060964952a0d625eeb816cfe3a7ac46a60492488d685a9fc8fb1b341f53321" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="cyclonedx-core-java-13.4.0.pom">
+            <pgp value="DC61AE5DFD409C64F592AC1A6FD54E1F311B47E9"/>
+            <sha256 value="34b6174463c4abfcb9a8fb90422b70f10c24bb9fc3f3c504cb5549b0c530d607" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.cyclonedx" name="cyclonedx-gradle-plugin" version="3.6.1">
+         <artifact name="cyclonedx-gradle-plugin-3.6.1.jar">
+            <sha256 value="839b97475c44044891253e72f3645dc3672e692a825fd59be109bce4b652a330" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="cyclonedx-gradle-plugin-3.6.1.module">
+            <sha256 value="2cf01c6e6fd963e423605c588b39b518126a795072963fb9674de2dead6155fc" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.cyclonedx.bom" name="org.cyclonedx.bom.gradle.plugin" version="3.6.1">
+         <artifact name="org.cyclonedx.bom.gradle.plugin-3.6.1.pom">
+            <sha256 value="54575738fb42142af7bd7b9345f209be6d5a16a5b3fb21fea243f50a0baeb315" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.eclipse.jetty" name="jetty-bom" version="12.1.13">
+         <artifact name="jetty-bom-12.1.13.pom">
+            <pgp value="716EE302674CDBB2E660E1B44DB5EA09F2E3C800"/>
+            <sha256 value="7ace21d11ae572bf8053ba5b200c6b19d0db661db304cb006510f078e4102658" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.eclipse.sisu" name="org.eclipse.sisu.inject" version="1.1.0">
+         <artifact name="org.eclipse.sisu.inject-1.1.0.jar">
+            <sha256 value="f3edea5119c91be496e3ff55948fa16c89cdbacf9c2e74bdc9fafda1a3faba20" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="org.eclipse.sisu.inject-1.1.0.pom">
+            <sha256 value="5e0e18440327d84c1fd04cc7a1e16080c16758cb0b3a3bd25c139467689ab825" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.eclipse.sisu" name="org.eclipse.sisu.plexus" version="1.1.0">
+         <artifact name="org.eclipse.sisu.plexus-1.1.0.jar">
+            <sha256 value="7ebc52738567e0450b6857a404a147639533d35c38a5ba42e4c5ab2910c6df94" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="org.eclipse.sisu.plexus-1.1.0.pom">
+            <sha256 value="aa1d7867a6612201a31e61bf96366739dc2408bf8a9e6f300530eb35960c2c2d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.eclipse.sisu" name="sisu-inject" version="1.1.0">
+         <artifact name="sisu-inject-1.1.0.pom">
+            <sha256 value="137a304f2e7cddbd5c78726e2c4c37d2e2f8a6f633571ad7c0b39211eab6c3e5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.fusesource" name="fusesource-pom" version="1.12">
@@ -574,6 +1176,9 @@
          <artifact name="lifecycle-common-2.9.6.module">
             <sha256 value="805e4521b03379810848c7ac314cf3c954fc8d2df34a5b0911c456d438dcda26" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="lifecycle-common-2.9.6.pom">
+            <sha256 value="d3252aef8b36f61da06090f84fe5114021820344ead1d640c37357a219185419" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-common-js" version="2.9.6">
          <artifact name="lifecycle-common-js-2.9.6.klib">
@@ -581,6 +1186,9 @@
          </artifact>
          <artifact name="lifecycle-common-js-2.9.6.module">
             <sha256 value="3908c3d4f6a03427ea38d026055184e73df6c31e935e68ccd2579391e371a055" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="lifecycle-common-js-2.9.6.pom">
+            <sha256 value="c47b65ac94f3b761225cae002964ca0e67b11ec876e1d7d8090f176e4448d9fd" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-common-wasm-js" version="2.9.6">
@@ -590,6 +1198,9 @@
          <artifact name="lifecycle-common-wasm-js-2.9.6.module">
             <sha256 value="cab5a6963648b75d16784ca73ddca50e92f5001df089b84877d95b7f300fee61" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="lifecycle-common-wasm-js-2.9.6.pom">
+            <sha256 value="10fad8b8efa7b4c267b86647b180c9216f4ac5d7804abfb93d86c8caa53459c7" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime" version="2.9.6">
          <artifact name="lifecycle-runtime-2.9.6.jar">
@@ -597,6 +1208,9 @@
          </artifact>
          <artifact name="lifecycle-runtime-2.9.6.module">
             <sha256 value="2d237bf1103971c56967a19531bc08f1006e4993a84319a92f4e15fb0f90ca1b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="lifecycle-runtime-2.9.6.pom">
+            <sha256 value="f23bbc760a8ba9edf1af881b63b87ce0b71430597c0e12ed5eaf582760d38e7c" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime-compose" version="2.9.6">
@@ -606,6 +1220,9 @@
          <artifact name="lifecycle-runtime-compose-2.9.6.module">
             <sha256 value="80030c6408a8f20b1955787e1a613cb69f05876eaf5b9185fbe159480c0f6721" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="lifecycle-runtime-compose-2.9.6.pom">
+            <sha256 value="3858c3b0ad20b078686da9078ad164ecc6c5e58f3096f2d2e6fa66ce73c783df" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime-compose-desktop" version="2.9.6">
          <artifact name="lifecycle-runtime-compose-desktop-2.9.6.jar">
@@ -613,6 +1230,9 @@
          </artifact>
          <artifact name="lifecycle-runtime-compose-desktop-2.9.6.module">
             <sha256 value="878bf8a861fb87834df37e1eba73fde3a592115fc0d7ba66ea23e1915728331e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="lifecycle-runtime-compose-desktop-2.9.6.pom">
+            <sha256 value="2d4bd1fdb4de7f92fd05d6afe5859908938bcc15ec8ac36b29f69f2f50bed5fb" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime-compose-js" version="2.9.6">
@@ -622,6 +1242,9 @@
          <artifact name="lifecycle-runtime-compose-js-2.9.6.module">
             <sha256 value="84d5908fc1f3c67aa9cb85f09be4678e70c532f26e07a0cf5d3ff454113194b1" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="lifecycle-runtime-compose-js-2.9.6.pom">
+            <sha256 value="8d4a9ff63ffb90c99e376547645e10be5a0739060f89b265c3040dc5c51d8cb1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime-compose-wasm-js" version="2.9.6">
          <artifact name="lifecycle-runtime-compose-wasm-js-2.9.6.klib">
@@ -629,6 +1252,9 @@
          </artifact>
          <artifact name="lifecycle-runtime-compose-wasm-js-2.9.6.module">
             <sha256 value="7a1dbc8f183e96e86096e5fa6b326e82c68013b0981022f90da7e3b66a48efd1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="lifecycle-runtime-compose-wasm-js-2.9.6.pom">
+            <sha256 value="eea4451879f8e9ed4d2c51adeca42f237452471d965ef30ee581c6664ac7b1cb" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime-js" version="2.9.6">
@@ -638,6 +1264,9 @@
          <artifact name="lifecycle-runtime-js-2.9.6.module">
             <sha256 value="4c1d746b282466d48e6bb0ded1b2caea4ea6b502ff96616d22655a1f6ddbf135" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="lifecycle-runtime-js-2.9.6.pom">
+            <sha256 value="4936c1156128b54daa4c72dde32ecab92da8a4479fa4b63fd6d09938d4f13f91" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime-wasm-js" version="2.9.6">
          <artifact name="lifecycle-runtime-wasm-js-2.9.6.klib">
@@ -645,6 +1274,9 @@
          </artifact>
          <artifact name="lifecycle-runtime-wasm-js-2.9.6.module">
             <sha256 value="9774e7f22d74312c54294afda99c239ee0a68675f4a58e7f3267aaa7f295dbbe" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="lifecycle-runtime-wasm-js-2.9.6.pom">
+            <sha256 value="b95273a2375ad85c32b3a4e82f06ba2d68ecd27ae5dfcc202da3cc2bb17e565f" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-viewmodel" version="2.9.6">
@@ -654,6 +1286,9 @@
          <artifact name="lifecycle-viewmodel-2.9.6.module">
             <sha256 value="24cbfc3653759275e49cbf5697be3c2fe7c4a6a1c1ca4f825805a4f3611b6095" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="lifecycle-viewmodel-2.9.6.pom">
+            <sha256 value="a09a53e2b150f9929fc8ddf7b19d2a865d4af134469d8171e5a88584403fcec3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-viewmodel-js" version="2.9.6">
          <artifact name="lifecycle-viewmodel-js-2.9.6.klib">
@@ -661,6 +1296,9 @@
          </artifact>
          <artifact name="lifecycle-viewmodel-js-2.9.6.module">
             <sha256 value="c0d8687b1118837d3f7096727d8fda36cfbc1637946f677a37f0f14d586d9835" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="lifecycle-viewmodel-js-2.9.6.pom">
+            <sha256 value="78f4b2a4c399b0cd67a1532efc18d1157809fe3046b021573b7360273be7ebeb" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-viewmodel-savedstate" version="2.9.6">
@@ -670,6 +1308,9 @@
          <artifact name="lifecycle-viewmodel-savedstate-2.9.6.module">
             <sha256 value="ad0dbae23dd9dcaba3a95d1d082c1bfb4c404b17bb932490f4049ac93825dc4f" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="lifecycle-viewmodel-savedstate-2.9.6.pom">
+            <sha256 value="842d000bbbe7a06968670e81fed092af780b86d6e308b6aa1a8f90c23b2b676c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-viewmodel-savedstate-js" version="2.9.6">
          <artifact name="lifecycle-viewmodel-savedstate-js-2.9.6.klib">
@@ -677,6 +1318,9 @@
          </artifact>
          <artifact name="lifecycle-viewmodel-savedstate-js-2.9.6.module">
             <sha256 value="3b959b1dc5b6d58f22e0109e24f36dd7a60b62039707a04895262616b17e2bbf" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="lifecycle-viewmodel-savedstate-js-2.9.6.pom">
+            <sha256 value="0f1d96e875a419785ed872964ce78dad125192c84410d1d24becfb9df3dbaf2a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-viewmodel-savedstate-wasm-js" version="2.9.6">
@@ -686,6 +1330,9 @@
          <artifact name="lifecycle-viewmodel-savedstate-wasm-js-2.9.6.module">
             <sha256 value="0c272882d12998e9406a718326850cd3b42ddc2c6c981ac3e25cdfae919990d5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="lifecycle-viewmodel-savedstate-wasm-js-2.9.6.pom">
+            <sha256 value="136a81dd70024090b90f11e340dcd77a06c48578e108e41ce748c81e3259f9f4" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-viewmodel-wasm-js" version="2.9.6">
          <artifact name="lifecycle-viewmodel-wasm-js-2.9.6.klib">
@@ -693,6 +1340,9 @@
          </artifact>
          <artifact name="lifecycle-viewmodel-wasm-js-2.9.6.module">
             <sha256 value="4b5c24f46f40acd50b14ec7b916a93abaa5441fbf2035d7faac7e1a390ba878d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="lifecycle-viewmodel-wasm-js-2.9.6.pom">
+            <sha256 value="f433f5aeb068c153cb225cf39f80e5ece581707c070b0c65d31a82f85672df1c" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.navigationevent" name="navigationevent-compose" version="1.1.0">
@@ -702,6 +1352,9 @@
          <artifact name="navigationevent-compose-1.1.0.module">
             <sha256 value="cd2a5d8a131867c33b1b94c03b1dde7d65d0dd5a43db8b9c64a157cfcb1639a1" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="navigationevent-compose-1.1.0.pom">
+            <sha256 value="a26404cd5df7c1fd2d203cdc8d65b5fd5b003ade2976aad6e8073b416bc75d62" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.navigationevent" name="navigationevent-compose-desktop" version="1.1.0">
          <artifact name="navigationevent-compose-desktop-1.1.0.jar">
@@ -709,6 +1362,9 @@
          </artifact>
          <artifact name="navigationevent-compose-desktop-1.1.0.module">
             <sha256 value="4d193565640141c716eaabe347625f7d27a96af30268e3da34d2f668a10004bb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="navigationevent-compose-desktop-1.1.0.pom">
+            <sha256 value="6f20273d595b0c5609e9ce0249a17d7a86b1c8684bb1cfda21ad1a7c95329115" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.navigationevent" name="navigationevent-compose-js" version="1.1.0">
@@ -718,6 +1374,9 @@
          <artifact name="navigationevent-compose-js-1.1.0.module">
             <sha256 value="27ce8f7214abd4edc445db6d8e82356d3a08112aa8930bf5b35c218b9fcebbd4" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="navigationevent-compose-js-1.1.0.pom">
+            <sha256 value="f71349c89377769785a1bfcb77adc6a4e28a97f2eaec25dae049dd4bbdf1ab62" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.navigationevent" name="navigationevent-compose-wasm-js" version="1.1.0">
          <artifact name="navigationevent-compose-wasm-js-1.1.0.klib">
@@ -725,6 +1384,9 @@
          </artifact>
          <artifact name="navigationevent-compose-wasm-js-1.1.0.module">
             <sha256 value="9d9885da80544947a7bf3cc288772b52fa7e4cb3f3de775900af18adccebc5e9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="navigationevent-compose-wasm-js-1.1.0.pom">
+            <sha256 value="9f0c251889c40012d690cef3ff0f76feb3b8b034bbd5d89b94e7dfc95a940c1e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.savedstate" name="savedstate" version="1.3.6">
@@ -734,6 +1396,9 @@
          <artifact name="savedstate-1.3.6.module">
             <sha256 value="e59f9a0d872ce33b78e16d7c5ea63696046e6172934a8ce8d427726b07791934" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="savedstate-1.3.6.pom">
+            <sha256 value="fb4d7f515d053b343d1be8006a8e04870dd215b8b52fcf7f0c9bc8bfeed680c6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.savedstate" name="savedstate-compose" version="1.3.6">
          <artifact name="savedstate-compose-1.3.6.jar">
@@ -741,6 +1406,9 @@
          </artifact>
          <artifact name="savedstate-compose-1.3.6.module">
             <sha256 value="afc3e5bd44604ea9ca610c23405a096b4089d62cd346797d339ff5e2c8a0e5b4" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="savedstate-compose-1.3.6.pom">
+            <sha256 value="b94792346c32d23f4c77551895f8bcd1149bb5b80fba7731bbad2aa11d3bcc87" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.savedstate" name="savedstate-compose-desktop" version="1.3.6">
@@ -750,6 +1418,9 @@
          <artifact name="savedstate-compose-desktop-1.3.6.module">
             <sha256 value="92b8dc079901866c1b520c750c31e0851b504995247dadf2bb51cf70b80ef698" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="savedstate-compose-desktop-1.3.6.pom">
+            <sha256 value="449b0a1adac1517ab713314840ddaf52acbf873eac856083b2e2d21813cfd09f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.savedstate" name="savedstate-compose-js" version="1.3.6">
          <artifact name="savedstate-compose-js-1.3.6.klib">
@@ -757,6 +1428,9 @@
          </artifact>
          <artifact name="savedstate-compose-js-1.3.6.module">
             <sha256 value="5a1edf3cfca3868b1611c37c4eaeb767b7fbe179cf23e29463638a43e4a00b88" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="savedstate-compose-js-1.3.6.pom">
+            <sha256 value="2705b112365ce18d05e85bffee5799fdce2092e11eb6f98d077cd34fbcfab2fe" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.androidx.savedstate" name="savedstate-compose-wasm-js" version="1.3.6">
@@ -766,6 +1440,9 @@
          <artifact name="savedstate-compose-wasm-js-1.3.6.module">
             <sha256 value="8b6a94f611b7798e9b15ae5f32bf5ec8d858b1611178f4c68dc654cefab7ffab" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="savedstate-compose-wasm-js-1.3.6.pom">
+            <sha256 value="6aa669ea43cccf0dd9576a27247026d273c5b13de37bc4f1abcf48a7fa51de8d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.savedstate" name="savedstate-js" version="1.3.6">
          <artifact name="savedstate-js-1.3.6.klib">
@@ -774,6 +1451,9 @@
          <artifact name="savedstate-js-1.3.6.module">
             <sha256 value="cb2d31d7f67149a396c2c539eaed9049356502c2b06e7510105f65dae5f4f967" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="savedstate-js-1.3.6.pom">
+            <sha256 value="27697bc31cedabf544d3ed15ad2c9b80cb453974cf7ff6d2ea525d53fee1091c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.androidx.savedstate" name="savedstate-wasm-js" version="1.3.6">
          <artifact name="savedstate-wasm-js-1.3.6.klib">
@@ -781,6 +1461,9 @@
          </artifact>
          <artifact name="savedstate-wasm-js-1.3.6.module">
             <sha256 value="a916b3402e8486dcc7f41c4a2556a5e598c80c9d8c5597a6efc05f6441e4c9fc" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="savedstate-wasm-js-1.3.6.pom">
+            <sha256 value="aea7d6a25094b8990f247914281e36d94d8a189a4d10d8138a59849cf3d2e2a4" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose" name="compose-gradle-plugin" version="1.12.2">
@@ -800,6 +1483,9 @@
          <artifact name="animation-1.12.2.module">
             <sha256 value="1401d9f319d7ca6b349851d5cfc64dfd1e1a9b4492e093a8bf1ae8a9f5bffc98" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="animation-1.12.2.pom">
+            <sha256 value="519476b3884c91ed66f43689155961ef1a8c4099dd3c894a1fb3627e0f523046" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="animation-metadata-1.12.2.jar">
             <sha256 value="7e3d0284f2eb12196795bdfa6804e246eab5166f8c7891508b460dbc9cb221fc" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -812,6 +1498,9 @@
       <component group="org.jetbrains.compose.animation" name="animation-core" version="1.12.2">
          <artifact name="animation-core-1.12.2.module">
             <sha256 value="91261f4b2333be8811a97019cf4323f7175584e3927e8025bac192f83f291a8b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="animation-core-1.12.2.pom">
+            <sha256 value="a00d0bca354ac4ee1e08580c71ae73d481ab8ec25ae579b442de2114dce9c934" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="animation-core-metadata-1.12.2.jar">
             <sha256 value="856030c34d84adb0feea651ef55d053203aebd200dbdb8192815c50131316336" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -829,6 +1518,9 @@
          <artifact name="animation-core-desktop-1.12.2.module">
             <sha256 value="39444f43ff885e26e72fcd69ee55e0e9bf92b0f39107e02d816b90570bf3bc91" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="animation-core-desktop-1.12.2.pom">
+            <sha256 value="e9bf8687f0ffd7348be123afb159aa457acf75176c3707879992936784813c09" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.animation" name="animation-core-js" version="1.12.0-beta01">
          <artifact name="animation-core-js-1.12.0-beta01.module">
@@ -841,6 +1533,9 @@
          </artifact>
          <artifact name="animation-core-js-1.12.2.module">
             <sha256 value="cc0f96ad0d2849451127bb83dc4c7f02172413eafc2ed905875f723436c84679" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="animation-core-js-1.12.2.pom">
+            <sha256 value="5b97ac6f837fb93fb9675f41560d427dbf485e9f466a06d0991960f2d23830a5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.animation" name="animation-core-wasm-js" version="1.12.0-beta01">
@@ -855,6 +1550,9 @@
          <artifact name="animation-core-wasm-js-1.12.2.module">
             <sha256 value="f930331b52f81d07486d2997bc6cde96b2b677b566ff47718bfb9cca9dade6b2" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="animation-core-wasm-js-1.12.2.pom">
+            <sha256 value="0a1f111c20b19ba00d07b98cd4900573b0e170c48422f2f5caec5649071f3964" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.animation" name="animation-desktop" version="1.12.2">
          <artifact name="animation-desktop-1.12.2.jar">
@@ -862,6 +1560,9 @@
          </artifact>
          <artifact name="animation-desktop-1.12.2.module">
             <sha256 value="263c90ba8b6235d7bbaea8cb84637a2ea6f022c3686b362cb296483ccaa71bc0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="animation-desktop-1.12.2.pom">
+            <sha256 value="5f698d0595b1788f06b423ec45c66d796246213fc69840aaabcde60928ab5c75" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.animation" name="animation-js" version="1.12.2">
@@ -871,6 +1572,9 @@
          <artifact name="animation-js-1.12.2.module">
             <sha256 value="401b3e377bfec0a32add35d232c2de13761d48756530377f0808dd6c7ae9f3dd" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="animation-js-1.12.2.pom">
+            <sha256 value="f8fc4370fb487e1352b2ae5389d2afcf14ad8120cf896d2aa6a253e4fce02c61" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.animation" name="animation-wasm-js" version="1.12.2">
          <artifact name="animation-wasm-js-1.12.2.klib">
@@ -878,6 +1582,9 @@
          </artifact>
          <artifact name="animation-wasm-js-1.12.2.module">
             <sha256 value="2cc5edfa59ee07836ce257ac929260ab5aea382de76ea0410804355f648e8b1b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="animation-wasm-js-1.12.2.pom">
+            <sha256 value="a71905a6f2d57346447bdff2d5a87c415dd33795707e60cfcb64b87cf17f068b" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.annotation-internal" name="annotation" version="1.10.0">
@@ -887,6 +1594,9 @@
          <artifact name="annotation-1.10.0.module">
             <sha256 value="1cbfae413d80c8a1583b334ff579efbc2f280cb723d911c0e241447f34b5e36c" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="annotation-1.10.0.pom">
+            <sha256 value="7fe7b5fbf3b3dd21f51cfdcd4955eab68f40ba0fc19d57798abaf2077759b430" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.annotation-internal" name="annotation-js" version="1.10.0">
          <artifact name="annotation-js-1.10.0.klib">
@@ -894,6 +1604,9 @@
          </artifact>
          <artifact name="annotation-js-1.10.0.module">
             <sha256 value="d3b04f2a862c389321d3f91cd4615a87ddb523a57ca0cd709e9cba5b795f7caf" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="annotation-js-1.10.0.pom">
+            <sha256 value="dcce449c263315a0a11eef1bb2bc2480e379925e5087bae6b1739c273e3bc870" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.annotation-internal" name="annotation-wasm-js" version="1.10.0">
@@ -903,6 +1616,9 @@
          <artifact name="annotation-wasm-js-1.10.0.module">
             <sha256 value="2e1b19148ed082fab27a704da2a4843b3eda1a460d89de3c8a0ee98eeb34b8f9" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="annotation-wasm-js-1.10.0.pom">
+            <sha256 value="8bf084744ffd1d26b9094489891bad58417466a6128898b457222759ee667383" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.collection-internal" name="collection" version="1.10.0">
          <artifact name="collection-1.10.0.jar">
@@ -910,6 +1626,9 @@
          </artifact>
          <artifact name="collection-1.10.0.module">
             <sha256 value="0ba937b34e8502735ff9db35cb446902cf11a28560c86aa6483365bbdff9e3c2" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="collection-1.10.0.pom">
+            <sha256 value="e457591828ea0beda386594d94db01e3d9d7dd7732a60638799ae5931cf236a3" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.collection-internal" name="collection-js" version="1.10.0">
@@ -919,6 +1638,9 @@
          <artifact name="collection-js-1.10.0.module">
             <sha256 value="98cf8637d2487865863356720963f89a1b60456435ee967bdffdab951ee8726c" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="collection-js-1.10.0.pom">
+            <sha256 value="c1495a76b1cc28318bf1b194248ddd65bff93d76534d976cf1c58690c3fbd04a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.collection-internal" name="collection-wasm-js" version="1.10.0">
          <artifact name="collection-wasm-js-1.10.0.klib">
@@ -927,10 +1649,19 @@
          <artifact name="collection-wasm-js-1.10.0.module">
             <sha256 value="7ae43857d89e0364231334be1cc53ecdde48d0ebb228dcaaebb046dffec69652" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="collection-wasm-js-1.10.0.pom">
+            <sha256 value="f92bda8b89317a9370a127780b089d60f7aa38f1cbfd46663a635a7c7e5ddb31" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.desktop" name="desktop" version="1.12.2">
          <artifact name="desktop-1.12.2.module">
             <sha256 value="d8056883a08b780eb8daa386dab48ec91a93d3399cc76ad05db8314bc0d8933e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="desktop-1.12.2.pom">
+            <sha256 value="9e7fd783e524fdcac1815078fd7764026d28c65bae54f1697d44478437ba3ad8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="desktop-metadata-1.12.2.jar">
+            <sha256 value="1586dc88ec1a177d398831772278be635b3fd50506c4e6781e3265b859b28bc5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.desktop" name="desktop-jvm" version="1.12.2">
@@ -939,6 +1670,9 @@
          </artifact>
          <artifact name="desktop-jvm-1.12.2.module">
             <sha256 value="b79dc9a796f42fdb4634abdd75864147a0f30a4053be9a8e1e528e7cb45380a0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="desktop-jvm-1.12.2.pom">
+            <sha256 value="4beca339c6c99ea1371f83d54f1d2596e5a61f3c97468a017ac6962afb19f385" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.desktop" name="desktop-jvm-linux-x64" version="1.12.2">
@@ -949,6 +1683,9 @@
       <component group="org.jetbrains.compose.foundation" name="foundation" version="1.12.2">
          <artifact name="foundation-1.12.2.module">
             <sha256 value="55797f4704b840da371ebb516bcb2a8bc98bb0a7c5bd4b15b01370be1bfef2a6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="foundation-1.12.2.pom">
+            <sha256 value="131b930a7d4b287272936d594024575b357cd55f69230aaa49dc548d71a92d1e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="foundation-metadata-1.12.2.jar">
             <sha256 value="0205f5d393967c37a360a1840e9b630bcd6149f3730ce8830789ae62d049d4e9" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -961,6 +1698,9 @@
          <artifact name="foundation-desktop-1.12.2.module">
             <sha256 value="c744b94ac073ce2e954998562163d72772e8df8fc4b2229420aa2f8552179fda" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="foundation-desktop-1.12.2.pom">
+            <sha256 value="2012f5f962273803525d818aed86973e3c721b2b9615312f0631ba81fe67c7a8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.foundation" name="foundation-js" version="1.12.2">
          <artifact name="foundation-js-1.12.2.klib">
@@ -969,10 +1709,16 @@
          <artifact name="foundation-js-1.12.2.module">
             <sha256 value="874e4a77ca4b285cd2cb8fc529f1b9041b2eefe21a795a79b571dd156fe840f5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="foundation-js-1.12.2.pom">
+            <sha256 value="2f92fe398fec60d21ad946104c6fb012f954933f444a545a6f95f72489ae8da3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.foundation" name="foundation-layout" version="1.12.2">
          <artifact name="foundation-layout-1.12.2.module">
             <sha256 value="a44c5955550e0f5a1f5e8c570486a14c3b7dc731301ddd4ad1dfe369091e8b2b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="foundation-layout-1.12.2.pom">
+            <sha256 value="0dbeca558bfb148191693e837c4c79ab494d2db204376bfd4b8ac1e0e01599d0" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="foundation-layout-metadata-1.12.2.jar">
             <sha256 value="eef6a1f78be2f3a6324f71e92d4396dbf45a69328a222494a9fd908f92772b3a" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -985,6 +1731,9 @@
          <artifact name="foundation-layout-desktop-1.12.2.module">
             <sha256 value="b2813bf08c0747a908cce1289a95765ffc0392416617a0abe660dbdea102dd72" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="foundation-layout-desktop-1.12.2.pom">
+            <sha256 value="b3cdf3b0043c1bd614858bc304dcc915b83561aebc60b199b50bbd45fabaae24" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.foundation" name="foundation-layout-js" version="1.12.2">
          <artifact name="foundation-layout-js-1.12.2.klib">
@@ -992,6 +1741,9 @@
          </artifact>
          <artifact name="foundation-layout-js-1.12.2.module">
             <sha256 value="3694089648a34a8246181dbe7192df5a63f1c46a7c605bdd002fe47c43173ca3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="foundation-layout-js-1.12.2.pom">
+            <sha256 value="7cc46bc273e299f2440d066d9d80ce06a21f0d17439c81e6592bbe6fd6beaec2" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.foundation" name="foundation-layout-wasm-js" version="1.12.2">
@@ -1001,6 +1753,9 @@
          <artifact name="foundation-layout-wasm-js-1.12.2.module">
             <sha256 value="802ac66d8d4823f133210de216ad38efb7e5ec966e79c0c4da3dcc416e79fdbd" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="foundation-layout-wasm-js-1.12.2.pom">
+            <sha256 value="18e6f708e72620a42ddff94b03af09c9b7f15a9612ea0ecafb4977aff5e41180" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.foundation" name="foundation-wasm-js" version="1.12.2">
          <artifact name="foundation-wasm-js-1.12.2.klib">
@@ -1008,6 +1763,41 @@
          </artifact>
          <artifact name="foundation-wasm-js-1.12.2.module">
             <sha256 value="015a88f29931774f30adeb4ce2c72cfb2f121f88244a59bf29a2a0ce569d60fe" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="foundation-wasm-js-1.12.2.pom">
+            <sha256 value="5e15fcf1cd3fab58d24e89cea602191a2e9e4800394974f9641ee34e6ec6adbb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.compose.hot-reload" name="hot-reload-annotations" version="1.2.0">
+         <artifact name="hot-reload-annotations-1.2.0.module">
+            <sha256 value="2d4a001f35849ecb534f9c7d72ab4c9f73a7962eabb357ff72ed811eea38325d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="hot-reload-annotations-metadata-1.2.0.jar">
+            <sha256 value="a5e81e1187babadd311f96bc149b4c36a2b4d77313ac0e7e913c9b991477c0e9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.compose.hot-reload" name="hot-reload-annotations-jvm" version="1.2.0">
+         <artifact name="hot-reload-annotations-jvm-1.2.0.jar">
+            <sha256 value="f506e3980c67f876c9514be02095bcad3beff7af4fdedbbf597943d86df070f3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="hot-reload-annotations-jvm-1.2.0.module">
+            <sha256 value="eac276c33c37ea5f2bc9ddc2ddbcd31f14a94fd43333d5bd0b0a1a3616da1c84" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.compose.hot-reload" name="hot-reload-core" version="1.2.0">
+         <artifact name="hot-reload-core-1.2.0.jar">
+            <sha256 value="e8484ced6043f0764ae45a21cdd32ee933c6b4217d8ed3bc469e505f3a49be66" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="hot-reload-core-1.2.0.module">
+            <sha256 value="25f994ff376e9e0e52b99e39dc11726c816907e1ffb23d1fc34e866e26c92f19" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.compose.hot-reload" name="hot-reload-devtools-api" version="1.2.0">
+         <artifact name="hot-reload-devtools-api-1.2.0.jar">
+            <sha256 value="490526b1cce3448a72cf937e8d1c566a6667e5140a21d05380540fd14ee17983" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="hot-reload-devtools-api-1.2.0.module">
+            <sha256 value="ef513dd3aae639c2a24a1a573073d3fb08f3b66a3b577b4545061fcb908c830e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.hot-reload" name="hot-reload-gradle-plugin" version="1.2.0">
@@ -1018,9 +1808,47 @@
             <sha256 value="fbace7c1ea1b1a8306f60ce7fc26b363fa4e68995650f5a49867babfbe8ae42f" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="org.jetbrains.compose.hot-reload" name="hot-reload-orchestration" version="1.2.0">
+         <artifact name="hot-reload-orchestration-1.2.0.jar">
+            <sha256 value="c8e66d4a4ddad597408f9333c9a317cb1196f051f448de3aabcca46829c8bed3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="hot-reload-orchestration-1.2.0.module">
+            <sha256 value="f204367bd769555ad1e52c7a3e633cbb78f40939cdf2fddcc199466e8a649a58" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.compose.hot-reload" name="hot-reload-runtime-api" version="1.2.0">
+         <artifact name="hot-reload-runtime-api-1.2.0.module">
+            <sha256 value="311440fa2d7e746217ccd901cc49af8c9a62d80a6d8c80efe12e086be897796b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="hot-reload-runtime-api-metadata-1.2.0.jar">
+            <sha256 value="11bc93d3cac1915c2981ac7aa4100592b5bd0ea003dba0b144787bca48ab4ad6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.compose.hot-reload" name="hot-reload-runtime-api-jvm" version="1.2.0">
+         <artifact name="hot-reload-runtime-api-jvm-1.2.0.jar">
+            <sha256 value="55950b14f37babcfaaa1f5b01ae3a7b9220268ae50773dc2eb2606a79345c7c8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="hot-reload-runtime-api-jvm-1.2.0.module">
+            <sha256 value="4d6dbf2c4a30b67c69481c9e0aa67db87f91b373f4dd2b9218e7ca572641aa39" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.compose.hot-reload" name="hot-reload-runtime-jvm" version="1.2.0">
+         <artifact name="hot-reload-runtime-jvm-1.2.0.jar">
+            <sha256 value="70db4cd2625efcc8ac15ef5b715dcca24bd71fd862d21bf24bb12a242dcaeaf6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="hot-reload-runtime-jvm-1.2.0.module">
+            <sha256 value="9e6b9d5f4e5f0f614b6427bf0c2c613c71850798850937c5ddc1e7b6c133853e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.jetbrains.compose.material" name="material" version="1.12.2">
          <artifact name="material-1.12.2.module">
             <sha256 value="2a8f5e16b1f6ddc58a935c95dc461c30c342c4b6c42ef523e20871626d74abf4" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-1.12.2.pom">
+            <sha256 value="542d9aa987703c1fefd10f90e55400203806481b51050a5d45906dd0fd98440d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-metadata-1.12.2.jar">
+            <sha256 value="dcf16412afe639b4fa57d69d51a5fc2383f9232273e8361cc0797f7bd303284a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-desktop" version="1.12.2">
@@ -1030,6 +1858,9 @@
          <artifact name="material-desktop-1.12.2.module">
             <sha256 value="af22d90a3ac63b7905f684ca2a92e7a7eb5e6d4c2d03477d39621a816d5c7c0e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material-desktop-1.12.2.pom">
+            <sha256 value="08f5b0803f5030ce6509805835c0e34ec7bb5cde364faae6347426e4d4449a58" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-icons-core" version="1.7.3">
          <artifact name="material-icons-core-1.7.3.jar">
@@ -1037,6 +1868,9 @@
          </artifact>
          <artifact name="material-icons-core-1.7.3.module">
             <sha256 value="6f330e6d0a62a292135a30c1c53ea5196ad7aeb048679af61e4fc92a662e9076" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-icons-core-1.7.3.pom">
+            <sha256 value="c03be24a41650d1dd837ffad000ecc7fccbecb6100a0e8f480398470c42a846a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-icons-core-desktop" version="1.7.3">
@@ -1046,6 +1880,9 @@
          <artifact name="material-icons-core-desktop-1.7.3.module">
             <sha256 value="7b41005a04e4566ae953f73876202696deec54127e013cdc7bc3fb73467034e3" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material-icons-core-desktop-1.7.3.pom">
+            <sha256 value="28f5ffe7df8fddd984c32b6350fd7118fc6470f8a7576a1c692f3366aef640a6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-icons-core-js" version="1.7.3">
          <artifact name="material-icons-core-js-1.7.3.klib">
@@ -1053,6 +1890,9 @@
          </artifact>
          <artifact name="material-icons-core-js-1.7.3.module">
             <sha256 value="743400dc59022789bbfa39091f14dba7c683345490d46b15181584f0f37a547d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-icons-core-js-1.7.3.pom">
+            <sha256 value="a27196ecbb07d5dd52d63b1404bc4754b3679690cad33d6f678415d966bddac7" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-icons-core-wasm-js" version="1.7.3">
@@ -1062,6 +1902,9 @@
          <artifact name="material-icons-core-wasm-js-1.7.3.module">
             <sha256 value="690c7282baf53746e85844c8a5b190223279e58c6ce27fe58cfa0aecbb96dbf8" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material-icons-core-wasm-js-1.7.3.pom">
+            <sha256 value="ff144d7847e9656ed72dafe9f7b485f156e4a52105bc2670dbcb4b11ba254517" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-icons-extended" version="1.7.3">
          <artifact name="material-icons-extended-1.7.3.jar">
@@ -1069,6 +1912,9 @@
          </artifact>
          <artifact name="material-icons-extended-1.7.3.module">
             <sha256 value="b1fa9ad76bde01d9869f9bb0c7129cd2b072794f237e04d15e3ef7c8a66a4872" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-icons-extended-1.7.3.pom">
+            <sha256 value="dcdca2272eedeaf9406663b9b38ccc97c7179e85aa1ca78932ec6122e559958c" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-icons-extended-desktop" version="1.7.3">
@@ -1078,6 +1924,9 @@
          <artifact name="material-icons-extended-desktop-1.7.3.module">
             <sha256 value="3d82280d08f08cc3e3379f1ffe3887054a2fb837e49d2b63d4922e9a37fa79c5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material-icons-extended-desktop-1.7.3.pom">
+            <sha256 value="703fd0984d74ce9f3c5973d74eccb2c43dba5419a5f554fdd54c745111e47f36" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-icons-extended-js" version="1.7.3">
          <artifact name="material-icons-extended-js-1.7.3.klib">
@@ -1085,6 +1934,9 @@
          </artifact>
          <artifact name="material-icons-extended-js-1.7.3.module">
             <sha256 value="72217534cdf3afec3c6a3c95e3d10975b16974fc7d92a841a75066cc708aa4cf" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-icons-extended-js-1.7.3.pom">
+            <sha256 value="9b4d0d8b466b1db781b28dbc1b9acdd80c1470122194aa2eeb9c97a5b19c7f1d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-icons-extended-wasm-js" version="1.7.3">
@@ -1094,10 +1946,16 @@
          <artifact name="material-icons-extended-wasm-js-1.7.3.module">
             <sha256 value="48b3c20fa3b73bea92145783cec01a325d8e7edbbbfa5ed47155c53cd5912627" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material-icons-extended-wasm-js-1.7.3.pom">
+            <sha256 value="ade6b21c0ad7ac71b0972a1e036677979e133cc8b3aa6087df42c1f35cc34c3b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-ripple" version="1.12.0-beta01">
          <artifact name="material-ripple-1.12.0-beta01.module">
             <sha256 value="1a006678a2cf4a97467d7a269aff0119b1ae2e732762139c3d345bf2fe29e45a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-ripple-1.12.0-beta01.pom">
+            <sha256 value="9155a0bbf31f48ae48443a3061560459d232ae33a104cd57253582bc72368293" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="material-ripple-metadata-1.12.0-beta01.jar">
             <sha256 value="b3fd8fdfa6c8cc16506988a638af639cc8b79b2d8369b49460a48753e68cb919" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1107,6 +1965,12 @@
          <artifact name="material-ripple-1.12.2.module">
             <sha256 value="794613f1ccdd696c94063dc627666f3c7c9a2ffce8234958b2baf9f9220d44f6" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material-ripple-1.12.2.pom">
+            <sha256 value="5a5be6fd57df95495af4da548152d41addded3283058c49e4c2312ef704cd0ef" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-ripple-metadata-1.12.2.jar">
+            <sha256 value="b3fd8fdfa6c8cc16506988a638af639cc8b79b2d8369b49460a48753e68cb919" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-ripple-desktop" version="1.12.0-beta01">
          <artifact name="material-ripple-desktop-1.12.0-beta01.jar">
@@ -1114,6 +1978,9 @@
          </artifact>
          <artifact name="material-ripple-desktop-1.12.0-beta01.module">
             <sha256 value="8a17a44902149b52356516f1b7855ef9b991b52e4ab19242766c6f26980bc6d8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-ripple-desktop-1.12.0-beta01.pom">
+            <sha256 value="9a8004af84e3b506c2d1b9e7a8f39ea2e9ef625c0a580ccea435ab8159999b51" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-ripple-desktop" version="1.12.2">
@@ -1123,6 +1990,9 @@
          <artifact name="material-ripple-desktop-1.12.2.module">
             <sha256 value="9510a7dcdbfa8c374d2e46ae5b36a1bba650730efd96935e6072d1434af0620b" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material-ripple-desktop-1.12.2.pom">
+            <sha256 value="ea0222e82698d0cf7589ce84f18c61f169659c03659ca79655b036c3d0dfede8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-ripple-js" version="1.12.0-beta01">
          <artifact name="material-ripple-js-1.12.0-beta01.klib">
@@ -1130,6 +2000,9 @@
          </artifact>
          <artifact name="material-ripple-js-1.12.0-beta01.module">
             <sha256 value="a3514130177847cdca9e11b63be4c6d5e76c5830fa3dd6f6f61ae9b9c7c21f0d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material-ripple-js-1.12.0-beta01.pom">
+            <sha256 value="9073d81b76ae171f504556c618cab1ff718512dd7f76022bf32cdd76fd7db5e6" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.material" name="material-ripple-wasm-js" version="1.12.0-beta01">
@@ -1139,10 +2012,16 @@
          <artifact name="material-ripple-wasm-js-1.12.0-beta01.module">
             <sha256 value="92c68e095c117ef72b844b4ba7ac4eaa7a90bd989603e3fa3099ebc311a8e784" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material-ripple-wasm-js-1.12.0-beta01.pom">
+            <sha256 value="e31f7b46655899a2f5f685659e282a818ba61ed8ff23be466bd14a0504dfc909" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material3" name="material3" version="1.12.0-alpha03">
          <artifact name="material3-1.12.0-alpha03.module">
             <sha256 value="07046875c94c73c5e6386f884032ae3d1106ccae6977ba4ff6fd39ee3c6393a3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material3-1.12.0-alpha03.pom">
+            <sha256 value="e474a74a400758f16976ec9418ba86ea9c017c9b173b9e71685d9d5a98f81c30" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="material3-metadata-1.12.0-alpha03.jar">
             <sha256 value="19e078562a1a5084622adf948261f9fbed05f7cd783f3ae63ec9f9a2a69e2c58" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1155,6 +2034,9 @@
          <artifact name="material3-desktop-1.12.0-alpha03.module">
             <sha256 value="eeae2cfcc4d4925e1015395e8119912a7649103a1c951eef05daf3834fd7a8ef" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material3-desktop-1.12.0-alpha03.pom">
+            <sha256 value="97d32e90dd15bf2b9fc905e7d53ec0f60ca67529c460ac7a202b387b8391af0a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.material3" name="material3-js" version="1.12.0-alpha03">
          <artifact name="material3-js-1.12.0-alpha03.klib">
@@ -1162,6 +2044,9 @@
          </artifact>
          <artifact name="material3-js-1.12.0-alpha03.module">
             <sha256 value="fcf68d7b4b7f97132619ec4fde545ae393e2806c378cb427887e0cd23a6fcae6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="material3-js-1.12.0-alpha03.pom">
+            <sha256 value="513830090df2680c0fc24d76e090c415e905a7f632359713bebe10a5be643ce4" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.material3" name="material3-wasm-js" version="1.12.0-alpha03">
@@ -1171,10 +2056,16 @@
          <artifact name="material3-wasm-js-1.12.0-alpha03.module">
             <sha256 value="eb31ef08b333171596329240635a93d6403a4b806893111e55900130aa89976a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="material3-wasm-js-1.12.0-alpha03.pom">
+            <sha256 value="f6bb91350f72ef9d58ab3944b0449995108a0c3a8ac93c737b57e2ea50c9b34f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.runtime" name="runtime" version="1.12.2">
          <artifact name="runtime-1.12.2.module">
             <sha256 value="05229deab7f5be9f8d1a5ffd2bb50a243281416310671abc7d4df295be41faaa" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="runtime-1.12.2.pom">
+            <sha256 value="5ac77e7ac2559fdb47a84b9ad79c18d8c52db6c11638e714dc26242defc825e9" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="runtime-metadata-1.12.2.jar">
             <sha256 value="6ac0a3c72f0f2324308bbb26d2bf3781fb48206b275638168fcf540e6ba58cd4" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1192,6 +2083,9 @@
          <artifact name="runtime-desktop-1.12.2.module">
             <sha256 value="037ad593c142827b23403559e7e81df93e483212269a1512237786a4274f0a92" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="runtime-desktop-1.12.2.pom">
+            <sha256 value="ee76a5afab58b7767cc64334f2233cabc3ac6760cca523fbfe5b352cf34e3f36" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.runtime" name="runtime-js" version="1.12.2">
          <artifact name="runtime-js-1.12.2.klib">
@@ -1200,10 +2094,16 @@
          <artifact name="runtime-js-1.12.2.module">
             <sha256 value="e1ef1865993742e2fe90667a3d9482ce543967f7dd45da56558554540200a9d4" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="runtime-js-1.12.2.pom">
+            <sha256 value="23a62d7685b80f794bed7096399ddaedd3eca5300e34a6b0d6d3b5dca1ce2604" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.runtime" name="runtime-saveable" version="1.12.2">
          <artifact name="runtime-saveable-1.12.2.module">
             <sha256 value="8e02a1f96df334ff44892a1384571f8179bd1614cbb8b8e547aad67f5fdc85eb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="runtime-saveable-1.12.2.pom">
+            <sha256 value="bf146404c51c4b5e5a015a0a7e997c00c37ddbc58d0e9642b2fdf45ab565be17" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="runtime-saveable-metadata-1.12.2.jar">
             <sha256 value="df706f39cb0cceab1b580c32c0b87d855224758dfac2d98ddd6243e2ba628a36" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1216,6 +2116,9 @@
          <artifact name="runtime-saveable-desktop-1.12.2.module">
             <sha256 value="c196ca88dbf11af8c48c36fd4989f6d8299a17c10da7f6e4c58e815a17def462" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="runtime-saveable-desktop-1.12.2.pom">
+            <sha256 value="37e3feffef587286cc58fc654043f5adedbdbec1c60ccf5c118f29fd6a03560c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.runtime" name="runtime-saveable-js" version="1.12.2">
          <artifact name="runtime-saveable-js-1.12.2.klib">
@@ -1223,6 +2126,9 @@
          </artifact>
          <artifact name="runtime-saveable-js-1.12.2.module">
             <sha256 value="914359b1467720cba38c026808473a3edc4acde8d77770d534be5273ec538bae" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="runtime-saveable-js-1.12.2.pom">
+            <sha256 value="df6fc6a5e57b94030b0e7e12cbfcd20eb96bc5d8309c0bbd12ab40b22d732bb8" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.runtime" name="runtime-saveable-wasm-js" version="1.12.2">
@@ -1232,6 +2138,9 @@
          <artifact name="runtime-saveable-wasm-js-1.12.2.module">
             <sha256 value="1f165a0495a623b19837a9cbb3124e3b4f598b87fb0c3b77fd58ca10436f6834" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="runtime-saveable-wasm-js-1.12.2.pom">
+            <sha256 value="89dcc43f4aecaeb754774467671db1d746073de18653054f67189478e94e5314" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.runtime" name="runtime-wasm-js" version="1.12.2">
          <artifact name="runtime-wasm-js-1.12.2.klib">
@@ -1240,10 +2149,16 @@
          <artifact name="runtime-wasm-js-1.12.2.module">
             <sha256 value="5d5c9fdb930f2cb839fc8effa3fdbc2847775bd6bc3eaef7c256a3bf565998e2" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="runtime-wasm-js-1.12.2.pom">
+            <sha256 value="c65f074f3e2966eb46fdff436d0c18c6bbf3994f803c69a0409a33e8671c3fe5" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui" version="1.12.2">
          <artifact name="ui-1.12.2.module">
             <sha256 value="7964d695a744846a67b1e6112c5020961fe4901052bcbfa253a55d42ffa6405d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-1.12.2.pom">
+            <sha256 value="71dc030da25f7fa5b9ea81bff12a7f8d9f5e360a68f40054b828bc36c5e859ee" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="ui-metadata-1.12.2.jar">
             <sha256 value="002699b67fd985e9bafb67aa4322f4b2034bf0a9998c7ebdc484aa61d0b1ac2c" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1252,6 +2167,9 @@
       <component group="org.jetbrains.compose.ui" name="ui-backhandler" version="1.12.2">
          <artifact name="ui-backhandler-1.12.2.module">
             <sha256 value="12c10955c09295a9fb6d62e75fe8670b5615bf02a43f60a00708dee72166108e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-backhandler-1.12.2.pom">
+            <sha256 value="53bf1e17dc905ab20f6a1e0dce9a38902062aacc33edd02f4e92bbf36bd83304" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="ui-backhandler-metadata-1.12.2.jar">
             <sha256 value="1cbc77ff4e3031f1d7f1d9ae8ae6e82c81ed084b85fa38d353f150543d7e8e77" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1264,6 +2182,9 @@
          <artifact name="ui-backhandler-desktop-1.12.2.module">
             <sha256 value="88b420f16684fab2c337e4ef39affe31a7d343f105d1ba6c766a4b39873d6d1a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-backhandler-desktop-1.12.2.pom">
+            <sha256 value="ce20e617da3a9b5f0246ea4c1fa94b4700977cea04d7a531d3b748faaa683298" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-backhandler-js" version="1.12.2">
          <artifact name="ui-backhandler-js-1.12.2.klib">
@@ -1271,6 +2192,9 @@
          </artifact>
          <artifact name="ui-backhandler-js-1.12.2.module">
             <sha256 value="c281678d25359aa228ed7c420ab8e9ae8829906c1fdb13ae3e7ccc1d5dc4402a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-backhandler-js-1.12.2.pom">
+            <sha256 value="a8b1873e8111f07712d1b0970d7df65564023c3c0e0c89769a12cada5f87f4ce" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-backhandler-wasm-js" version="1.12.2">
@@ -1280,6 +2204,9 @@
          <artifact name="ui-backhandler-wasm-js-1.12.2.module">
             <sha256 value="e1411f3752fe6a832b16172942fb76fddfea3471df045358a6aa6e25680f6c76" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-backhandler-wasm-js-1.12.2.pom">
+            <sha256 value="c756b6d393d26ab7a3de2f6b641f222acc31ebc3b6dcb3c8144d289b141c4f67" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-desktop" version="1.12.2">
          <artifact name="ui-desktop-1.12.2.jar">
@@ -1288,10 +2215,16 @@
          <artifact name="ui-desktop-1.12.2.module">
             <sha256 value="9605f361aeab7ecb57b878590b93ed657b33216752065c6c7fdeb8e25d995d7d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-desktop-1.12.2.pom">
+            <sha256 value="bb6eb80c4b18fe68ce7e662964e979ba3b06dc9b920f949499250c81561d89c0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-geometry" version="1.12.2">
          <artifact name="ui-geometry-1.12.2.module">
             <sha256 value="272ef488253e31a2d63bce76ad17350b23e572fb99684e50dffa4e710ba5392f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-geometry-1.12.2.pom">
+            <sha256 value="2314d3aca13e59a1936bd611810e19a67d140e0a44b60e5a2b41d950e80e732b" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="ui-geometry-metadata-1.12.2.jar">
             <sha256 value="b9cb13d0db999d5ad3fb8da5a6d4f0813c3998ceaf4dea3031c2196778ee3c60" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1304,6 +2237,9 @@
          <artifact name="ui-geometry-desktop-1.12.2.module">
             <sha256 value="b2c479ffa8d07c8a2016928b3a254790821efb7c84c9de974611c225d9616c3d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-geometry-desktop-1.12.2.pom">
+            <sha256 value="f9b5e36d95df887cb037304b9c1e1fd3aa288624f6b838b165041fc37bbafe82" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-geometry-js" version="1.12.2">
          <artifact name="ui-geometry-js-1.12.2.klib">
@@ -1311,6 +2247,9 @@
          </artifact>
          <artifact name="ui-geometry-js-1.12.2.module">
             <sha256 value="04912806fc5e2ebb93dead3261b5a7f66210d51c3dc841546db35aa99a1314e0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-geometry-js-1.12.2.pom">
+            <sha256 value="34969349024fe0e481b8155d4928cb3d7030b93cd4e30df0ab515dbb450a0a25" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-geometry-wasm-js" version="1.12.2">
@@ -1320,10 +2259,16 @@
          <artifact name="ui-geometry-wasm-js-1.12.2.module">
             <sha256 value="8a5e472f12c8fa5576d8ffaa68078dd5f323a2cd3f8be48a213ca1cc7e2dfb5f" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-geometry-wasm-js-1.12.2.pom">
+            <sha256 value="ba2db95490a06aa5cff0dec57fee245606511256737cff9ef4a49e67ac05e6c7" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-graphics" version="1.12.2">
          <artifact name="ui-graphics-1.12.2.module">
             <sha256 value="54728551f91dbe653446925b11fadc7ee3b998c7a266d522bc0f2105ad133284" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-graphics-1.12.2.pom">
+            <sha256 value="80f724fc692dc9d85e747027e96e1030533ad1c776f68d40df9cb9f2c9e1f595" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="ui-graphics-metadata-1.12.2.jar">
             <sha256 value="16807b2b81ac0a1d28f0c82b6c0dab1ce59ce403a97aa7d26c9ce7bd523a270a" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1336,6 +2281,9 @@
          <artifact name="ui-graphics-desktop-1.12.2.module">
             <sha256 value="6e79423bed7be9ce56d92d8b413b8ff0fa9ff5cf5b1071164df5a85263901b0e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-graphics-desktop-1.12.2.pom">
+            <sha256 value="c97848cc8410a6e94949cf728977e44fbcf70d0effcfd355b74e84cd445adf11" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-graphics-js" version="1.12.2">
          <artifact name="ui-graphics-js-1.12.2.klib">
@@ -1343,6 +2291,9 @@
          </artifact>
          <artifact name="ui-graphics-js-1.12.2.module">
             <sha256 value="492cea656bc09c055bc1e3a9f55a673c296a1fe209aa22dc31f5c410271c3fa5" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-graphics-js-1.12.2.pom">
+            <sha256 value="3cd4d0b1bd2d70123b1305e1da7262c5dbaaf8a4acf8e1590a88427b6c84aa86" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-graphics-wasm-js" version="1.12.2">
@@ -1352,6 +2303,9 @@
          <artifact name="ui-graphics-wasm-js-1.12.2.module">
             <sha256 value="164adc7a327a6bbf7d0f926f7fc8a53608d6ca91e7feb73529016beaaead4db2" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-graphics-wasm-js-1.12.2.pom">
+            <sha256 value="878c94a037c4012858cce4fbbb741167382ee23828fcbf90897fed38c0120203" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-js" version="1.12.2">
          <artifact name="ui-js-1.12.2.klib">
@@ -1360,10 +2314,16 @@
          <artifact name="ui-js-1.12.2.module">
             <sha256 value="6e466e3409675c2ff420c3e321c399076f6110adce36323767e20979508ef67e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-js-1.12.2.pom">
+            <sha256 value="d320cf749d3b87913a11f442c2c88748c5fc135342b0382fb1e3b999481f63d5" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-test" version="1.12.2">
          <artifact name="ui-test-1.12.2.module">
             <sha256 value="84b8a8ce46bfda4eba9a50229773ccb6b91416f6ffcef5a3e1c5389cc55d1742" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-test-metadata-1.12.2.jar">
+            <sha256 value="d482ae52bb69bc7e1856d229666c498b3b924303581cc828c13319d291585450" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-test-desktop" version="1.12.2">
@@ -1378,6 +2338,9 @@
          <artifact name="ui-text-1.12.2.module">
             <sha256 value="bec1add462862417a0dc83af2d6c9a49405546257a7a712f66062cb3d99db4b2" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-text-1.12.2.pom">
+            <sha256 value="333211bc6bf40681fa231b276897305b417b79a2545f57001ee55b8042500fb4" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="ui-text-metadata-1.12.2.jar">
             <sha256 value="dde3f95b44553326d8626e2f76dd803d44b464729d452cbca27a51b8fd85cf89" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -1389,6 +2352,9 @@
          <artifact name="ui-text-desktop-1.12.2.module">
             <sha256 value="931ed8f52a0b9ca4def3d7f088115a2c9e4a65180d905738191f3971f5d65878" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-text-desktop-1.12.2.pom">
+            <sha256 value="4929cf9f5d54dce54e35fda7b5c9c47185bdaa97727777feff2d1a0fe24087bc" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-text-js" version="1.12.2">
          <artifact name="ui-text-js-1.12.2.klib">
@@ -1396,6 +2362,9 @@
          </artifact>
          <artifact name="ui-text-js-1.12.2.module">
             <sha256 value="65a959dce9a1fb7201b106e3ee0c7e07d098c2576dde8453fb5193e2952051ca" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-text-js-1.12.2.pom">
+            <sha256 value="0c051e6e6696dd2a31ab37738d3bb16f724a717824b1c34a25dad7045897d500" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-text-wasm-js" version="1.12.2">
@@ -1405,10 +2374,19 @@
          <artifact name="ui-text-wasm-js-1.12.2.module">
             <sha256 value="ba1220264b4a244150cf3158e5797010db63536ec7030c2107c18c520183ee02" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-text-wasm-js-1.12.2.pom">
+            <sha256 value="f4689b42ca4427cc341a639549e5fe913ad23a352a591200332bea9d741d400c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-tooling-preview" version="1.12.2">
          <artifact name="ui-tooling-preview-1.12.2.module">
             <sha256 value="545d5233a0f9b8af3b3a8836ffc0e0936c25b53a9aa536dcddfb1fdd686deb7e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-tooling-preview-1.12.2.pom">
+            <sha256 value="b5927fd346b4a898f7b8111515008450d60716c195e5d38e11a2c1ad3169b351" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-tooling-preview-metadata-1.12.2.jar">
+            <sha256 value="d9a4ea72b2485bcd134983a5fc0b5ca10f6c8f4bb7a42f9d556c683254bf1209" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-tooling-preview-desktop" version="1.12.2">
@@ -1417,6 +2395,9 @@
          </artifact>
          <artifact name="ui-tooling-preview-desktop-1.12.2.module">
             <sha256 value="1fe70eded262b982f9c1b5a99e7efe4ed32963b6a181f04d81c5907fb7d1eceb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-tooling-preview-desktop-1.12.2.pom">
+            <sha256 value="6e49af7857ebf31a415d8e30e624bdf62ee6b194d55825703b62678c30bd8cd1" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-uikit" version="1.12.2">
@@ -1431,6 +2412,9 @@
          <artifact name="ui-unit-1.12.2.module">
             <sha256 value="96e723f4bed87f41651221cf3bab016ddf3755b1f49853214f0c549f5cc4c2ef" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-unit-1.12.2.pom">
+            <sha256 value="69899110ff63af0251d08f2c849e328a066ded120d3a4d3891afd64897b3ed08" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="ui-unit-metadata-1.12.2.jar">
             <sha256 value="2a3b120dfa31dbfa3d3ddf327cff4a1c15f050ff0c19e64f69c1e241db6a072a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -1442,6 +2426,9 @@
          <artifact name="ui-unit-desktop-1.12.2.module">
             <sha256 value="052ed2bfe7cc45f4077823d6bfa5d58d55010a9238f36d72c610521ad50269c6" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-unit-desktop-1.12.2.pom">
+            <sha256 value="6066cc745b6a07fc3106b76d4987b719994f05248fc6d5c6eaffb17d74328657" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-unit-js" version="1.12.2">
          <artifact name="ui-unit-js-1.12.2.klib">
@@ -1449,6 +2436,9 @@
          </artifact>
          <artifact name="ui-unit-js-1.12.2.module">
             <sha256 value="2d4fecf93fbb75de2fff07369a7bbedd248dc6f761fc292cfa45db399af61608" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-unit-js-1.12.2.pom">
+            <sha256 value="173b49cfbefaf7bc2da6d25dc39f8361244335c2ca7e682990f50a7d0d29c01d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-unit-wasm-js" version="1.12.2">
@@ -1458,10 +2448,16 @@
          <artifact name="ui-unit-wasm-js-1.12.2.module">
             <sha256 value="557a48d05142c9d73bef70afce6325a93e856962ae84b9a630d5da790b2cb4ef" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-unit-wasm-js-1.12.2.pom">
+            <sha256 value="d6da9e11f6dabe29468dcd72217555e2d28f0ae1273fba8df574ede487331c7a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-util" version="1.12.2">
          <artifact name="ui-util-1.12.2.module">
             <sha256 value="00b2bcb84ff00b228912d75a4f415572090cca820313ce6f0c31081f0121b30b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-util-1.12.2.pom">
+            <sha256 value="30d9eda2cd20497b311a93d0ca8f8706353fb8cba098740eb7fa36dee37a9fe1" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="ui-util-metadata-1.12.2.jar">
             <sha256 value="3650828fdf751ef5f95673766b770bac878ab288de083580487c4720af66903d" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -1474,6 +2470,9 @@
          <artifact name="ui-util-desktop-1.12.2.module">
             <sha256 value="a9853e02f57286dd048a53cfe33c873c54d28163732a955301505d9ba80e9627" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-util-desktop-1.12.2.pom">
+            <sha256 value="ecb8b26a437118d868021fe953401e34105d65e4cab36f6dac94a4e6f894521b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-util-js" version="1.12.2">
          <artifact name="ui-util-js-1.12.2.klib">
@@ -1481,6 +2480,9 @@
          </artifact>
          <artifact name="ui-util-js-1.12.2.module">
             <sha256 value="38893e0288b75543bb339d1f0aca23910b6c66b1da8f78daab06ab434e9bfd15" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-util-js-1.12.2.pom">
+            <sha256 value="f81ff0685b2b6db9ea7abe19d5048422575575261a0cc72922b317eb4a4c0a1d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-util-wasm-js" version="1.12.2">
@@ -1490,6 +2492,9 @@
          <artifact name="ui-util-wasm-js-1.12.2.module">
             <sha256 value="168dc821d961357731135bd8aa3eacf6d2ace459097c860a46fbad14aeca291e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="ui-util-wasm-js-1.12.2.pom">
+            <sha256 value="3fa1008ef42faf7be44c1ae6ad542d2aa0bc90caa50463c3d90c224d345c27eb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.compose.ui" name="ui-wasm-js" version="1.12.2">
          <artifact name="ui-wasm-js-1.12.2.klib">
@@ -1497,6 +2502,9 @@
          </artifact>
          <artifact name="ui-wasm-js-1.12.2.module">
             <sha256 value="c8992b77bd5125bf3cfe6ffaa64cd721224590094cea7fdafdd4b225d597a781" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="ui-wasm-js-1.12.2.pom">
+            <sha256 value="ea9a819db93039d092a7f85f194716eef020d2fcfdfea1a9eb85e0d10118e791" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.dokka" name="analysis-kotlin-symbols" version="2.2.0">
@@ -1758,6 +2766,9 @@
          <artifact name="kotlin-dom-api-compat-2.4.10.module">
             <sha256 value="a9c3b8fc8a2a4c86b1790f5e15a25c685de8792fc315feb3af38f93af8a0a4e7" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlin-dom-api-compat-2.4.10.pom">
+            <sha256 value="acaf9cf72ba409fc36dd0022b5e804a4815e6702abe13f8285ae3e84ea5822c1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugin" version="2.3.20">
          <artifact name="kotlin-gradle-plugin-2.3.20-gradle813.jar">
@@ -1862,6 +2873,9 @@
          <artifact name="kotlin-js-plain-objects-2.4.10.module">
             <sha256 value="a688b68aa300a7098d709b7a19f6d09992bf01b8799297c1674f270a9be15993" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlin-js-plain-objects-2.4.10.pom">
+            <sha256 value="322aeb99247a4e624604c4e422237d09a5ae321cc9391663ba85bf60018a6c8a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-klib-commonizer-api" version="2.3.20">
          <artifact name="kotlin-klib-commonizer-api-2.3.20.jar">
@@ -1877,6 +2891,11 @@
          </artifact>
          <artifact name="kotlin-klib-commonizer-api-2.4.10.pom">
             <sha256 value="139b3ce8d655807eb68a45798f04329760b2106669ab332d2ac108843d758b29" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.kotlin" name="kotlin-klib-commonizer-embeddable" version="2.4.10">
+         <artifact name="kotlin-klib-commonizer-embeddable-2.4.10.jar">
+            <sha256 value="c5e543412f81a32ff4611a886e18399fa5afa15c77e3ef2fdc0faa397ad8abce" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-native-utils" version="2.3.20">
@@ -2048,6 +3067,9 @@
          <artifact name="kotlin-stdlib-2.4.10.module">
             <sha256 value="1c04a98f1200c8705d015df08977211589eecbc87cf1c4c6d28a92682fe8446e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlin-stdlib-2.4.10.pom">
+            <sha256 value="9f81f25e96b919153392ded53bd33216e76624909cfd080a3edb278d44fc34f0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-stdlib" version="2.4.20">
          <artifact name="kotlin-stdlib-2.4.20.jar">
@@ -2100,6 +3122,9 @@
          <artifact name="kotlin-stdlib-js-2.4.10.module">
             <sha256 value="f5531f050b786339bdb76c745e0c006a18f5ba9df3a23cfd4cc30db75522df4e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlin-stdlib-js-2.4.10.pom">
+            <sha256 value="b4de7bd6ff900b25ca6d67f1b165bc0c2a22a4f65b7bac57a19f12fc3447f869" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-stdlib-wasm-js" version="2.4.10">
          <artifact name="kotlin-stdlib-wasm-js-2.4.10.klib">
@@ -2108,8 +3133,14 @@
          <artifact name="kotlin-stdlib-wasm-js-2.4.10.module">
             <sha256 value="c574e7f4fe2d6e4bcab144992e543b6a50ea3e4ce3775d0ad2756367a65e7cc3" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlin-stdlib-wasm-js-2.4.10.pom">
+            <sha256 value="72576cc6b3509abf2dae225f470343c718fd9b09a920c94f3458f1a756064513" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-test" version="2.4.10">
+         <artifact name="kotlin-test-2.4.10-all.jar">
+            <sha256 value="5760d52ee7696419c0fd9f73aebb3867bc862cca716ed920b470b27767cbc784" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="kotlin-test-2.4.10.jar">
             <sha256 value="5d334a7b17ce9b223e4db35e355f0082fb0551d36c0424a599bf35686ba2ab7b" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -2222,6 +3253,9 @@
          <artifact name="kotlinx-atomicfu-runtime-2.4.10.module">
             <sha256 value="3623fc8150371ad637288db53704ec60acaaaf7350ce1a3939730563fcde42c8" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-atomicfu-runtime-2.4.10.pom">
+            <sha256 value="a9f60bfb72dce3c6407d3a9e09207090621d6b1f411a7ca4831da7148a629569" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlin.multiplatform" name="org.jetbrains.kotlin.multiplatform.gradle.plugin" version="2.4.10">
          <artifact name="org.jetbrains.kotlin.multiplatform.gradle.plugin-2.4.10.pom">
@@ -2237,6 +3271,9 @@
          <artifact name="atomicfu-0.28.0.module">
             <sha256 value="535568c9291a3da7705c4b40535eacedf86b248df570ac52669c907d4bb8558b" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="atomicfu-0.28.0.pom">
+            <sha256 value="c9ba01ef3e6899d42cf070d59ba39d572fc5863bf296c729a99722c0647df6ca" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="atomicfu-metadata-0.28.0.jar">
             <sha256 value="d3da227e1a06c1955c11014cdefa59969ab0ca0507a81ea8a0fd05ab6c4dbc9c" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -2244,6 +3281,9 @@
       <component group="org.jetbrains.kotlinx" name="atomicfu" version="0.32.1">
          <artifact name="atomicfu-0.32.1.module">
             <sha256 value="86d3cedc1bf235d9a7f629344f9dcfe5bbc1da6ea198e4292dae8c5dba698285" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="atomicfu-0.32.1.pom">
+            <sha256 value="5f7e55acee8c1a226ae3ff80f9eb4aca0eee02615651cb8a41391893767b7d1b" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="atomicfu-js" version="0.28.0">
@@ -2253,6 +3293,9 @@
          <artifact name="atomicfu-js-0.28.0.module">
             <sha256 value="ef24c75567a6cc4e9dd59a2bb82274993b9288793f8743bc3a5e99741327468c" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="atomicfu-js-0.28.0.pom">
+            <sha256 value="4e5f3bffbc472414948d9dd0ae47e2e5e5b78d86be108bc5a1043bc48e27b63d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="atomicfu-js" version="0.32.1">
          <artifact name="atomicfu-js-0.32.1.klib">
@@ -2260,6 +3303,9 @@
          </artifact>
          <artifact name="atomicfu-js-0.32.1.module">
             <sha256 value="6801747e65d20fe75832c44df0685000527c04924358953ceb0f5033a86812b8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="atomicfu-js-0.32.1.pom">
+            <sha256 value="04d7f06c3f4bdb8fa0e08b0c14cf00de2d7136f8924432594ab13cf1a0cd2aee" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="atomicfu-jvm" version="0.28.0">
@@ -2269,6 +3315,9 @@
          <artifact name="atomicfu-jvm-0.28.0.module">
             <sha256 value="34b623af9c25ca7f2e52406f10495c46e6f410835d7a058c60ba36923d689635" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="atomicfu-jvm-0.28.0.pom">
+            <sha256 value="dd7fad5d5d4b21ca9db0788750b0997ba1db6882ded86e5212f5c83fc51facec" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="atomicfu-wasm-js" version="0.28.0">
          <artifact name="atomicfu-wasm-js-0.28.0.klib">
@@ -2276,6 +3325,9 @@
          </artifact>
          <artifact name="atomicfu-wasm-js-0.28.0.module">
             <sha256 value="154d6358a58a4b4cc539a4acf0e11e28c695c5e53372368c8f2ccb25091e1f49" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="atomicfu-wasm-js-0.28.0.pom">
+            <sha256 value="bd35b704eca202dab22e488234f25d83ebae52d02d83466d029498918da24089" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="atomicfu-wasm-js" version="0.32.1">
@@ -2285,10 +3337,16 @@
          <artifact name="atomicfu-wasm-js-0.32.1.module">
             <sha256 value="5ffd1ec527eb8a19e218f101072bc6a414fef7c41f61411a58a10d056c3c2056" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="atomicfu-wasm-js-0.32.1.pom">
+            <sha256 value="0c4b20220a0a33bde719de074f3578d400a70c81170841b90644f775d5928fae" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-browser" version="0.5.0">
          <artifact name="kotlinx-browser-0.5.0.module">
             <sha256 value="c7837419b993d72ccdd137b415167387b974a9f6ca4450e7f49b8143e65af3a6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-browser-0.5.0.pom">
+            <sha256 value="b9fba25ebc85447f5217d3470659766a13fcfe1d8c5dedcb242ea228a10f4de9" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="kotlinx-browser-metadata-0.5.0.jar">
             <sha256 value="a59afe6bcb25b30914b0a2d0ae9ed9ba7adcfaf9911b7324a5a5bd98150af102" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -2301,6 +3359,9 @@
          <artifact name="kotlinx-browser-js-0.5.0.module">
             <sha256 value="b75b5b634a0860383b03c3965617735cc4e1c9bcf53981b8ccca2435a5a02893" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-browser-js-0.5.0.pom">
+            <sha256 value="69ee67c9555124dc00b585835ad18da58bbbfb42170b7057acd3d348669253c4" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-browser-wasm-js" version="0.5.0">
          <artifact name="kotlinx-browser-wasm-js-0.5.0.klib">
@@ -2308,6 +3369,9 @@
          </artifact>
          <artifact name="kotlinx-browser-wasm-js-0.5.0.module">
             <sha256 value="95927737aa0effba6f45135064423907208bc620f7493a371c407581a927309c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-browser-wasm-js-0.5.0.pom">
+            <sha256 value="03baf35d733e0d72e419c1d0c26f318fe951cfe17475c75af41ab7cc6950aa0a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-bom" version="1.11.0">
@@ -2317,7 +3381,7 @@
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-bom" version="1.7.3">
          <artifact name="kotlinx-coroutines-bom-1.7.3.pom">
-            <sha256 value="4e5d1900e6379ef3f5970d04a8f30529adc82f859e8cc107c21ce8149ef666c4" origin="Generated by Gradle"/>
+            <sha256 value="4e5d1900e6379ef3f5970d04a8f30529adc82f859e8cc107c21ce8149ef666c4" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-bom" version="1.8.0">
@@ -2334,6 +3398,12 @@
          <artifact name="kotlinx-coroutines-core-1.11.0.module">
             <sha256 value="1e19785d34728b7525d7a77ff32ead4547d51cc7a45d4ac44d4de608169b0c0d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-coroutines-core-1.11.0.pom">
+            <sha256 value="41b6e78c1b0d11bc99de795390df9e4ece64dc113f482d6e308f1b7a421c1d30" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-coroutines-core-metadata-1.11.0.jar">
+            <sha256 value="04e7737fb15cf5f3aed83a91141a5303a0b2acd886f5bbc35cdbe791ad63dfee" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-core" version="1.7.3">
          <artifact name="kotlinx-coroutines-core-1.7.3.module">
@@ -2349,6 +3419,9 @@
          <artifact name="kotlinx-coroutines-core-1.9.0.module">
             <sha256 value="ad534034a953b4e12cbeeb874c66adf8b1ca14df15fe0d2e6547aa34e86dfeca" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-coroutines-core-1.9.0.pom">
+            <sha256 value="770f2793d05e2b027b9c799938ec1d2d4ef141ce5819c780c32c3995cadb0a47" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="kotlinx-coroutines-core-metadata-1.9.0.jar">
             <sha256 value="7089c33c145865020760d3dbca5e4634133cc3dd7feb926e830f6de6ede28ac6" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -2360,6 +3433,9 @@
          <artifact name="kotlinx-coroutines-core-js-1.11.0.module">
             <sha256 value="c4d0a382307865c8060ebb5c32fd7861f6a2bc143951b3d1bc5aab68786f9d4a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-coroutines-core-js-1.11.0.pom">
+            <sha256 value="2901c4b2bb596de4dbf6120669d55f7c1b360fbfc00ad8b3b4208269dbf14a56" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-core-js" version="1.9.0">
          <artifact name="kotlinx-coroutines-core-js-1.9.0.klib">
@@ -2368,6 +3444,9 @@
          <artifact name="kotlinx-coroutines-core-js-1.9.0.module">
             <sha256 value="603a78c206737d0e453e0cb1f1180dc94b46f6d56242460c30d810dc1e388bb7" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-coroutines-core-js-1.9.0.pom">
+            <sha256 value="df81413afb4a8ef73f59aa5adb9ca445269fe5dc8a5cd012f1bcb091c80408f5" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-core-jvm" version="1.11.0">
          <artifact name="kotlinx-coroutines-core-jvm-1.11.0.jar">
@@ -2375,6 +3454,9 @@
          </artifact>
          <artifact name="kotlinx-coroutines-core-jvm-1.11.0.module">
             <sha256 value="5b255653ad6b1f21e0c46108605f129e3aa56ed9414849cc9f5b436441517528" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-coroutines-core-jvm-1.11.0.pom">
+            <sha256 value="dd54b97aa3fab91fc24f5df2916c22be9429a339d2f45b7ff092332f6c19dc39" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-core-jvm" version="1.8.0">
@@ -2392,6 +3474,9 @@
          <artifact name="kotlinx-coroutines-core-jvm-1.9.0.module">
             <sha256 value="b321a899e40d3ce345707aa2cfda9983ad0dcc69fea74a9b8bf906a16c1cf8a9" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-coroutines-core-jvm-1.9.0.pom">
+            <sha256 value="19c4889941b3aa098bd57cc64f02f9adacc654d571a12a956de4b5bb148c6499" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-core-wasm-js" version="1.11.0">
          <artifact name="kotlinx-coroutines-core-wasm-js-1.11.0.klib">
@@ -2399,6 +3484,9 @@
          </artifact>
          <artifact name="kotlinx-coroutines-core-wasm-js-1.11.0.module">
             <sha256 value="7d64c6c493a73fd153957abd32e9158b9d71f527a32529b78af6307083d637ea" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-coroutines-core-wasm-js-1.11.0.pom">
+            <sha256 value="f793d83e78d389da8f3fa46082e0a310dc57bbb0e724805ff2f501f07b129ca2" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-core-wasm-js" version="1.9.0">
@@ -2408,10 +3496,16 @@
          <artifact name="kotlinx-coroutines-core-wasm-js-1.9.0.module">
             <sha256 value="b2b672813ddafe1c4569b67f7bb0534897d2f6c7d4a04990a0ca58478e060b2e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-coroutines-core-wasm-js-1.9.0.pom">
+            <sha256 value="88e668cab547c04230b7225e3ce8cba9430f4a46a602f6d00818d90dd0b25ec6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-test" version="1.11.0">
          <artifact name="kotlinx-coroutines-test-1.11.0.module">
             <sha256 value="ba1e78c5397aa934a74b9e799d290e6b769f604daadb30640f91ae6fcaf81d6d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-coroutines-test-metadata-1.11.0.jar">
+            <sha256 value="8567a0ef58da0d4355b73f708371e84fb39bd28e07788004a8764e3706eb7780" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-test-js" version="1.11.0">
@@ -2442,6 +3536,9 @@
          <artifact name="kotlinx-datetime-0.7.1.module">
             <sha256 value="474803d6a477b7c395ee8b42c34ccae7665fb5d231fdb05ad08ed3085c24d37a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-datetime-0.7.1.pom">
+            <sha256 value="ca26763ee062874d0ab5d381cc1d2304a8cb9bf54a52823ac04ecf039a1a31fc" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="kotlinx-datetime-metadata-0.7.1.jar">
             <sha256 value="b3d809d21a41b72ae9de0b32dc5aa194857b17b3f1ee4107bfce33484fa05d05" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -2453,6 +3550,9 @@
          <artifact name="kotlinx-datetime-js-0.7.1.module">
             <sha256 value="e9f7d0b581773a6eeb73850bbb2f49d116fb107a79a9b2a622e33dea57bf09ff" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-datetime-js-0.7.1.pom">
+            <sha256 value="0136c599e392dcf09de6ff57bd8a7d10c19757c252d8393281836fbcf34ea9ea" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-datetime-jvm" version="0.7.1">
          <artifact name="kotlinx-datetime-jvm-0.7.1.jar">
@@ -2461,6 +3561,9 @@
          <artifact name="kotlinx-datetime-jvm-0.7.1.module">
             <sha256 value="da21b5eda63642a4944565c2a8c844ce48f5efe734703ac59182a0941bac8a7a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-datetime-jvm-0.7.1.pom">
+            <sha256 value="8a750497e705cbfe4b8eabb620dd4c1b8c284ecead6aa8e630a59779f438975d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-datetime-wasm-js" version="0.7.1">
          <artifact name="kotlinx-datetime-wasm-js-0.7.1.klib">
@@ -2468,6 +3571,9 @@
          </artifact>
          <artifact name="kotlinx-datetime-wasm-js-0.7.1.module">
             <sha256 value="8fc2ad062c870892cab49bf385da7c2990d07cbe47a3fce1d8138f68ec5e8861" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-datetime-wasm-js-0.7.1.pom">
+            <sha256 value="2fc26f5934be820738e8385351376395b0afaba0ebf579b4d739185e5f591fd5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-html-jvm" version="0.9.1">
@@ -2499,6 +3605,9 @@
          <artifact name="kotlinx-serialization-core-1.13.0.module">
             <sha256 value="2585925596d159672fa7d77b7f2dddb2184eb6814ba0a509deab0909ee0549ea" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-serialization-core-1.13.0.pom">
+            <sha256 value="1acbf8ab3b4318b0204020425f93e8c9d553cdd070f5175cd8f7d26a7e6c1878" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-core" version="1.6.0">
          <artifact name="kotlinx-serialization-core-1.6.0.module">
@@ -2508,6 +3617,9 @@
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-core" version="1.7.3">
          <artifact name="kotlinx-serialization-core-1.7.3.module">
             <sha256 value="39d09a6e02df2b32558440a64c628f9c605fae8c4f6090321798334c82177e64" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-serialization-core-1.7.3.pom">
+            <sha256 value="31d111776b9af777ca167103f2d61fbeeaa32dae6dd6635906b76d8278ba5730" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="kotlinx-serialization-core-metadata-1.7.3.jar">
             <sha256 value="4850682e0e5976862695330d84eb8699f1dc5d50849f625263995cc88bc6f37b" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -2520,6 +3632,9 @@
          <artifact name="kotlinx-serialization-core-js-1.13.0.module">
             <sha256 value="31a3fcf6ffe34d44d5bcae87becb8dc092194db58dafd6349a7f6049ae423ab9" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-serialization-core-js-1.13.0.pom">
+            <sha256 value="c928369aa5de7d52ccc5cab6137f8f0c0afe7d3aca10bbd1f281f5ad090c66ee" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-core-js" version="1.7.3">
          <artifact name="kotlinx-serialization-core-js-1.7.3.klib">
@@ -2528,6 +3643,9 @@
          <artifact name="kotlinx-serialization-core-js-1.7.3.module">
             <sha256 value="18f316f5d02a72696ba5ef4b5a5be5fef30b2d50360422e84cce8a5861b3ac58" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-serialization-core-js-1.7.3.pom">
+            <sha256 value="c3e20b4f0ea3535a48b36d305ffccdb0b9ffee07c3ab08000705dd3d524f72ce" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-core-jvm" version="1.13.0">
          <artifact name="kotlinx-serialization-core-jvm-1.13.0.jar">
@@ -2535,6 +3653,9 @@
          </artifact>
          <artifact name="kotlinx-serialization-core-jvm-1.13.0.module">
             <sha256 value="2658976b87408f21ee017bb99fbbfaf62a69fc94a340fc92de32abd08097e872" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-serialization-core-jvm-1.13.0.pom">
+            <sha256 value="2145edca7a506739e416622a87e886499ac7ee02af913382968643e4a47be059" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-core-jvm" version="1.6.0">
@@ -2552,6 +3673,9 @@
          <artifact name="kotlinx-serialization-core-jvm-1.7.3.module">
             <sha256 value="73bb4c02793f87c29ef64bea4ba0258076f4d4c963fcda633d1248ef24b4b4ef" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-serialization-core-jvm-1.7.3.pom">
+            <sha256 value="734f5f749208dd0bef3d98caa594cf9222afdf0fee5b6843347a8fe64e240427" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-core-wasm-js" version="1.13.0">
          <artifact name="kotlinx-serialization-core-wasm-js-1.13.0.klib">
@@ -2559,6 +3683,9 @@
          </artifact>
          <artifact name="kotlinx-serialization-core-wasm-js-1.13.0.module">
             <sha256 value="9d0774c925371ce90c1d5c5c5038b6ece839d6edffb102cc07bad7138e8452fb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-serialization-core-wasm-js-1.13.0.pom">
+            <sha256 value="f2bb773d4dd67bfc548838750f602e2071bf417e45309ac3de7f636f04ac1fdc" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-core-wasm-js" version="1.7.3">
@@ -2568,10 +3695,16 @@
          <artifact name="kotlinx-serialization-core-wasm-js-1.7.3.module">
             <sha256 value="c3a08a2152f7b6e7208b0dd33442ce8fc862c4faff753972c0be7abe073f32a5" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-serialization-core-wasm-js-1.7.3.pom">
+            <sha256 value="6f043bd2a1166fb50c045794efac2d0042c05f6638cdedd82eca469b1bc63dc7" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-json" version="1.13.0">
          <artifact name="kotlinx-serialization-json-1.13.0.module">
             <sha256 value="b563df8619060a64800a85247cbe2363071e6e5385d14560439432e967117e76" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-serialization-json-1.13.0.pom">
+            <sha256 value="23b426037da3ff1858875b8619cb64b5e3e27f9c8af5bc484c4258969d9a7aa4" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-json" version="1.6.0">
@@ -2586,6 +3719,9 @@
          <artifact name="kotlinx-serialization-json-js-1.13.0.module">
             <sha256 value="c47fc420a275509b18fd71e58ac2a3480de97930a8bb5c20e8042ae020072720" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-serialization-json-js-1.13.0.pom">
+            <sha256 value="134109398be3f0674abf1a2c06b5a9c5538534de7ea6c8bd2529b03488fdc38f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-json-jvm" version="1.13.0">
          <artifact name="kotlinx-serialization-json-jvm-1.13.0.jar">
@@ -2593,6 +3729,9 @@
          </artifact>
          <artifact name="kotlinx-serialization-json-jvm-1.13.0.module">
             <sha256 value="33af059540d78837ea4b78e7c91f680b7ea8d3b36c95d05ac34707f5ac5ea12a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="kotlinx-serialization-json-jvm-1.13.0.pom">
+            <sha256 value="cb769e5c57727986cbe30042ba3496dea24a120e61909e43dea9d5f892bb590e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="kotlinx-serialization-json-jvm" version="1.6.0">
@@ -2610,8 +3749,14 @@
          <artifact name="kotlinx-serialization-json-wasm-js-1.13.0.module">
             <sha256 value="22b24723a8d845b244e495bd5cedbd98e1574e938f3997d80cb56614b21658d8" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="kotlinx-serialization-json-wasm-js-1.13.0.pom">
+            <sha256 value="da6c35fa04cb1f43bcf5c6544a3e78fa2f66b4d6a8bdccd5e379e349541df4ba" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.runtime" name="jbr-api" version="1.5.0">
+         <artifact name="jbr-api-1.5.0.jar">
+            <sha256 value="657ede7d7f8e175c909b23caa10fcd4d4a511304fd938aa9cc8457b4378950d5" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="jbr-api-1.5.0.pom">
             <sha256 value="fe3ce28aa4f419ad06704ad1ca82334d0e871667ca5b113c5157e7517ce1321e" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -2628,6 +3773,9 @@
          <artifact name="skiko-0.150.2.module">
             <sha256 value="c90d7099a752a3c6ed3f699b199ae977c9e22abae581b7c1a5c4437293175f75" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="skiko-0.150.2.pom">
+            <sha256 value="48bbd5df81b5d28dab56cd166113eef6165abe1ac2d8fea213c28dfb6e920cac" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="skiko-metadata-0.150.2.jar">
             <sha256 value="7f5100bb4aac99ff4b896ddf5a59e8c73cfe4c0f83c5951762a08f848565a8a8" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -2638,6 +3786,9 @@
          </artifact>
          <artifact name="skiko-awt-0.150.2.module">
             <sha256 value="e5774df9fdb395d9acf6ee24d616222675f9732e08fd6a6a962c3920abf0ce11" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="skiko-awt-0.150.2.pom">
+            <sha256 value="8aec0979b6a5241d9b6577ad5119dc5f9162a592f2da43ce0f0e8498ab3ee1f0" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.skiko" name="skiko-awt-runtime-linux-x64" version="0.150.2">
@@ -2655,6 +3806,9 @@
          <artifact name="skiko-js-0.150.2.module">
             <sha256 value="8ac8b1204258e9fa4f85dfce6641cde29a88103c7a6b4f70dbf45f9c3b05fcb9" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="skiko-js-0.150.2.pom">
+            <sha256 value="e422f6483794080ed4487ef1a8a0401bbe9d87c362c525523012046805c68dbe" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jetbrains.skiko" name="skiko-js-wasm-runtime" version="0.150.2">
          <artifact name="skiko-js-wasm-runtime-0.150.2.jar">
@@ -2671,6 +3825,9 @@
          <artifact name="skiko-wasm-js-0.150.2.module">
             <sha256 value="ad6a52b98029ae21a5026faa4f37b62622aaa6ccfe4623e2964e75a74dd0fc94" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
+         <artifact name="skiko-wasm-js-0.150.2.pom">
+            <sha256 value="b4499ce8e12ee472528575d9b752a7edf4d074b9a0e3dd187657c244bcb830b8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
       </component>
       <component group="org.jspecify" name="jspecify" version="1.0.0">
          <artifact name="jspecify-1.0.0.jar">
@@ -2678,6 +3835,18 @@
          </artifact>
          <artifact name="jspecify-1.0.0.module">
             <sha256 value="d307ca77a54e18ac1ef1aaed4e5bbe014bd2f49f29e1d2f813e47c278283195b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jspecify-1.0.0.pom">
+            <sha256 value="cdab929a3b95211f43d2090c5e2d0dfe8465960e378bc32b35841dab324433a6" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jspecify" name="jspecify" version="1.0.1">
+         <artifact name="jspecify-1.0.1.jar">
+            <sha256 value="070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jspecify-1.0.1.module">
+            <pgp value="41CD49B4EF5876F9E9F691DABAC30622339994C4"/>
+            <sha256 value="6835d6ac762a99c85e6c3ba6c942be2c6997aaec98f07dedfe9917dae22bda96" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.junit" name="junit-bom" version="5.10.1">
@@ -2689,12 +3858,44 @@
             <sha256 value="21c4b0286f4b20069577ff4b20978a85c100ac8a46b6f1c8672fbaab337bc3f2" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="org.junit" name="junit-bom" version="5.11.4">
+         <artifact name="junit-bom-5.11.4.module">
+            <sha256 value="a9a4f27be94e99b9d570162d246a80f686d277d5d31aeb5481047cf51daf46e4" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="junit-bom-5.11.4.pom">
+            <sha256 value="19d4b747b204805325b6334553296f986562277a4ac1cb5e593a5e4c4f5e4115" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.junit" name="junit-bom" version="5.14.3">
+         <artifact name="junit-bom-5.14.3.module">
+            <sha256 value="f25c40bfa52c8b7b425d576a88f310f6432616d62ba5893203fa27dfbc9f025e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="junit-bom-5.14.3.pom">
+            <sha256 value="08a02856e487c9357f9b29e38745f8ae805848111e72d15aad0352338f1632e1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.junit" name="junit-bom" version="5.14.4">
+         <artifact name="junit-bom-5.14.4.module">
+            <sha256 value="8a5e98d131de7d7aadb1ee88bfd86d66e62a7c2e2a4074a3b2498b03d236eb64" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="junit-bom-5.14.4.pom">
+            <sha256 value="5706e8f29a0a07f56efbbea4a0670793414194bb8d24d8143ba1e787a2f32856" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.junit" name="junit-bom" version="5.14.5">
          <artifact name="junit-bom-5.14.5.module">
             <sha256 value="eb3760bac429c6741b77da5b902d76080541c28e9b991cce8b202e10c755c53b" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
          <artifact name="junit-bom-5.14.5.pom">
             <sha256 value="9b23bf6b08a974ee294ffa6b47f9acc66c8676d1265e6c46039958894c2038c1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.junit" name="junit-bom" version="6.1.3">
+         <artifact name="junit-bom-6.1.3.module">
+            <sha256 value="9f5d57dadcfa07f7b38efcfb22b052ece188922a1df76b5a98e44a1df7a7701b" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="junit-bom-6.1.3.pom">
+            <sha256 value="a9000043610a3e90c852e779a6b1a8eb724a9f312cf5f7ddd57862b010c65dc8" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.junit.jupiter" name="junit-jupiter" version="5.14.5">
@@ -2768,6 +3969,12 @@
             <sha256 value="b137f24afd511e9df304268c68dd38c4775935fe0f132ed3b8f105c644d62ffe" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="org.mockito" name="mockito-bom" version="4.11.0">
+         <artifact name="mockito-bom-4.11.0.pom">
+            <pgp value="147B691A19097624902F4EA9689CBE64F4BC997F"/>
+            <sha256 value="d8531a746c988f7f68ed5f188cdea945006aea993ec5df9e524e0d27d61491da" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.nodejs" name="node" version="24.10.0">
          <artifact name="node-24.10.0-darwin-arm64.tar.gz">
             <sha256 value="fbc3d6e1e1d962450d058e918214373872cc4c46e08673f31c35932afac4a8c5" origin="nodejs.org/dist/v24.10.0/SHASUMS256.txt"/>
@@ -2810,7 +4017,32 @@
             <sha256 value="48bf1d6c8b5dc94f74652bd17900f654deb714350248cf5e8fca27b9090c8e0d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="org.ow2" name="ow2" version="1.5.1">
+         <artifact name="ow2-1.5.1.pom">
+            <sha256 value="321ddbb7ee6fe4f53dea6b4cd6db74154d6bfa42391c1f763b361b9f485acf05" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.ow2.asm" name="asm" version="9.10.1">
+         <artifact name="asm-9.10.1.jar">
+            <sha256 value="ed825d10ab1399c8c0cb669e688cf0c8c82629b4c8399b58352b68e92ca10fcb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="asm-9.10.1.pom">
+            <pgp value="A5BD02B93E7A40482EB1D66A5F69AD087600B22C"/>
+            <sha256 value="e1b1c3832ca3ac0a9e563c405f4c760118b5556a4920daee14058886197e094d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.slf4j" name="jcl-over-slf4j" version="2.0.19">
+         <artifact name="jcl-over-slf4j-2.0.19.jar">
+            <sha256 value="efc3848f79638d9fa74ccbae3fd18c8735dcc0127b393ae53dce638827f8a2f3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="jcl-over-slf4j-2.0.19.pom">
+            <sha256 value="5e27dde680acf7f360edb0d0fae9a810bc79113224e0caf9f52b051b7f5d09ec" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.slf4j" name="slf4j-api" version="2.0.17">
+         <artifact name="slf4j-api-2.0.17.jar">
+            <sha256 value="7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
          <artifact name="slf4j-api-2.0.17.pom">
             <sha256 value="150c40287f7cecdc21b9380caac98e928c4f33c023db6b348df1c5ac977026bf" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
@@ -2823,9 +4055,32 @@
             <sha256 value="6c2c7f2c02774cc2b7b619fbd2df7873cdad29718926e44754b87f70d1eb43cb" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="org.slf4j" name="slf4j-api" version="2.0.19">
+         <artifact name="slf4j-api-2.0.19.jar">
+            <sha256 value="e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="slf4j-api-2.0.19.pom">
+            <sha256 value="b04a4843eaa29966807cc9508a9f2513fa563d0d0794cb0edd6a8d2c8f4620d0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.slf4j" name="slf4j-bom" version="2.0.17">
+         <artifact name="slf4j-bom-2.0.17.pom">
+            <sha256 value="f78d27b642b4b886eb839fc102b5cd9fe7f30f37599ffe68185be4e1609031e9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.slf4j" name="slf4j-bom" version="2.0.18">
          <artifact name="slf4j-bom-2.0.18.pom">
             <sha256 value="9219aab601575126c4e66e1331eb2b0c6c17a330ac4d5a07e3cd11d580a0c12d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.slf4j" name="slf4j-bom" version="2.0.19">
+         <artifact name="slf4j-bom-2.0.19.pom">
+            <sha256 value="e14a9ab180f60247f347de369b7a44ccd591d0c47f4d96bc644056c4f83b51a0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.slf4j" name="slf4j-parent" version="2.0.17">
+         <artifact name="slf4j-parent-2.0.17.pom">
+            <sha256 value="95cd71e852dfdb29126e58b7b939d57ec2b2e6024391852e0b545dee082bbf3b" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.slf4j" name="slf4j-parent" version="2.0.18">
@@ -2833,9 +4088,23 @@
             <sha256 value="0b3896bedad2c9ed9697edcbea1da0c54cd238a723583a81358a83bfb782e9fa" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="org.slf4j" name="slf4j-parent" version="2.0.19">
+         <artifact name="slf4j-parent-2.0.19.pom">
+            <sha256 value="452831ef96fbebe64d855dd5c98ec6086d7478a9e568422c8343c6da00b2750d" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.sonatype.oss" name="oss-parent" version="7">
          <artifact name="oss-parent-7.pom">
             <sha256 value="b51f8867c92b6a722499557fc3a1fdea77bdf9ef574722fe90ce436a29559454" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.yaml" name="snakeyaml" version="2.5">
+         <artifact name="snakeyaml-2.5.jar">
+            <sha256 value="e6682acf1ace77508ef13649cbf4f8d09d2cf5457bdb61d25ffb6ac0233d78dd" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="snakeyaml-2.5.pom">
+            <pgp value="2FC53E6B1F681184F4CCD637F5C81DE10A0B8ECC"/>
+            <sha256 value="ba01ae7a744cb52fe8ecf3b023cbc32e0ccc8c6beef9f26de77a47808239447d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
    </components>
