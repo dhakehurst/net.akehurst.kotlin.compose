@@ -8,6 +8,29 @@ import kotlin.test.assertTrue
 class test_CompoundRecursiveLayout {
 
     @Test
+    fun children_are_ordered_towards_the_outside_nodes_they_connect_to() {
+        // A and B sit above Box, A on the left. X and Y are in one layer inside Box; without the edges into
+        // Box they would be ordered by id (X left of Y). A connects to Y and B to X, so Y goes left and X right
+        // and the two edges into Box do not cross.
+        val root = GraphLayoutCompoundGraph(id = "root")
+        listOf("A", "B", "Box").forEach { root.nodes[it] = GraphLayoutCompoundNode(id = it, widthHint = 60.0, heightHint = 30.0) }
+        val box = GraphLayoutCompoundGraph(id = "Box")
+        listOf("X", "Y").forEach { box.nodes[it] = GraphLayoutCompoundNode(id = it, widthHint = 60.0, heightHint = 30.0) }
+        root.children[box.id] = box
+        root.edges["e_ay"] = GraphLayoutCompoundEdge(id = "e_ay", sourceId = "A", targetId = "Y")
+        root.edges["e_bx"] = GraphLayoutCompoundEdge(id = "e_bx", sourceId = "B", targetId = "X")
+
+        val result = CompoundLayoutEngine().layout(GraphLayoutCompoundGraphState(id = "s", root = root))
+
+        val a = assertNotNull(result.nodeLayoutsById["A"])
+        val b = assertNotNull(result.nodeLayoutsById["B"])
+        val x = assertNotNull(result.nodeLayoutsById["X"])
+        val y = assertNotNull(result.nodeLayoutsById["Y"])
+        assertTrue(a.globalX < b.globalX, "A (${a.globalX}) should be left of B (${b.globalX})")
+        assertTrue(y.globalX < x.globalX, "Y (${y.globalX}) should be left of X (${x.globalX})")
+    }
+
+    @Test
     fun nested_children_are_positioned_inside_container_bounds() {
         val root = GraphLayoutCompoundGraph(id = "root")
         root.nodes["Container"] = GraphLayoutCompoundNode(id = "Container", widthHint = 220.0, heightHint = 140.0)
