@@ -180,7 +180,9 @@ private fun CompoundGraphLayoutViewContent(
     // What the layout reads of the graph, copied again after each change to it (the graph holds Compose state).
     // The graph is read outside the composition: a caller may build an equal graph in each composition, and
     // reading graph state created in a composition would invalidate that composition again, for ever.
-    val currentState = remember(state.id) { mutableStateOf(state, referentialEqualityPolicy()) }.apply { value = state }
+    // Compared by identity, not with rememberUpdatedState (structural): a new but equal state object must replace
+    // the old one, or the flow below would go on reading the old graph and miss later changes to the new one.
+    val currentState = remember { mutableStateOf(state, referentialEqualityPolicy()) }.apply { value = state }
     var model by remember(state.id) {
         mutableStateOf(Snapshot.withoutReadObservation { LayoutModel(state.root.frozenCopy()) }, LayoutModelPolicy)
     }

@@ -110,6 +110,24 @@ class test_ObservedGraphModel {
     }
 
     @Test
+    fun collapsing_to_the_same_state_is_not_a_change() {
+        val g = graph()
+        assertFalse(writeIsSeen({ g.frozenCopy() }, { g.children.getValue("box").isCollapsed = false }))
+    }
+
+    @Test
+    fun same_layout_compares_order_and_contents_at_every_level() {
+        val g = graph()
+        assertTrue(g.sameLayoutAs(g.frozenCopy()))
+        val changedDeep = g.frozenCopy().also { it.children.getValue("box").nodes["y"] = GraphLayoutCompoundNode("y") }
+        assertFalse(g.sameLayoutAs(changedDeep))
+        val replacedNode = g.frozenCopy().also { it.nodes["a"] = GraphLayoutCompoundNode("a", widthHint = 5.0) }
+        assertFalse(g.sameLayoutAs(replacedNode))
+        val collapsed = g.frozenCopy().also { it.children.getValue("box").isCollapsed = true }
+        assertFalse(g.sameLayoutAs(collapsed))
+    }
+
+    @Test
     fun frozen_copy_does_not_follow_later_changes() {
         val g = graph()
         val copy = g.frozenCopy()

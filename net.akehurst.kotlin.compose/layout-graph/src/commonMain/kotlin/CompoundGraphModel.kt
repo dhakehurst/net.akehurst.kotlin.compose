@@ -1,7 +1,8 @@
 package net.akehurst.kotlin.compose.layout.graph
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
@@ -121,7 +122,9 @@ data class GraphLayoutEdgeContent(
  * [nodes], [edges], [children] and [isCollapsed] are observed by Compose: a [CompoundGraphLayoutView] showing the
  * graph lays it out again by itself after any change to them, in this graph or in any graph below it. The maps
  * keep the order in which entries were added. The maps given to the constructor are copied. Change the graph on
- * the UI thread. Two graphs are equal when their ids, child layouts, collapse states and contents are equal;
+ * the UI thread, in the global snapshot (not inside `Snapshot.withMutableSnapshot` or a similar nested snapshot):
+ * the contents and the collapse state are not held in snapshots, so a change made in a nested snapshot is seen at
+ * once and stays if that snapshot is discarded. Two graphs are equal when their ids, child layouts, collapse states and contents are equal;
  * comparing them is not observed.
  */
 class GraphLayoutCompoundGraph private constructor(
@@ -131,7 +134,8 @@ class GraphLayoutCompoundGraph private constructor(
     val nodes: MutableMap<String, GraphLayoutCompoundNode>,
     val edges: MutableMap<String, GraphLayoutCompoundEdge>,
     val children: MutableMap<String, GraphLayoutCompoundGraph>,
-    private val collapsedState: MutableState<Boolean>?,
+    /** Read when [isCollapsed] is read and changed when it changes, like the maps' versions; null in frozen copies. */
+    private val collapsedVersion: MutableIntState?,
     private var collapsedValue: Boolean,
 ) {
     constructor(
@@ -144,14 +148,20 @@ class GraphLayoutCompoundGraph private constructor(
         isCollapsed: Boolean = false,
     ) : this(
         id, childLayout, ObservedOrderedMap(nodes), ObservedOrderedMap(edges), ObservedOrderedMap(children),
-        mutableStateOf(isCollapsed), isCollapsed,
+        mutableIntStateOf(0), isCollapsed,
     )
 
     /** When true, the graph is drawn as its container node only, without its contents. */
     var isCollapsed: Boolean
-        get() = collapsedState?.value ?: collapsedValue
+        get() {
+            collapsedVersion?.intValue
+            return collapsedValue
+        }
         set(value) {
-            if (collapsedState != null) collapsedState.value = value else collapsedValue = value
+            if (value == collapsedValue) return
+            collapsedValue = value
+            // The increment reads the version too; not observed, as in ObservedOrderedMap.
+            collapsedVersion?.let { Snapshot.withoutReadObservation { it.intValue++ } }
         }
 
     /**
@@ -166,13 +176,18 @@ class GraphLayoutCompoundGraph private constructor(
         null, isCollapsed,
     )
 
-    /** Equal, and with the entries of every map in the same order, so laid out the same way. */
-    internal fun sameLayoutAs(other: GraphLayoutCompoundGraph): Boolean =
-        this == other &&
-            nodes.keys.toList() == other.nodes.keys.toList() &&
-            edges.keys.toList() == other.edges.keys.toList() &&
-            children.keys.toList() == other.children.keys.toList() &&
-            children.all { (key, child) -> child.sameLayoutAs(other.children.getValue(key)) }
+    /**
+     * Equal, and with the entries of every map in the same order, so laid out the same way. Compared one level at
+     * a time, so each graph of the tree is compared once.
+     */
+    internal fun sameLayoutAs(other: GraphLayoutCompoundGraph): Boolean {
+        if (other === this) return true
+        if (id != other.id || childLayout != other.childLayout || isCollapsed != other.isCollapsed) return false
+        if (nodes.entries.toList() != other.nodes.entries.toList()) return false
+        if (edges.entries.toList() != other.edges.entries.toList()) return false
+        if (children.keys.toList() != other.children.keys.toList()) return false
+        return children.all { (key, child) -> child.sameLayoutAs(other.children.getValue(key)) }
+    }
 
     // equals, hashCode and toString are not observed: Compose compares the parameters of a composable with equals,
     // and observing that would make a caller that builds an equal graph in each composition recompose for ever.

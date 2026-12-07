@@ -401,5 +401,5 @@ private fun <NT : Any> SugiyamaLayoutData<NT>.scaledBy(f: Double) = SugiyamaLayo
     totalWidth = totalWidth * f,
     totalHeight = totalHeight * f,
     nodePositions = nodePositions.mapValues { (_, p) -> p.scaledBy(f) },
-    edgeRoutes = edgeRoutes.mapValues { (_, route) -> route.map { (x, y) -> GraphPoint(x * f, y * f) } }
+    edgeRoutes = edgeRoutes.mapValues { (_, route) -> route.map { it.scaledBy(f) } }
 )

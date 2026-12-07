@@ -160,10 +160,10 @@ internal fun NodeContent(
             }
         }
         // Sample on the next frame so the coordinate pair is attached before measuring.
-        // A new onChildHostMeasured (new state id or layout key) starts with no metrics, so they are
+        // A new onChildHostMeasured (new state id, or a change to the graph) starts with no metrics, so they are
         // reported again, although the coordinates are the same objects as before. They are also reported
-        // again for each new layout: the layout runs in the background, so a new layout key can be reported
-        // from the previous layout (for example of the collapsed container) while the new one is computed.
+        // again for each new layout: the layout runs in the background, so after a change to the graph they can be
+        // reported from the previous layout (for example of the collapsed container) while the new one is computed.
         LaunchedEffect(containerCoordinates, childHostCoordinates, onChildHostMeasured, reportMetricsFor) {
             val containerCoords = containerCoordinates
             val hostCoords = childHostCoordinates
