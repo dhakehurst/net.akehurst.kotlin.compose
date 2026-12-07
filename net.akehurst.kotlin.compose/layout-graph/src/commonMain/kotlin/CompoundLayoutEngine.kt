@@ -192,7 +192,8 @@ class CompoundLayoutEngine(
         // The first pass chooses the free sides of border nodes from where the connected nodes are, and shows
         // on which side of a container the outside ends of the edges into it are; the second pass makes room
         // for the border nodes on those sides and orders the children of a container towards those ends.
-        val first = layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, emptyMap(), previous)
+        // Only where the nodes and border nodes are is used from it, so its edges are not routed.
+        val first = layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, emptyMap(), previous, routeEdges = false)
         val sides = first.nodeLayoutsById.values
             .filter { it.borderHostId != null && it.borderSide != null }
             .associate { it.nodeId to it.borderSide!! }
@@ -217,7 +218,9 @@ class CompoundLayoutEngine(
         knownBorderSides: Map<String, BorderSide>,
         previous: CompoundLayoutResult?,
         /** Centre x of every node and port in an earlier pass (empty in the first pass). */
-        earlierCentreXById: Map<String, Double> = emptyMap()
+        earlierCentreXById: Map<String, Double> = emptyMap(),
+        /** False for a pass whose edge routes are not used: RECTILINEAR and BUS edges are then not routed. */
+        routeEdges: Boolean = true
     ): CompoundLayoutResult {
         val initialChildLayout = state.root.childLayout ?: config.defaultChildLayout
         val borderSizesById = mutableMapOf<String, GraphSize>()
@@ -302,7 +305,7 @@ class CompoundLayoutEngine(
         }
 
         var edgeBuses: List<EdgeBus> = emptyList()
-        if (routerEdges.isNotEmpty()) {
+        if (routeEdges && routerEdges.isNotEmpty()) {
             val routerNodes = nodeLayouts.values.sortedBy { it.nodeId }.map { n ->
                 RouterNode(
                     id = n.nodeId,
