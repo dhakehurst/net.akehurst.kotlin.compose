@@ -347,6 +347,64 @@ fun GraphLayoutCompoundGraphState.collapsibleChildGraphs(): List<GraphLayoutComp
     return result
 }
 
+/**
+ * What a container holds, for example to show on it while it is collapsed. See [containerSummary].
+ *
+ * @property nodeCount nodes inside the container, at every depth (ports not counted)
+ * @property edgeCount edges with both ends inside the container (on its nodes or their ports)
+ * @property crossingEdgeCount edges with one end inside the container and the other outside it; the container
+ *   node itself and its own ports count as outside
+ */
+data class ContainerSummary(
+    val nodeCount: Int,
+    val edgeCount: Int,
+    val crossingEdgeCount: Int,
+)
+
+/**
+ * A summary of the contents of the container node [containerNodeId] (the key of its child graph in its parent's
+ * [GraphLayoutCompoundGraph.children]), or null when there is no such container. Whether it is collapsed or
+ * not makes no difference to the counts.
+ *
+ * Optional: the view shows nothing by itself. A container's node content can show it, typically while the
+ * container is collapsed. Reading it in a composition observes the graph, so the content shows the counts of
+ * the current graph.
+ */
+fun GraphLayoutCompoundGraphState.containerSummary(containerNodeId: String): ContainerSummary? {
+    fun find(graph: GraphLayoutCompoundGraph): GraphLayoutCompoundGraph? =
+        graph.children[containerNodeId] ?: graph.children.values.firstNotNullOfOrNull { find(it) }
+
+    val container = find(root) ?: return null
+    fun portIds(ports: List<GraphLayoutCompoundPort>): List<String> = ports.flatMap { listOf(it.id) + portIds(it.ports) }
+    var nodeCount = 0
+    val inside = mutableSetOf<String>()
+    fun collect(graph: GraphLayoutCompoundGraph) {
+        graph.nodes.values.forEach { node ->
+            nodeCount++
+            inside += node.id
+            inside += portIds(node.ports)
+        }
+        graph.children.values.forEach(::collect)
+    }
+    collect(container)
+
+    var edgeCount = 0
+    var crossingEdgeCount = 0
+    fun countEdges(graph: GraphLayoutCompoundGraph) {
+        graph.edges.values.forEach { edge ->
+            val sourceInside = edge.sourceId in inside
+            val targetInside = edge.targetId in inside
+            when {
+                sourceInside && targetInside -> edgeCount++
+                sourceInside || targetInside -> crossingEdgeCount++
+            }
+        }
+        graph.children.values.forEach(::countEdges)
+    }
+    countEdges(root)
+    return ContainerSummary(nodeCount, edgeCount, crossingEdgeCount)
+}
+
 fun GraphLayoutCompoundGraphState.validateInvariants(): CompoundGraphValidationResult {
     val errors = mutableListOf<String>()
     val seenGraphIds = mutableSetOf<String>()
