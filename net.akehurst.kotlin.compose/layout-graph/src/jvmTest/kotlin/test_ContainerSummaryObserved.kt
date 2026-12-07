@@ -12,26 +12,6 @@ import kotlin.test.assertTrue
  */
 class test_ContainerSummaryObserved {
 
-    /** Whether [write] changes a snapshot state object that [read] read, as Compose decides invalidation. */
-    private fun writeIsSeen(read: () -> Unit, write: () -> Unit): Boolean {
-        val reads = mutableSetOf<Any>()
-        val snapshot = Snapshot.takeSnapshot(readObserver = { reads.add(it) })
-        try {
-            snapshot.enter(read)
-        } finally {
-            snapshot.dispose()
-        }
-        val applied = mutableSetOf<Any>()
-        val handle = Snapshot.registerApplyObserver { changed, _ -> applied.addAll(changed) }
-        try {
-            write()
-            Snapshot.sendApplyNotifications()
-        } finally {
-            handle.dispose()
-        }
-        return applied.any { it in reads }
-    }
-
     /** root: a, box (container); box: x, inner (container); inner: z; edge a-x crosses box's border. */
     private fun state(): GraphLayoutCompoundGraphState {
         val inner = GraphLayoutCompoundGraph("inner", nodes = mapOf("z" to GraphLayoutCompoundNode("z")))
