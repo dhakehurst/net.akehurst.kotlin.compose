@@ -680,7 +680,8 @@ These are algorithmic profiles, not domain profiles. The implemented ones are th
 5. How should first-pass fallback insets be tuned before Compose measurements are available?
    **Answer:** left to the implementation (defaults in `CompoundLayoutConfig`).
 6. Should collapsed containers show summary metadata (for example, descendant count, edge count)?
-   Not answered yet.
+   **Answer:** no (2026-12-07). A collapsed container shows only its own node content; the caller can put such a
+   summary in that content if it wants one.
 7. Should layout spacing scale with screen density?
    **Answer:** yes (2026-11-04). The layout works in dp, and the views convert to and from pixels. See `Density-Scaling.md`.
 
