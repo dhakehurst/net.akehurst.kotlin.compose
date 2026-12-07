@@ -73,9 +73,10 @@ class test_ContainerExpandEdges {
 
     /**
      * Once the first layout is done, the collapse state of c is flipped [toggles] times, each time waiting for
-     * the view to lay the graph out again by itself.
+     * the view to lay the graph out again by itself. With [addElsewhere], a node is then added to the root graph,
+     * outside c, so c is laid out again without changing.
      */
-    private fun render(startCollapsed: Boolean, toggles: Int, name: String): Render {
+    private fun render(startCollapsed: Boolean, toggles: Int, name: String, addElsewhere: Boolean = false): Render {
         lateinit var result: Render
         runComposeUiTest {
             val s = state(startCollapsed)
@@ -90,6 +91,13 @@ class test_ContainerExpandEdges {
             waitForGraphLayout()
             repeat(toggles) {
                 runOnIdle { s.toggleCollapsed("c") }
+                waitForGraphLayout()
+            }
+            if (addElsewhere) {
+                runOnIdle {
+                    s.addNodeContent("z") { _ -> Text("z", Modifier.border(1.dp, Color.Black).padding(8.dp)) }
+                    s.root.nodes["z"] = GraphLayoutCompoundNode("z")
+                }
                 waitForGraphLayout()
             }
             val img = onNodeWithTag("root").captureToImage().toAwtImage()
@@ -135,6 +143,12 @@ class test_ContainerExpandEdges {
 
     @Test
     fun expanded_after_toggle() = check(render(startCollapsed = true, toggles = 1, name = "expanded_after_toggle"), "expanded_after_toggle")
+
+    @Test
+    fun graph_changed_elsewhere_while_expanded() = check(
+        render(startCollapsed = false, toggles = 0, name = "changed_elsewhere_while_expanded", addElsewhere = true),
+        "changed_elsewhere_while_expanded"
+    )
 
     @Test
     fun collapsed_and_expanded_again() = check(render(startCollapsed = false, toggles = 2, name = "collapsed_and_expanded_again"), "collapsed_and_expanded_again")
