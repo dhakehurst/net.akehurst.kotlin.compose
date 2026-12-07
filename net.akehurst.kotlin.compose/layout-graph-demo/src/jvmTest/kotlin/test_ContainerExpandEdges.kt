@@ -95,14 +95,14 @@ class test_ContainerExpandEdges {
             }
             if (addElsewhere) {
                 runOnIdle {
-                    s.addNodeContent("z") { _ -> Text("z", Modifier.border(1.dp, Color.Black).padding(8.dp)) }
+                    s.addNodeContent("z") { _ -> Text("z", Modifier.testTag("node-z").border(1.dp, Color.Black).padding(8.dp)) }
                     s.root.nodes["z"] = GraphLayoutCompoundNode("z")
                 }
                 waitForGraphLayout()
             }
             val img = onNodeWithTag("root").captureToImage().toAwtImage()
             ImageIO.write(img, "png", File(outDir, "$name.png"))
-            val nodes = listOf("c", "a", "b", "c2").associateWith {
+            val nodes = (listOf("c", "a", "b", "c2") + if (addElsewhere) listOf("z") else emptyList()).associateWith {
                 onNodeWithTag("node-$it", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             }
             result = Render(img, nodes)
@@ -145,10 +145,14 @@ class test_ContainerExpandEdges {
     fun expanded_after_toggle() = check(render(startCollapsed = true, toggles = 1, name = "expanded_after_toggle"), "expanded_after_toggle")
 
     @Test
-    fun graph_changed_elsewhere_while_expanded() = check(
-        render(startCollapsed = false, toggles = 0, name = "changed_elsewhere_while_expanded", addElsewhere = true),
-        "changed_elsewhere_while_expanded"
-    )
+    fun graph_changed_elsewhere_while_expanded() {
+        val r = render(startCollapsed = false, toggles = 0, name = "changed_elsewhere_while_expanded", addElsewhere = true)
+        check(r, "changed_elsewhere_while_expanded")
+        // The view saw the change: z was laid out, beside c and not on top of it.
+        val z = r.nodes.getValue("z")
+        assertTrue(z.width > 0f && z.height > 0f, "z was not laid out: $z")
+        assertTrue(!z.overlaps(r.nodes.getValue("c")), "z overlaps c: z=$z c=${r.nodes.getValue("c")}")
+    }
 
     @Test
     fun collapsed_and_expanded_again() = check(render(startCollapsed = false, toggles = 2, name = "collapsed_and_expanded_again"), "collapsed_and_expanded_again")
