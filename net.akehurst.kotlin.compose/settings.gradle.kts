@@ -90,22 +90,16 @@ dependencyResolutionManagement {
 
 rootProject.name = file(".").name
 
-fileTree(".") {
-    exclude("build.gradle.kts")
-    exclude("_buildSrc")
-    exclude("0_build-logic")
-    exclude(".gradle-build")
-    exclude(".kotlin")
-    exclude("kotlin-js-store")
-    include("**/build.gradle.kts")
-}.forEach {
-    val prjName = it.parentFile.name
-    val prjPath = relativePath(it.parent)
-    println("including $prjName at $prjPath")
-    include(prjName)
-    // project(":$prjName").name = prjName
-    project(":$prjName").projectDir = File(prjPath)
-}
+// The modules of this build, listed explicitly so a stray build file in the tree is never picked up.
+include(
+    "code-editor-api",
+    "code-editor",
+    "code-editor-demo-js",
+    "components",
+    "layout-graph",
+    "layout-graph-demo",
+    "layout-multipane",
+)
 
 // The Dokka plug-in (2.2.0) brings jackson 2.15.3 and jsoup 1.16.1, which have known
 // vulnerabilities (DEP-05). Every build class path and configuration uses the fixed versions below

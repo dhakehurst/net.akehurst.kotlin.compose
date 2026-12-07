@@ -440,6 +440,8 @@ Rules:
 - collapsed containers still participate in parent layout as atomic nodes
 - edges from/to hidden descendants are rerouted to the collapsed container boundary
 - expanding a container restores child layout with stable relative ordering where possible
+- optionally, the container's node content can show what it holds, from `containerSummary(containerNodeId)`
+  (see §13, Q6); the view does not draw a summary itself
 
 ### 6.5 Cross-container edges
 Edges between nodes in different containers should:
@@ -680,8 +682,9 @@ These are algorithmic profiles, not domain profiles. The implemented ones are th
 5. How should first-pass fallback insets be tuned before Compose measurements are available?
    **Answer:** left to the implementation (defaults in `CompoundLayoutConfig`).
 6. Should collapsed containers show summary metadata (for example, descendant count, edge count)?
-   **Answer:** no (2026-12-07). A collapsed container shows only its own node content; the caller can put such a
-   summary in that content if it wants one.
+   **Answer:** optionally (2026-12-07). The view draws nothing by itself. `containerSummary(containerNodeId)` on
+   the graph state gives a `ContainerSummary` (nodes inside at every depth, edges inside, edges crossing the
+   border), which the container's own node content can show, typically while collapsed.
 7. Should layout spacing scale with screen density?
    **Answer:** yes (2026-11-04). The layout works in dp, and the views convert to and from pixels. See `Density-Scaling.md`.
 
