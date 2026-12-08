@@ -95,8 +95,8 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
   keep the hand-written comments; and check the diff.
 - A new advisory found by the OSV scan is fixed by moving to a fixed version where one exists.
   Otherwise check whether the vulnerable code is reachable, ask the owner, and record the accepted
-  assessment with its reason in `osv-scanner.toml` at the top of the repository
-  (Gradle). No expiry date: it is checked again when the dependency or the advisory changes (DEP-05).
+  assessment with its reason in `osv-scanner.toml` at the top of the repository (Gradle and npm).
+  No expiry date: it is checked again when the dependency or the advisory changes (DEP-05).
 
 ## Code style
 
