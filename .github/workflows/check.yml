@@ -66,8 +66,9 @@ jobs:
           chmod +x "$RUNNER_TEMP/osv-scanner"
       # Scans the lock files in the repository: the Gradle lock files (gradle.lockfile and
       # buildscript-gradle.lockfile) and the yarn lock files of the JS and wasm targets (KMP-05, KMP-07).
+      # The recorded assessments are in osv-scanner.toml, which applies to all of them.
       - name: scan
-        run: '"$RUNNER_TEMP/osv-scanner" scan source --recursive .'
+        run: '"$RUNNER_TEMP/osv-scanner" scan source --recursive --config=osv-scanner.toml .'
 
   tests:
     name: tests (jvm, js, wasmJs)

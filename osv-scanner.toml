@@ -1,3 +1,18 @@
+# Recorded not-affected assessments for the vulnerability scan (DEP-05), one file for the whole
+# repository: CI runs osv-scanner with --config=osv-scanner.toml (as in net.akehurst.kotlinx), so every
+# entry applies to every scanned file (Gradle lock files, verification data and yarn lock files).
+# There is no expiry date: an assessment is checked again when the dependency is updated, when the
+# advisory changes, or when the library starts to use the affected code.
+
+## Gradle build tooling ##########################################################################
+# Owner-approved 2026-12-05. None of it is part of the published library.
+
+[[IgnoredVulns]]
+id = "GHSA-r937-wjx7-w2jp"
+reason = "kotlin-gradle-plugin 2.3.20/2.4.10 (CVE-2026-53914): unsafe deserialization of Kotlin build cache metadata; needs local access with high privileges to the build cache (AV:L/PR:H), and such an attacker could already run code in the build. Fixed only in 2.4.20-Beta1; the build stays on Kotlin 2.4.10 (owner's rule). Remove when Kotlin is 2.4.20 or later."
+
+## npm tooling (kotlin-js-store) ###############################################################
+
 # Not-affected assessments for the vulnerability scan (DEP-05), owner-approved 2026-12-03.
 #
 # All packages below are npm tooling that the Kotlin Gradle plug-in uses to build and run the
