@@ -66,7 +66,10 @@ Use an empty Gradle user home as shown: with a filled cache Gradle does not reco
 CI then fails. Check the new entries before you commit them. Delete the `verification-keyring.gpg` file that Gradle also
 writes; only the text `.keys` file is used. Gradle only records the Node.js and Binaryen downloads for the computer it
 runs on; when their versions change, add the other platforms' checksums from nodejs.org (`SHASUMS256.txt`) and the
-Binaryen GitHub release (`.sha256` files).
+Binaryen GitHub release (`.sha256` files). In the same way, the macOS (arm64 and x64) entries of
+`org.jetbrains.compose.desktop:desktop-jvm-macos-*` and `org.jetbrains.skiko:skiko-awt-runtime-macos-*`, which tests and
+demos load on a Mac, are added by hand from the `.sha256` files on Maven Central (origin "Added by hand for macOS"); update
+them when the Compose or Skiko version changes.
 
 `./gradlew check` (and `build`) also runs detekt (static analysis and formatting; CI runs it by name) with the
 configuration in `config/detekt/detekt.yml`: detekt's defaults, ktlint's formatting rules in the IntelliJ IDEA (Kotlin
