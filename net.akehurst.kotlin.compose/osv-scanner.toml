@@ -1,5 +1,6 @@
-# Not-affected assessments for the vulnerability scan (DEP-05) of the Gradle build tooling listed in
-# verification-metadata.xml, owner-approved 2026-12-05. None of it is part of the published library.
+# Not-affected assessments for the vulnerability scan (DEP-05) of the Gradle build tooling, as listed in
+# the Gradle lock files and gradle/verification-metadata.xml (this file applies to every file below this
+# folder, except kotlin-js-store/, which has its own), owner-approved 2026-12-05. None of it is part of the published library.
 #
 # No expiry: check again when the dependency is updated, when an advisory changes, or when the
 # library starts to use the affected code (DEP-05).
