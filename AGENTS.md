@@ -91,8 +91,9 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
   `gradle/verification-keyring.keys`). After any change to a dependency or plug-in version,
   regenerate them as the README and the adoption guide ("Kotlin: Regenerating Dependency
   Verification Data") say: from an empty Gradle user home, sha256 first, then pgp; delete entries of
-  versions no longer used by hand; add the other platforms' Node.js and Binaryen checksums by hand;
-  keep the hand-written comments; and check the diff.
+  versions no longer used by hand; add the other platforms' Node.js and Binaryen checksums, and the
+  macOS Compose desktop and Skiko runtime checksums, by hand; keep the hand-written comments; and check
+  the diff.
 - A new advisory found by the OSV scan is fixed by moving to a fixed version where one exists.
   Otherwise check whether the vulnerable code is reachable, ask the owner, and record the accepted
   assessment with its reason in `osv-scanner.toml` at the top of the repository (Gradle and npm).
