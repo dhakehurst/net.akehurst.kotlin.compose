@@ -67,9 +67,9 @@ class test_PerformanceBaseline {
                     CompoundLayoutEngine().layout(state)
                     (System.nanoTime() - start) / 1e9
                 }.sorted()
-                val allocatedBefore = threadBean.getThreadAllocatedBytes(Thread.currentThread().id)
+                val allocatedBefore = threadBean.currentThreadAllocatedBytes
                 CompoundLayoutEngine().layout(state)
-                val allocatedMb = (threadBean.getThreadAllocatedBytes(Thread.currentThread().id) - allocatedBefore) / 1e6
+                val allocatedMb = (threadBean.currentThreadAllocatedBytes - allocatedBefore) / 1e6
                 val median = times[times.size / 2]
                 rows += "| $routing | 10 | $classes | $edges | ${"%.3f".format(median)} | ${"%.0f".format(allocatedMb)} |"
                 assertTrue(median < LIMIT_SECONDS.getValue(classes), "$routing, $classes classes: ${median}s is far over the baseline")

@@ -164,8 +164,14 @@ object ComposeEditorUtils {
         }
     }
 
-    fun annotateText(rawText: CharSequence, viewFirstLine: Int, viewLastLine: Int, lineTokens: Map<Int, List<EditorSegmentStyle>>, markers: List<TextMarkerDefault>): AnnotatedString {
-        return if (rawText.isEmpty()) {
+    fun annotateText(
+        rawText: CharSequence,
+        viewFirstLine: Int,
+        viewLastLine: Int,
+        lineTokens: Map<Int, List<EditorSegmentStyle>>,
+        markers: List<TextMarkerDefault>
+    ): AnnotatedString =
+        if (rawText.isEmpty()) {
             AnnotatedString(rawText.toString())
         } else {
             // lines from textLayoutResult are possible different to actual ines in text defined by EOL.
@@ -195,11 +201,10 @@ object ComposeEditorUtils {
                         TextDecorationStyle.STRAIGHT -> STRAIGHT.decorate(marker.style, offsetStart, offsetFinish, builder = this)
                         TextDecorationStyle.SQUIGGLY -> SQUIGGLY.decorate(marker.style, offsetStart, offsetFinish, builder = this)
                     }
-                    ss?.let { addStyle(it, offsetStart, offsetFinish) }
+                    addStyle(ss, offsetStart, offsetFinish)
                 }
             }
         }
-    }
 
     fun annotateTextWithGhost(
         rawText: CharSequence,
@@ -212,129 +217,127 @@ object ComposeEditorUtils {
         ghostText: String? = null,
         ghostTokens: Map<Int, List<EditorSegmentStyle>> = emptyMap(),
         replaceWholeText: Boolean = false
-    ): AnnotatedString {
-        return if (rawText.isEmpty()) {
-            AnnotatedString("")
+    ): AnnotatedString = if (rawText.isEmpty()) {
+        AnnotatedString("")
+    } else {
+        val rawLineMetrics = LineMetrics(rawText.toString())
+
+        // Recover clean text string limits for reference
+        val originalText = if (ghostPosition != -1 && ghostLength > 0 && (ghostPosition + ghostLength) <= rawText.length) {
+            StringBuilder(rawText).deleteRange(ghostPosition, ghostPosition + ghostLength).toString()
         } else {
-            val rawLineMetrics = LineMetrics(rawText.toString())
+            rawText.toString()
+        }
+        val originalLineMetrics = LineMetrics(originalText)
 
-            // Recover clean text string limits for reference
-            val originalText = if (ghostPosition != -1 && ghostLength > 0 && (ghostPosition + ghostLength) <= rawText.length) {
-                StringBuilder(rawText).deleteRange(ghostPosition, ghostPosition + ghostLength).toString()
-            } else {
-                rawText.toString()
+        buildAnnotatedString {
+            append(rawText)
+
+            // Tint original block background red if it's going to be replaced, have to do this first due to compose color blending rules
+            if (replaceWholeText && ghostPosition != -1) {
+                addStyle(
+                    style = SpanStyle(background = Color.Red.copy(alpha = 0.15f)),
+                    start = 0,
+                    end = ghostPosition
+                )
             }
-            val originalLineMetrics = LineMetrics(originalText)
 
-            buildAnnotatedString {
-                append(rawText)
-
-                // Tint original block background red if it's going to be replaced, have to do this first due to compose color blending rules
-                if (replaceWholeText && ghostPosition != -1) {
-                    addStyle(
-                        style = SpanStyle(background = Color.Red.copy(alpha = 0.15f)),
-                        start = 0,
-                        end = ghostPosition
-                    )
+            // Process base code layers normally
+            for (lineNum in viewFirstLine..viewLastLine) {
+                val (lineStartPos, lineFinishPos) = try {
+                    if (ghostPosition == -1) {
+                        rawLineMetrics.lineEnds(lineNum)
+                    } else {
+                        originalLineMetrics.lineEnds(lineNum)
+                    }
+                } catch (e: Exception) {
+                    continue
                 }
 
-                // Process base code layers normally
-                for (lineNum in viewFirstLine..viewLastLine) {
-                    val (lineStartPos, lineFinishPos) = try {
-                        if (ghostPosition == -1) {
-                            rawLineMetrics.lineEnds(lineNum)
-                        } else {
-                            originalLineMetrics.lineEnds(lineNum)
+                val toks = lineTokens.getOrElse(lineNum) { emptyList() }
+                for (tk in toks) {
+                    val origStart = lineStartPos + tk.start
+                    val origFinish = lineStartPos + tk.finish
+
+                    // Shift only applies in standard inline modes
+                    val offsetStart = if (ghostPosition != -1 && !replaceWholeText && origStart >= ghostPosition) origStart + ghostLength else origStart
+                    val offsetFinish = if (ghostPosition != -1 && !replaceWholeText && origFinish > ghostPosition) origFinish + ghostLength else origFinish
+
+                    val finalStart = offsetStart.coerceIn(0, rawText.length)
+
+                    // Blend the red tint over existing token backgrounds ---
+                    var styleToApply = tk.style
+                    if (replaceWholeText && ghostPosition != -1 && finalStart < ghostPosition) {
+                        if (tk.style.background != Color.Unspecified) {
+                            val redOverlay = Color.Red.copy(alpha = 0.15f)
+                            // compositeOver layers the source color cleanly ON TOP OF the destination color
+                            styleToApply = tk.style.copy(background = redOverlay.compositeOver(tk.style.background))
                         }
+                    }
+
+                    addStyle(styleToApply, finalStart, offsetFinish.coerceIn(0, rawText.length))
+                }
+            }
+
+            // 2. Map standard error markers
+            for (marker in markers) {
+                val origStart = marker.position
+                val origFinish = marker.position + marker.length
+
+                val offsetStart = if (ghostPosition != -1 && !replaceWholeText && origStart >= ghostPosition) origStart + ghostLength else origStart
+                val offsetFinish = if (ghostPosition != -1 && !replaceWholeText && origFinish > ghostPosition) origFinish + ghostLength else origFinish
+
+                val clampedStart = offsetStart.coerceIn(0, rawText.length)
+                val clampedFinish = offsetFinish.coerceIn(0, rawText.length)
+
+                when (marker.decoration) {
+                    TextDecorationStyle.NONE -> addStyle(marker.style, clampedStart, clampedFinish)
+                    TextDecorationStyle.STRAIGHT -> {
+                        val ss = STRAIGHT.decorate(marker.style, clampedStart, clampedFinish, builder = this)
+                        addStyle(ss, clampedStart, clampedFinish)
+                    }
+
+                    TextDecorationStyle.SQUIGGLY -> {
+                        val ss = SQUIGGLY.decorate(marker.style, clampedStart, clampedFinish, builder = this)
+                        addStyle(ss, clampedStart, clampedFinish)
+                    }
+                }
+            }
+
+            // 4. Map the granular Ghost Text tokens onto the appended space
+            if (ghostPosition != -1 && ghostLength > 0 && ghostText != null) {
+                val ghostLineMetrics = LineMetrics(ghostText)
+                val ghostNewLines = ghostText.count { it == '\n' }
+
+                // Account for our structural layout padding newline '\n'
+                val actualInsertionOffset = if (replaceWholeText) ghostPosition + 1 else ghostPosition
+
+                for (gLineNum in 0..ghostNewLines) {
+                    val (gLineStart, gLineFinish) = try {
+                        ghostLineMetrics.lineEnds(gLineNum)
                     } catch (e: Exception) {
                         continue
                     }
 
-                    val toks = lineTokens.getOrElse(lineNum) { emptyList() }
-                    for (tk in toks) {
-                        val origStart = lineStartPos + tk.start
-                        val origFinish = lineStartPos + tk.finish
+                    val gToks = ghostTokens.getOrElse(gLineNum) { emptyList() }
+                    for (tk in gToks) {
+                        val absoluteGhostStart = actualInsertionOffset + gLineStart + tk.start
+                        val absoluteGhostFinish = actualInsertionOffset + gLineStart + tk.finish
 
-                        // Shift only applies in standard inline modes
-                        val offsetStart = if (ghostPosition != -1 && !replaceWholeText && origStart >= ghostPosition) origStart + ghostLength else origStart
-                        val offsetFinish = if (ghostPosition != -1 && !replaceWholeText && origFinish > ghostPosition) origFinish + ghostLength else origFinish
+                        val finalStart = absoluteGhostStart.coerceIn(ghostPosition, rawText.length)
+                        val finalFinish = absoluteGhostFinish.coerceIn(ghostPosition, rawText.length)
 
-                        val finalStart = offsetStart.coerceIn(0, rawText.length)
+                        addStyle(tk.style, finalStart, finalFinish)
 
-                        // Blend the red tint over existing token backgrounds ---
-                        var styleToApply = tk.style
-                        if (replaceWholeText && ghostPosition != -1 && finalStart < ghostPosition) {
-                            if (tk.style.background != Color.Unspecified) {
-                                val redOverlay = Color.Red.copy(alpha = 0.15f)
-                                // compositeOver layers the source color cleanly ON TOP OF the destination color
-                                styleToApply = tk.style.copy(background = redOverlay.compositeOver(tk.style.background))
-                            }
-                        }
-
-                        addStyle(styleToApply, finalStart, offsetFinish.coerceIn(0, rawText.length))
-                    }
-                }
-
-                // 2. Map standard error markers
-                for (marker in markers) {
-                    val origStart = marker.position
-                    val origFinish = marker.position + marker.length
-
-                    val offsetStart = if (ghostPosition != -1 && !replaceWholeText && origStart >= ghostPosition) origStart + ghostLength else origStart
-                    val offsetFinish = if (ghostPosition != -1 && !replaceWholeText && origFinish > ghostPosition) origFinish + ghostLength else origFinish
-
-                    val clampedStart = offsetStart.coerceIn(0, rawText.length)
-                    val clampedFinish = offsetFinish.coerceIn(0, rawText.length)
-
-                    when (marker.decoration) {
-                        TextDecorationStyle.NONE -> addStyle(marker.style, clampedStart, clampedFinish)
-                        TextDecorationStyle.STRAIGHT -> {
-                            val ss = STRAIGHT.decorate(marker.style, clampedStart, clampedFinish, builder = this)
-                            ss?.let { addStyle(it, clampedStart, clampedFinish) }
-                        }
-
-                        TextDecorationStyle.SQUIGGLY -> {
-                            val ss = SQUIGGLY.decorate(marker.style, clampedStart, clampedFinish, builder = this)
-                            ss?.let { addStyle(it, clampedStart, clampedFinish) }
-                        }
-                    }
-                }
-
-                // 4. Map the granular Ghost Text tokens onto the appended space
-                if (ghostPosition != -1 && ghostLength > 0 && ghostText != null) {
-                    val ghostLineMetrics = LineMetrics(ghostText)
-                    val ghostNewLines = ghostText.count { it == '\n' }
-
-                    // Account for our structural layout padding newline '\n'
-                    val actualInsertionOffset = if (replaceWholeText) ghostPosition + 1 else ghostPosition
-
-                    for (gLineNum in 0..ghostNewLines) {
-                        val (gLineStart, gLineFinish) = try {
-                            ghostLineMetrics.lineEnds(gLineNum)
-                        } catch (e: Exception) {
-                            continue
-                        }
-
-                        val gToks = ghostTokens.getOrElse(gLineNum) { emptyList() }
-                        for (tk in gToks) {
-                            val absoluteGhostStart = actualInsertionOffset + gLineStart + tk.start
-                            val absoluteGhostFinish = actualInsertionOffset + gLineStart + tk.finish
-
-                            val finalStart = absoluteGhostStart.coerceIn(ghostPosition, rawText.length)
-                            val finalFinish = absoluteGhostFinish.coerceIn(ghostPosition, rawText.length)
-
-                            addStyle(tk.style, finalStart, finalFinish)
-
-                            // Blend a green tint background or alpha mask over the new code suggestion
-                            addStyle(
-                                style = SpanStyle(
-                                    color = tk.style.color.copy(alpha = 0.5f),
-                                    background = if (replaceWholeText) Color.Green.copy(alpha = 0.1f) else Color.Unspecified
-                                ),
-                                start = finalStart,
-                                end = finalFinish
-                            )
-                        }
+                        // Blend a green tint background or alpha mask over the new code suggestion
+                        addStyle(
+                            style = SpanStyle(
+                                color = tk.style.color.copy(alpha = 0.5f),
+                                background = if (replaceWholeText) Color.Green.copy(alpha = 0.1f) else Color.Unspecified
+                            ),
+                            start = finalStart,
+                            end = finalFinish
+                        )
                     }
                 }
             }

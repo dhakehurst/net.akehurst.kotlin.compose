@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -36,12 +37,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.window.PopupProperties
-import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import net.akehurst.kotlin.compose.editor.AutocompleteStateCompose.Companion.setOrAdd
 import net.akehurst.kotlin.compose.editor.api.*
 
 /**
@@ -53,19 +54,6 @@ fun String.fixLength(maxLen: Int) = when {
     maxLen >= this.length -> this
     0 == maxLen -> ""
     else -> this.substring(0, maxLen - 1) + "\u2026"
-}
-
-fun <T> MutableList<T>.setOrAdd(index: Int, element: T) {
-    when {
-        index < this.size -> this[index] = element
-        index == this.size -> this.add(element)
-        else -> {
-            while (this.size < index) {
-                this.add(-1 as T)
-            }
-            this.add(element)
-        }
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -189,6 +177,22 @@ class AutocompleteStateCompose(
     val getMenuOffset: () -> IntOffset,
     val insertText: (offset: Int, text: String) -> Unit
 ) : AutocompleteState {
+
+    companion object {
+        /** Sets the height of dropdown item [index], or adds it; any gap before it is filled with -1. */
+        internal fun MutableList<Int>.setOrAdd(index: Int, element: Int) {
+            when {
+                index < this.size -> this[index] = element
+                index == this.size -> this.add(element)
+                else -> {
+                    while (this.size < index) {
+                        this.add(-1)
+                    }
+                    this.add(element)
+                }
+            }
+        }
+    }
 
     var requestAutocompleteSuggestions: AutocompleteFunction = { _, _ -> }
 

@@ -15,12 +15,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState
-import net.akehurst.kotlin.compose.layout.ladder.LadderGroup
 import net.akehurst.kotlin.compose.layout.ladder.LadderEvent
+import net.akehurst.kotlin.compose.layout.ladder.LadderGroup
 import net.akehurst.kotlin.compose.layout.ladder.LadderLayoutColors
 import net.akehurst.kotlin.compose.layout.ladder.LadderLayoutView
 import net.akehurst.kotlin.compose.layout.ladder.LadderRung

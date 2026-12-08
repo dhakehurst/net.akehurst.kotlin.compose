@@ -604,7 +604,7 @@ class test_SugiyamaLayout_EdgePositioning {
         listOf(e12, e13, e23).forEach { edge ->
             val route = actual.edgeRoutes[edge]
             assertNotNull(route, "Edge ${edge.id} should have a route")
-            assertTrue(route!!.size >= 2, "Edge ${edge.id} route should have at least 2 points")
+            assertTrue(2 <= route.size, "Edge ${edge.id} route should have at least 2 points")
         }
     }
 

@@ -80,6 +80,8 @@ use `http` in the owner's URL. Findings that were there when detekt was added ar
 `detekt-baseline.xml`; a new finding fails the build. `./gradlew detekt --auto-correct` fixes most formatting findings.
 CodeQL analyses the JVM code in CI.
 
+Compiler warnings fail the build in every Kotlin compilation of every project (main, test and demo code).
+
 ## Releasing
 
 Releases are built and published only by the `Release` workflow (`.github/workflows/release.yml`), which
@@ -87,8 +89,9 @@ the owner starts by hand from `main`, once the version and every `net.akehurst` 
 `gradle/libs.versions.toml` are release versions. It refuses a version that already has a tag, a GitHub
 release or draft, or a POM on Maven Central. It runs the tests, signs every publication with the key held
 in the `release` environment, and uploads one deployment to the Central Portal, which is not released
-until the owner publishes it there. Each library is published with its CycloneDX SBOM. The workflow then
-creates a draft GitHub release; publishing that draft creates the tag `v<version>`. The SHA-256 checksums
+until the owner publishes it there. Each library is published with its CycloneDX SBOM, which names the
+owner as both manufacturer and supplier. The workflow then creates a draft GitHub release; publishing that
+draft creates the tag `v<version>`. The SHA-256 checksums
 of exactly what was published are attested (GitHub build provenance); check a file with
 `gh attestation verify <file> --repo dhakehurst/net.akehurst.kotlin.compose`. The builds are
 reproducible: the artefacts record the commit they were built from, not the time, so rebuilding a release

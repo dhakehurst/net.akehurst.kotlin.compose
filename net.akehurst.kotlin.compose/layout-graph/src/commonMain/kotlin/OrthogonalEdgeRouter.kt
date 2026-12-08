@@ -139,7 +139,7 @@ class OrthogonalEdgeRouter(
             fun inside(id: String, otherId: String): Set<String> {
                 val host = nodesById[id]?.borderHostId
                 val inward = host != null && (otherId == host || host in ancestors(otherId))
-                return if (inward) ancestors(id) + host!! else ancestors(id)
+                return if (inward) ancestors(id) + host else ancestors(id)
             }
             val confine = (inside(edge.sourceId, edge.targetId) intersect inside(edge.targetId, edge.sourceId))
                 .mapNotNull { rectById[it] }

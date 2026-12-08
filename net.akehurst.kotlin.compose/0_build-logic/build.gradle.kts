@@ -56,3 +56,12 @@ tasks.register("resolveAndLockAll") {
 
 project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${project.name}")
 
+
+// Compiler warnings fail the build (KMP-10), as in the projects that use these conventions.
+kotlin {
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+        // The wasmJs target of the Kotlin Gradle plug-in is still marked experimental.
+        optIn.add("org.jetbrains.kotlin.gradle.ExperimentalWasmDsl")
+    }
+}

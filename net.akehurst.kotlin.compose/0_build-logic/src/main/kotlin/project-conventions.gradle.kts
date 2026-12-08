@@ -234,8 +234,9 @@ tasks.withType<org.cyclonedx.gradle.CyclonedxDirectTask>().configureEach {
     includeConfigs.set(listOf("jvmRuntimeClasspath", "jsRuntimeClasspath", "wasmJsRuntimeClasspath"))
     projectType.set(org.cyclonedx.model.Component.Type.LIBRARY)
     failOnUnresolvedDependencies.set(true) // never publish an SBOM with components missing
-    // Manufacturer (creator) of the libraries, as metadata.manufacturer (DEP-09). Plug-in 3.6.1 has no
-    // setting for metadata.supplier. Suppliers of dependencies come from their POMs.
+    // Manufacturer (creator) of the libraries, as metadata.manufacturer (DEP-09). The owner also supplies
+    // them (publishes them on Maven Central), so metadata.supplier is the same (KMP-08): plug-in 3.6.1 has
+    // no setting for it, so it is added below. Suppliers of dependencies come from their POMs.
     organizationalEntity.set(org.cyclonedx.model.OrganizationalEntity().apply {
         name = "Dr. David H. Akehurst"
         urls = listOf("https://github.com/dhakehurst/net.akehurst.kotlin.compose")
@@ -244,6 +245,17 @@ tasks.withType<org.cyclonedx.gradle.CyclonedxDirectTask>().configureEach {
     // place of the time the SBOM was written.
     includeBomSerialNumber.set(false)
     includeBuildSystem.set(false)
+    doLast {
+        // metadata.supplier, a copy of metadata.manufacturer (in the XML, directly after it, as the schema
+        // orders them). Fails if the plug-in's output format changes, rather than silently leaving it out.
+        fun java.io.File.addSupplier(regex: Regex, supplier: (MatchResult) -> String) {
+            val text = readText()
+            val match = checkNotNull(regex.find(text)) { "No SBOM manufacturer found in $this" }
+            writeText(text.replaceRange(match.range, supplier(match)))
+        }
+        jsonOutput.get().asFile.addSupplier(Regex(""""manufacturer"(\s*:\s*\{[^{}]*\})""")) { "${it.value},\n    \"supplier\"${it.groupValues[1]}" }
+        xmlOutput.get().asFile.addSupplier(Regex("<manufacturer>([^<]*(?:<(?!/manufacturer>)[^<]*)*)</manufacturer>")) { "${it.value}\n    <supplier>${it.groupValues[1]}</supplier>" }
+    }
     val sbomTime = gitCommitTime
     if ("unknown" != sbomTime) doLast {
         // Fails if the plug-in's output format changes, rather than silently losing reproducibility.
