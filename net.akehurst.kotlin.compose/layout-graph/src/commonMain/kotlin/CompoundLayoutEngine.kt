@@ -782,6 +782,11 @@ class CompoundLayoutEngine(
     /** Space between border nodes on the same side, and between them and the corners. */
     private val borderNodeGap = 8.0
 
+    private companion object {
+        /** How many times ports are placed again so that the two ports of an edge between ports line up. */
+        const val PORT_ALIGN_PASSES = 3
+    }
+
     private fun labelGaps(portAlong: Double) = PortLabelGaps.of(portAlong, config.portLabelGap, config.edgeRouter.margin)
 
     /** Index into (left, top, right, bottom) lists. */
@@ -890,12 +895,39 @@ class CompoundLayoutEngine(
             return GraphPoint(n.globalX + n.width / 2.0, n.globalY + n.height / 2.0)
         }
 
-        // Centres of the nodes at the other end of each border node's edges.
-        val otherEnds = mutableMapOf<String, MutableList<GraphPoint>>()
+        // Centres of the nodes at the other end of each border node's edges; a port that is not placed yet stands for
+        // its owner.
+        val otherEndIds = mutableMapOf<String, MutableList<String>>()
         edgeDescriptors.sortedBy { it.edgeId }.forEach { e ->
-            if (e.sourceId in index.borderHostByNodeId) centreOf(e.targetId)?.let { otherEnds.getOrPut(e.sourceId) { mutableListOf() }.add(it) }
-            if (e.targetId in index.borderHostByNodeId) centreOf(e.sourceId)?.let { otherEnds.getOrPut(e.targetId) { mutableListOf() }.add(it) }
+            if (e.sourceId in index.borderHostByNodeId) otherEndIds.getOrPut(e.sourceId) { mutableListOf() }.add(e.targetId)
+            if (e.targetId in index.borderHostByNodeId) otherEndIds.getOrPut(e.targetId) { mutableListOf() }.add(e.sourceId)
         }
+        val firstEnds = otherEndIds.mapValues { (_, ids) -> ids.mapNotNull { centreOf(it) } }
+        // Sides and order along them chosen when the ports were first placed; kept when they are placed again (the layout
+        // made room for them, and a new order could make edges cross).
+        val placedSides = mutableMapOf<String, BorderSide>()
+        val placedAlong = mutableMapOf<String, Double>()
+        // The side of its port each label went on the first time, kept likewise.
+        val labelSides = mutableMapOf<String, Boolean>()
+
+        // Once the ports are placed, a port whose only edge goes to another port aims at that port: at the point midway
+        // between them when that port has only this edge too and got where it aimed last time (so both line up where
+        // their owners leave room), else at where that port is. Every other port keeps what it aimed at.
+        val lastAims = mutableMapOf<String, GraphPoint>()
+        fun alongOf(portId: String, p: GraphPoint) = if (BorderSide.LEFT == placedSides[portId] || BorderSide.RIGHT == placedSides[portId]) p.y else p.x
+        fun reachedAim(portId: String, at: GraphPoint): Boolean =
+            lastAims[portId]?.let { boundaryEpsilon > abs(alongOf(portId, it) - alongOf(portId, at)) } ?: true
+        fun alignedEnds(): Map<String, List<GraphPoint>> = firstEnds.mapValues { (portId, ends) ->
+            val otherId = otherEndIds.getValue(portId).singleOrNull()?.let { collapsedRedirectMap[it] ?: it }
+            val own = centreOf(portId)
+            val other = otherId?.takeIf { it in index.borderHostByNodeId }?.let { centreOf(it) }
+            when {
+                null == own || null == other -> ends
+                1 == otherEndIds[otherId]?.size && reachedAim(otherId, other) -> listOf(GraphPoint((own.x + other.x) / 2.0, (own.y + other.y) / 2.0))
+                else -> listOf(other)
+            }
+        }.also { aims -> aims.forEach { (id, ends) -> ends.singleOrNull()?.let { lastAims[id] = it } } }
+        var otherEnds = firstEnds
 
         // A port's own ports connect through it, so their other ends count for it too.
         fun endsWithNested(id: String): List<GraphPoint> =
@@ -915,7 +947,7 @@ class CompoundLayoutEngine(
                 val ends = endsWithNested(node.id)
                 val meanX = if (ends.isEmpty()) hostCx else ends.sumOf { it.x } / ends.size
                 val meanY = if (ends.isEmpty()) hostCy else ends.sumOf { it.y } / ends.size
-                val chosen = node.side ?: knownBorderSides[node.id] ?: if (ends.isEmpty()) {
+                val chosen = node.side ?: placedSides[node.id] ?: knownBorderSides[node.id] ?: if (ends.isEmpty()) {
                     listOf(BorderSide.RIGHT, BorderSide.LEFT, BorderSide.BOTTOM, BorderSide.TOP)
                         .minBy { countBySide[hostId to it] ?: 0 }
                 } else {
@@ -944,7 +976,7 @@ class CompoundLayoutEngine(
                 val header = graphLayouts[host.nodeId]?.let { g -> g.globalOffsetY - g.shiftY - host.globalY } ?: 0.0
                 val lo = (if (horizontal) host.globalX else host.globalY + header) + borderNodeGap
                 val hi = (if (horizontal) host.globalX + host.width else host.globalY + host.height) - borderNodeGap
-                val sorted = group.sortedWith(compareBy({ it.ideal }, { it.node.id }))
+                val sorted = group.sortedWith(compareBy({ placedAlong[it.node.id] ?: it.ideal }, { it.ideal }, { it.node.id }))
                 fun footprint(item: Item) = borderFootprintsById[item.node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
                 fun portAlong(item: Item) = borderSizesById.getValue(item.node.id).let { if (horizontal) it.width else it.height }
                 fun labelAlong(item: Item) = portLabelSizesById[item.node.id]?.let { if (horizontal) it.width else it.height }
@@ -954,7 +986,9 @@ class CompoundLayoutEngine(
                     val endsAlong = endsWithNested(item.node.id).map { if (horizontal) it.x else it.y }
                     val before = if (horizontal) 0.0 < fp[0] else 0.0 < fp[1]
                     val after = if (horizontal) 0.0 < fp[2] else 0.0 < fp[3]
-                    item.node.id to labelBeforePort(endsAlong, item.ideal, before, after)
+                    item.node.id to labelSides.getOrPut(item.node.id) {
+                        labelBeforePort(endsAlong, item.ideal, before, after)
+                    }
                 }
 
                 // Room taken along the side by the port's label, and before the port (when the label goes before it).
@@ -1045,10 +1079,27 @@ class CompoundLayoutEngine(
         }
 
         // Ports first, then ports on those ports, and so on.
-        var level = borderNodes.toList()
-        while (level.isNotEmpty()) {
-            placeLevel(level)
-            level = level.flatMap { (port, _, graphId) -> port.ports.map { Triple(it, port.id, graphId) } }
+        fun placeAll() {
+            var level = borderNodes.toList()
+            while (level.isNotEmpty()) {
+                placeLevel(level)
+                level = level.flatMap { (port, _, graphId) -> port.ports.map { Triple(it, port.id, graphId) } }
+            }
+        }
+        placeAll()
+        // Then again, with edges between ports aiming the two ports at each other, on the sides chosen the first time.
+        if (edgeDescriptors.any { it.sourceId in index.borderHostByNodeId && it.targetId in index.borderHostByNodeId }) {
+            nodeLayouts.values.forEach { n ->
+                val side = n.borderSide
+                if (null != n.borderHostId && null != side) {
+                    placedSides[n.nodeId] = side
+                    placedAlong[n.nodeId] = if (BorderSide.TOP == side || BorderSide.BOTTOM == side) n.globalX + n.width / 2.0 else n.globalY + n.height / 2.0
+                }
+            }
+            repeat(PORT_ALIGN_PASSES) {
+                otherEnds = alignedEnds()
+                placeAll()
+            }
         }
     }
 

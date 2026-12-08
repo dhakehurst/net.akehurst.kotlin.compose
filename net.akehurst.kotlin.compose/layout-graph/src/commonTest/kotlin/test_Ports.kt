@@ -267,4 +267,27 @@ class test_Ports {
         assertEquals(0.0, bottom, eps)
         assertEquals(20.0, left, eps)
     }
+
+    @Test
+    fun the_two_ports_of_an_edge_between_ports_line_up() {
+        // B and C share the layer below A, so B's centre is not below A's: the ports aim at each other and the edge is
+        // straight. B is wide enough for Q to meet P halfway, or (60 wide) too narrow, so P goes to where Q can be.
+        listOf(160.0, 60.0).forEach { bWidth -> assertPortsLineUp(bWidth) }
+    }
+
+    private fun assertPortsLineUp(bWidth: Double) {
+        val root = GraphLayoutCompoundGraph("root")
+        root.nodes["A"] = node("A", w = 240.0, h = 60.0, ports = listOf(port("P", BorderSide.BOTTOM)))
+        root.nodes["B"] = node("B", w = bWidth, h = 60.0, ports = listOf(port("Q", BorderSide.TOP)))
+        root.nodes["C"] = node("C", w = 160.0, h = 60.0)
+        root.edges["pq"] = edge("pq", "P", "Q")
+        root.edges["ac"] = edge("ac", "A", "C")
+        val r = layout(root)
+        val p = r.nodeLayoutsById.getValue("P")
+        val q = r.nodeLayoutsById.getValue("Q")
+        assertTrue(20.0 < abs(r.nodeLayoutsById.getValue("A").cx() - r.nodeLayoutsById.getValue("B").cx()), "$bWidth: B is not straight below A")
+        assertEquals(p.cx(), q.cx(), eps, "$bWidth: P and Q line up")
+        val route = r.edgeRoutesByEdgeId.getValue("pq")
+        assertTrue(route.all { abs(it.x - route.first().x) < eps }, "$bWidth: the edge is straight: $route")
+    }
 }
