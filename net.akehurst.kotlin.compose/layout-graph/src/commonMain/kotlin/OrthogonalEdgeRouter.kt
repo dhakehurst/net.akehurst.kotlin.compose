@@ -61,6 +61,11 @@ class OrthogonalEdgeRouter(
 
     private val eps = 1e-6
 
+    private companion object {
+        /** Extra room on each side of a corridor to a port, so its centre line is clearly outside obstacles. */
+        const val CORRIDOR_SLACK = 0.5
+    }
+
     private data class Rect(val left: Double, val top: Double, val right: Double, val bottom: Double) {
         val cx get() = (left + right) / 2.0
         val cy get() = (top + bottom) / 2.0
@@ -117,10 +122,10 @@ class OrthogonalEdgeRouter(
                         ancestors(n.id).none { it == edge.sourceId || it == edge.targetId }
                 }
                 .sortedBy { it.id }
-                .map { n ->
+                .flatMap { n ->
                     trimmedHost(nodesById[edge.sourceId], n.id, rectById)
                         ?: trimmedHost(nodesById[edge.targetId], n.id, rectById)
-                        ?: rectById.getValue(n.id)
+                        ?: listOf(rectById.getValue(n.id))
                 }
             // Containers the edge is inside of: it may cross their band, but should not run along it.
             val bands = (sourceAncestors + targetAncestors).sorted().mapNotNull { id ->
@@ -152,20 +157,48 @@ class OrthogonalEdgeRouter(
     }
 
     /**
-     * The obstacle of [hostId] for an edge of [end], when [end] is on [hostId]'s outline inside its bounding box:
-     * the box without the part beyond the outline at [end]. Null otherwise.
+     * The obstacles of [hostId] for an edge of [end], when [end] is on [hostId]'s outline inside its bounding box:
+     * the box with a corridor from the box side to the outline in front of [end], just wide enough (with the
+     * obstacle [margin]) for a route along [end]'s centre line. Null otherwise.
      */
-    private fun trimmedHost(end: RouterNode?, hostId: String, rectById: Map<String, Rect>): Rect? {
+    private fun trimmedHost(end: RouterNode?, hostId: String, rectById: Map<String, Rect>): List<Rect>? {
         val line = end?.borderLine?.takeIf { hostId == end.borderHostId }
         val r = rectById.getValue(hostId)
+        val port = end?.let { rectById[it.id] }
         return when {
-            null == line -> null
-            BorderSide.TOP == end.borderSide -> r.copy(top = min(max(r.top, line), r.bottom))
-            BorderSide.BOTTOM == end.borderSide -> r.copy(bottom = max(min(r.bottom, line), r.top))
-            BorderSide.LEFT == end.borderSide -> r.copy(left = min(max(r.left, line), r.right))
-            BorderSide.RIGHT == end.borderSide -> r.copy(right = max(min(r.right, line), r.left))
+            null == line || null == port -> null
+            BorderSide.TOP == end.borderSide -> {
+                val l = min(max(r.top, line), r.bottom)
+                listOf(r.copy(top = l)) + beside(r.left, r.right, port.cx) { a, b -> Rect(a, r.top, b, l) }
+            }
+            BorderSide.BOTTOM == end.borderSide -> {
+                val l = max(min(r.bottom, line), r.top)
+                listOf(r.copy(bottom = l)) + beside(r.left, r.right, port.cx) { a, b -> Rect(a, l, b, r.bottom) }
+            }
+            BorderSide.LEFT == end.borderSide -> {
+                val l = min(max(r.left, line), r.right)
+                listOf(r.copy(left = l)) + beside(r.top, r.bottom, port.cy) { a, b -> Rect(r.left, a, l, b) }
+            }
+            BorderSide.RIGHT == end.borderSide -> {
+                val l = max(min(r.right, line), r.left)
+                listOf(r.copy(right = l)) + beside(r.top, r.bottom, port.cy) { a, b -> Rect(l, a, r.right, b) }
+            }
             else -> null
         }
+    }
+
+    /**
+     * The parts of the span [lo]..[hi] on either side of a corridor centred on [centre], made into rectangles by
+     * [rect]. The corridor is 2 * ([margin] + [CORRIDOR_SLACK]) wide, so after inflating by [margin] the centre
+     * line stays free.
+     */
+    private fun beside(lo: Double, hi: Double, centre: Double, rect: (Double, Double) -> Rect): List<Rect> {
+        val gapLo = centre - margin - CORRIDOR_SLACK
+        val gapHi = centre + margin + CORRIDOR_SLACK
+        return listOfNotNull(
+            if (gapLo > lo) rect(lo, gapLo) else null,
+            if (hi > gapHi) rect(gapHi, hi) else null,
+        )
     }
 
     private fun selfLoop(r: Rect): List<GraphPoint> {

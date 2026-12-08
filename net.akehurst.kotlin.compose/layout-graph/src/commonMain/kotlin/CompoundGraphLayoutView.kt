@@ -291,8 +291,9 @@ private fun CompoundGraphLayoutViewContent(
     // Everything below draws this; measurements are reported against the target layout only.
     val layoutResult = drawn.layout
     val portsByHost = remember(layoutResult) { portsByHostId(layoutResult) }
-    // The graph's outlines; a change to them changes the graph, so it gives a new layout.
-    val outlineById = remember(layoutResult) { state.root.nonRectangleOutlines() }
+    // The outlines of the graph copy the target layout was made from: once per layout, not per animation frame,
+    // and never from a newer graph than the one laid out.
+    val outlineById = remember(targetLayout) { computedLayout?.first?.model?.root?.nonRectangleOutlines().orEmpty() }
 
     // Containers first so their composable content sits behind leaf-node content in z-order.
     // Also paint shallower containers first so parent backgrounds do not cover child containers.

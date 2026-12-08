@@ -66,6 +66,8 @@ class test_NodeOutline {
         val diamond = NodeOutline.Polygon.DIAMOND
         assertPoint(25.0, 25.0, diamond.firstHit(box, GraphPoint(25.0, -20.0), GraphPoint(25.0, 50.0)))
         assertPoint(0.0, 50.0, diamond.firstHit(box, GraphPoint(-20.0, 50.0), GraphPoint(50.0, 50.0)))
+        // A ray that starts inside meets the outline at once, as for the other outlines.
+        assertPoint(50.0, 40.0, diamond.firstHit(box, GraphPoint(50.0, 40.0), GraphPoint(50.0, -20.0)), "from inside")
         assertFailsWith<IllegalArgumentException> { NodeOutline.Polygon(listOf(GraphPoint.ZERO, GraphPoint(1.0, 1.0))) }
     }
 
@@ -106,6 +108,94 @@ class test_NodeOutline {
         }
     }
 
+    /** Points every 1 unit along [route], without its two end points' own segments' ends. */
+    private fun samples(route: List<GraphPoint>): List<GraphPoint> = route.zipWithNext().flatMap { (p, q) ->
+        val n = maxOf(1, kotlin.math.ceil(kotlin.math.hypot(q.x - p.x, q.y - p.y)).toInt())
+        (0..n).map { i -> GraphPoint(p.x + (q.x - p.x) * i / n, p.y + (q.y - p.y) * i / n) }
+    }
+
+    @Test
+    fun edge_ends_stop_at_rounded_and_polygon_outlines() {
+        listOf(EdgeRouting.RECTILINEAR, EdgeRouting.DIRECT).forEach { routing ->
+            val root = GraphLayoutCompoundGraph("root")
+            root.nodes["R"] = GraphLayoutCompoundNode("R", widthHint = 120.0, heightHint = 60.0, outline = NodeOutline.RoundedRectangle(20.0))
+            root.nodes["D"] = GraphLayoutCompoundNode("D", widthHint = 80.0, heightHint = 80.0, outline = NodeOutline.Polygon.DIAMOND)
+            root.nodes["X"] = GraphLayoutCompoundNode("X", widthHint = 60.0, heightHint = 40.0)
+            root.nodes["Y"] = GraphLayoutCompoundNode("Y", widthHint = 60.0, heightHint = 40.0)
+            root.edges["rd"] = GraphLayoutCompoundEdge("rd", "R", "D")
+            root.edges["xr"] = GraphLayoutCompoundEdge("xr", "X", "R")
+            root.edges["yr"] = GraphLayoutCompoundEdge("yr", "Y", "R")
+            val r = CompoundLayoutEngine().layout(GraphLayoutCompoundGraphState(id = "s", routing = routing, root = root))
+            fun box(id: String) = r.nodeLayoutsById.getValue(id).let { OutlineBox(it.globalX, it.globalY, it.width, it.height) }
+
+            // A point is on an outline when the ray from just outside it, through it, meets the outline there.
+            fun assertOnOutline(outline: NodeOutline, id: String, end: GraphPoint, next: GraphPoint, message: String) {
+                val hit = assertNotNull(outline.firstHit(box(id), next, end), message)
+                assertEquals(end.x, hit.x, 1e-6, "$message x")
+                assertEquals(end.y, hit.y, 1e-6, "$message y")
+                val b = box(id)
+                // Not the bounding box corner region: the point is inside the box.
+                assertTrue(end.x >= b.x - eps && end.x <= b.x + b.width + eps && end.y >= b.y - eps && end.y <= b.y + b.height + eps, message)
+            }
+            val rd = r.edgeRoutesByEdgeId.getValue("rd")
+            assertOnOutline(NodeOutline.RoundedRectangle(20.0), "R", rd.first(), rd[1], "$routing rd start")
+            assertOnOutline(NodeOutline.Polygon.DIAMOND, "D", rd.last(), rd[rd.lastIndex - 1], "$routing rd end")
+            listOf("xr", "yr").forEach { id ->
+                val route = r.edgeRoutesByEdgeId.getValue(id)
+                assertOnOutline(NodeOutline.RoundedRectangle(20.0), "R", route.last(), route[route.lastIndex - 1], "$routing $id end")
+            }
+        }
+    }
+
+    @Test
+    fun edges_to_ports_on_an_ellipse_stay_out_of_it() {
+        // A port near the end of the top side: the ellipse is higher than the port beside it, towards the middle.
+        listOf(BorderSide.TOP, BorderSide.RIGHT).forEach { side ->
+            val root = GraphLayoutCompoundGraph("root")
+            root.nodes["Host"] = GraphLayoutCompoundNode(
+                "Host", widthHint = 240.0, heightHint = 120.0, outline = NodeOutline.Ellipse,
+                ports = listOf(
+                    GraphLayoutCompoundPort("P1", side, widthHint = 14.0, heightHint = 14.0),
+                    GraphLayoutCompoundPort("P2", side, widthHint = 14.0, heightHint = 14.0),
+                    GraphLayoutCompoundPort("P3", side, widthHint = 14.0, heightHint = 14.0),
+                )
+            )
+            listOf("A", "B", "C").forEach { root.nodes[it] = GraphLayoutCompoundNode(it, widthHint = 60.0, heightHint = 30.0) }
+            root.edges["a"] = GraphLayoutCompoundEdge("a", "A", "P1")
+            root.edges["b"] = GraphLayoutCompoundEdge("b", "B", "P2")
+            root.edges["c"] = GraphLayoutCompoundEdge("c", "C", "P3")
+            val r = CompoundLayoutEngine().layout(GraphLayoutCompoundGraphState(id = "s", root = root))
+            val host = r.nodeLayoutsById.getValue("Host")
+            listOf("a" to "P1", "b" to "P2", "c" to "P3").forEach { (e, p) ->
+                val route = r.edgeRoutesByEdgeId.getValue(e)
+                val port = r.nodeLayoutsById.getValue(p)
+                // Every point of the route outside the port is outside the ellipse (allowing for rounding).
+                val inPortX = { q: GraphPoint -> port.globalX - eps <= q.x && port.globalX + port.width + eps >= q.x }
+                val inPortY = { q: GraphPoint -> port.globalY - eps <= q.y && port.globalY + port.height + eps >= q.y }
+                samples(route).filter { q -> !(inPortX(q) && inPortY(q)) }.forEach { q ->
+                    assertTrue(1.0 - 1e-3 <= onEllipse(host, q), "$side $e enters the ellipse at $q")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun router_keeps_edges_of_a_port_on_an_ellipse_out_of_it() {
+        // Host's ellipse is at y = 20.3 at x = 30, where P sits (straddling), and at y = 0 in the middle. Q is level
+        // with the strip between the box top and P, so a route along that strip would cross the ellipse.
+        val line = 60.0 - 60.0 * sqrt(1.0 - (90.0 / 120.0) * (90.0 / 120.0))
+        val nodes = listOf(
+            RouterNode("Host", 0.0, 0.0, 240.0, 120.0, null),
+            RouterNode("P", 23.0, line - 7.0, 14.0, 14.0, null, borderHostId = "Host", borderSide = BorderSide.TOP, borderLine = line),
+            RouterNode("Q", 300.0, 5.0, 40.0, 20.0, null),
+        )
+        val route = OrthogonalEdgeRouter().route(nodes, listOf(RouterEdge("e", "P", "Q"))).getValue("e")
+        val host = CompoundNodeLayout("Host", "root", 0.0, 0.0, 0.0, 0.0, 240.0, 120.0, false)
+        samples(route).filter { it.y < line - 7.0 - eps }.forEach { q ->
+            assertTrue(1.0 - 1e-3 <= onEllipse(host, q), "route enters the ellipse at $q: $route")
+        }
+    }
+
     @Test
     fun ports_sit_on_their_owners_outline() {
         val root = GraphLayoutCompoundGraph("root")
@@ -127,5 +217,9 @@ class test_NodeOutline {
         // L is outside: its right side touches the ellipse at its centre height.
         assertEquals(1.0, onEllipse(host, GraphPoint(l.globalX + l.width, l.globalY + l.height / 2.0)), 1e-6, "L touches the ellipse")
         assertTrue(t.globalY + t.height / 2.0 >= host.globalY - eps)
+        // The edge to T ends at T, from outside the ellipse.
+        val xt = r.edgeRoutesByEdgeId.getValue("xt")
+        assertTrue(xt.last().y <= t.globalY + eps, "xt ends at the top of T")
+        assertTrue(1.0 <= onEllipse(host, xt[xt.lastIndex - 1]), "xt comes from outside the ellipse")
     }
 }
