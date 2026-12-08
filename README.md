@@ -80,6 +80,8 @@ use `http` in the owner's URL. Findings that were there when detekt was added ar
 `detekt-baseline.xml`; a new finding fails the build. `./gradlew detekt --auto-correct` fixes most formatting findings.
 CodeQL analyses the JVM code in CI.
 
+Compiler warnings fail the build in every Kotlin compilation of every project (main, test and demo code).
+
 ## Releasing
 
 Releases are built and published only by the `Release` workflow (`.github/workflows/release.yml`), which

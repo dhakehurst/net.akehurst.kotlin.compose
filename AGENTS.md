@@ -113,6 +113,8 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
 - Write code in `commonMain` where possible. Reach a platform API through `expect`/`actual`, and only
   where common code cannot do the job.
 - Do not add an annotation without asking the owner first.
+- Compiler warnings are errors in every Kotlin compilation (KMP-10). Fix the cause of a warning; an
+  opt-in or a suppression needs the owner's approval, like any annotation.
 - detekt runs in `check` and in CI (KMP-14). Fix every new finding; do not add findings to a
   `detekt-baseline.xml` or turn a rule off to make a change pass. To keep code that a rule flags on
   purpose, ask the owner, then use `@Suppress` with a comment saying why. The owner's style choices are in

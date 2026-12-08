@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import net.akehurst.kotlin.compose.components.SplitOrientation
 import net.akehurst.kotlinx.utils.UniqueIdentityGenerator
