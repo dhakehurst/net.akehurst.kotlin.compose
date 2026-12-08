@@ -30,7 +30,7 @@ object DemoLayoutPresets {
         SugiyamaChildLayout.HIERARCHY_BIASED
     )
     val orthogonalBiased = DemoLayoutPreset(
-        "orthogonal_biased", "Orthogonal biased", "SugiyamaChildLayout.ORTHOGONAL_BIASED: 110 dp, rectilinear routes inside the layout.",
+        "orthogonal_biased", "Orthogonal biased", "SugiyamaChildLayout.ORTHOGONAL_BIASED: 110 dp; its rectilinear routes show only with \"direct\" routing, on edges inside one container; the other routings reroute every edge.",
         SugiyamaChildLayout.ORTHOGONAL_BIASED
     )
     val compact = DemoLayoutPreset(
