@@ -32,7 +32,6 @@ import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState
 import net.akehurst.kotlin.compose.layout.graph.collapsibleChildGraphs
-import net.akehurst.kotlin.compose.layout.graph.toggleCollapsed
 import net.akehurst.kotlin.compose.layout.graph.InitialViewPlacement
 import net.akehurst.kotlin.compose.layout.ladder.LadderLayoutView
 import kotlin.time.Duration
@@ -54,9 +53,17 @@ fun DemoApp() {
     var presetB by remember { mutableStateOf(DemoLayoutPresets.compact) }
     var routingB by remember { mutableStateOf<EdgeRouting?>(null) }
 
+    // Collapse choices made in the sidebar, kept per scenario, so that view A, view B and a newly chosen preset
+    // all show the same containers collapsed.
+    var collapsedById by remember(selectedScenarioId) { mutableStateOf(emptyMap<String, Boolean>()) }
+
     // Compound state lives here so the sidebar can toggle collapse on it.
-    val compoundState = remember(selectedScenarioId, presetA, routingA) { selectedScenario.withPreset(presetA, routingA).toCompoundGraphState() }
-    val compoundStateB = remember(selectedScenarioId, presetB, routingB) { selectedScenario.withPreset(presetB, routingB).toCompoundGraphState() }
+    val compoundState = remember(selectedScenarioId, presetA, routingA) {
+        selectedScenario.withPreset(presetA, routingA).toCompoundGraphState().withCollapsed(collapsedById)
+    }
+    val compoundStateB = remember(selectedScenarioId, presetB, routingB) {
+        selectedScenario.withPreset(presetB, routingB).toCompoundGraphState().withCollapsed(collapsedById)
+    }
 
     Row(modifier = Modifier.fillMaxSize().background(Color(0xFFF6F6F6))) {
         Column(
@@ -91,7 +98,7 @@ fun DemoApp() {
                 }
             }
 
-            Text("Layout preset", style = MaterialTheme.typography.titleMedium)
+            Text(if (compare) "Preset A" else "Layout preset", style = MaterialTheme.typography.titleMedium)
             PresetChooser(presetA, routingA, { presetA = it }, { routingA = it })
             DebugToggle("Compare with a second preset (A/B)", compare) { compare = it }
             if (compare) {
@@ -114,8 +121,10 @@ fun DemoApp() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
                             checked = childGraph.isCollapsed,
-                            onCheckedChange = {
-                                compoundState.toggleCollapsed(childGraph.id)
+                            onCheckedChange = { collapsed ->
+                                collapsedById = collapsedById + (childGraph.id to collapsed)
+                                compoundState.withCollapsed(collapsedById)
+                                compoundStateB.withCollapsed(collapsedById)
                             }
                         )
                         Text(childGraph.id, style = MaterialTheme.typography.bodySmall)
@@ -301,3 +310,9 @@ internal fun rerunLayout(state: GraphLayoutCompoundGraphState): RerunStatus {
     }
 }
 
+
+/** Sets `isCollapsed` on each child graph named in [collapsedById]; others keep theirs. */
+internal fun GraphLayoutCompoundGraphState.withCollapsed(collapsedById: Map<String, Boolean>): GraphLayoutCompoundGraphState {
+    collapsibleChildGraphs().forEach { graph -> collapsedById[graph.id]?.let { graph.isCollapsed = it } }
+    return this
+}
