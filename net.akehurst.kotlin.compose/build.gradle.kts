@@ -139,3 +139,11 @@ subprojects {
         }
     }
 }
+
+// Compiler warnings fail the build (KMP-10), in every Kotlin compilation of every project: main, test and demo
+// code. Fix the cause of a warning; do not hide it (an opt-in or a suppression needs the owner's approval).
+subprojects {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+        compilerOptions.allWarningsAsErrors.set(true)
+    }
+}

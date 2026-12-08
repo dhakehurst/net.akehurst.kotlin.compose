@@ -27,11 +27,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.unit.dp
-import net.akehurst.kotlin.compose.editor.api.simple.EditorSegmentStyleSimple
 import net.akehurst.kotlin.compose.editor.api.TextDecorationStyle
+import net.akehurst.kotlin.compose.editor.api.simple.EditorSegmentStyleSimple
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,7 +60,7 @@ class test_EditorViewState {
         }
         waitForIdle()
         // scroll so that line 0 (where the marker starts) is out of view, but lines up to 40 are still marked
-        runOnUiThread { scrollState!!.dispatchRawDelta(scrollState!!.maxValue / 3f) }
+        runOnUiThread { scrollState!!.dispatchRawDelta(scrollState.maxValue / 3f) }
         waitForIdle()
         assertTrue(scrollState!!.value > 0, "the editor did not scroll")
 
@@ -130,13 +130,13 @@ class test_EditorViewState {
         var viewerState: net.akehurst.kotlin.compose.viewer.CodeViewerState? = null
         setContent {
             viewerState = state.collectAsState().viewerState
-            scrollState = viewerState!!.inputScrollState
+            scrollState = viewerState.inputScrollState
             Box(Modifier.size(300.dp, 200.dp).background(Color.White).testTag("editor")) {
                 CodeEditorView(editorState = state)
             }
         }
         waitForIdle()
-        runOnUiThread { scrollState!!.dispatchRawDelta(scrollState!!.maxValue.toFloat()) }
+        runOnUiThread { scrollState!!.dispatchRawDelta(scrollState.maxValue.toFloat()) }
         waitForIdle()
         assertTrue(scrollState!!.value > 0, "the editor did not scroll")
         val layout = viewerState!!

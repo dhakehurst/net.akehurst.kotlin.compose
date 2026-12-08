@@ -23,7 +23,7 @@ class test_SugiyamaLayout {
         // Verify edge route exists
         val route = actual.edgeRoutes[e12]
         assertNotNull(route)
-        assertTrue(route!!.size >= 2, "Edge route should have at least 2 points")
+        assertTrue(2 <= route.size, "Edge route should have at least 2 points")
     }
 
     @Test
@@ -110,7 +110,7 @@ class test_SugiyamaLayout {
         // Self-loop should have a route
         val selfLoopRoute = actual.edgeRoutes[e11]
         assertNotNull(selfLoopRoute)
-        assertTrue(selfLoopRoute!!.size >= 2, "Self-loop should have multiple points")
+        assertTrue(2 <= selfLoopRoute.size, "Self-loop should have multiple points")
     }
 
     @Test
@@ -163,7 +163,7 @@ class test_SugiyamaLayout {
         val route = actual.edgeRoutes[e12]
         assertNotNull(route)
         // Direct routing should have minimal points
-        assertTrue(route!!.size >= 2)
+        assertTrue(2 <= route.size)
     }
 
     @Test

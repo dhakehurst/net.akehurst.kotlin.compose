@@ -22,7 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import net.akehurst.kotlin.compose.components.LocalAkehurstButtonShape
 import net.akehurst.kotlin.compose.components.akehurstButtonShape
 import kotlin.test.Test

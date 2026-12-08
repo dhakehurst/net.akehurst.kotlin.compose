@@ -173,15 +173,15 @@ internal fun DrawScope.drawGraphEdges(
                     else -> {
                         // Convert measured viewport bounds to layout global space so they
                         // are in the same coordinate space as the stored route points.
-                        val srcLeft = (sourceBoundsViewport.left - globalToViewportOffsetX).toDouble()
-                        val srcTop = (sourceBoundsViewport.top - globalToViewportOffsetY).toDouble()
-                        val srcRight = (sourceBoundsViewport.right - globalToViewportOffsetX).toDouble()
-                        val srcBottom = (sourceBoundsViewport.bottom - globalToViewportOffsetY).toDouble()
+                        val srcLeft = sourceBoundsViewport.left - globalToViewportOffsetX
+                        val srcTop = sourceBoundsViewport.top - globalToViewportOffsetY
+                        val srcRight = sourceBoundsViewport.right - globalToViewportOffsetX
+                        val srcBottom = sourceBoundsViewport.bottom - globalToViewportOffsetY
 
-                        val dstLeft = (targetBoundsViewport.left - globalToViewportOffsetX).toDouble()
-                        val dstTop = (targetBoundsViewport.top - globalToViewportOffsetY).toDouble()
-                        val dstRight = (targetBoundsViewport.right - globalToViewportOffsetX).toDouble()
-                        val dstBottom = (targetBoundsViewport.bottom - globalToViewportOffsetY).toDouble()
+                        val dstLeft = targetBoundsViewport.left - globalToViewportOffsetX
+                        val dstTop = targetBoundsViewport.top - globalToViewportOffsetY
+                        val dstRight = targetBoundsViewport.right - globalToViewportOffsetX
+                        val dstBottom = targetBoundsViewport.bottom - globalToViewportOffsetY
 
                         // Use the actual measured node centers as the origin of each endpoint ray.
                         // This ensures the edge exits/enters the correct boundary regardless of
