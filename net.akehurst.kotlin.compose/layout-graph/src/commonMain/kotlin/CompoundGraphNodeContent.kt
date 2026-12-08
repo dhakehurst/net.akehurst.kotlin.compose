@@ -15,9 +15,61 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.roundToInt
+
+/**
+ * How far a node's ports reach into the node from each side of its border, in dp. Zero on a side where no
+ * port reaches inside.
+ *
+ * Read it in node content with [LocalNodePortReach], for example to draw a container's header below the
+ * ports on its top side, or to keep text clear of the ports on its left and right.
+ */
+data class NodePortReach(
+    val top: Dp = 0.dp,
+    val right: Dp = 0.dp,
+    val bottom: Dp = 0.dp,
+    val left: Dp = 0.dp,
+) {
+    companion object {
+        val NONE = NodePortReach()
+    }
+}
+
+/**
+ * The [NodePortReach] of the node whose content is being composed. [CompoundGraphLayoutView] provides it to
+ * each node's content; elsewhere it is [NodePortReach.NONE].
+ */
+val LocalNodePortReach = compositionLocalOf { NodePortReach.NONE }
+
+/** The ports of each node in [layoutResult], keyed by the id of the node they are on. */
+internal fun portsByHostId(layoutResult: CompoundLayoutResult): Map<String, List<CompoundNodeLayout>> =
+    layoutResult.nodeLayoutsById.values.filter { null != it.borderHostId }.groupBy { it.borderHostId!! }
+
+/**
+ * How far [ports] (the ports of [node]) reach inside it from each side, in the units of the layout:
+ * top, right, bottom, left. A port's side is the side the layout put it on, chosen or pinned.
+ */
+internal fun portReachInside(node: CompoundNodeLayout, ports: List<CompoundNodeLayout>): List<Double> {
+    var top = 0.0
+    var right = 0.0
+    var bottom = 0.0
+    var left = 0.0
+    ports.forEach { port ->
+        when (port.borderSide) {
+            BorderSide.TOP -> top = max(top, port.globalY + port.height - node.globalY)
+            BorderSide.BOTTOM -> bottom = max(bottom, node.globalY + node.height - port.globalY)
+            BorderSide.LEFT -> left = max(left, port.globalX + port.width - node.globalX)
+            BorderSide.RIGHT -> right = max(right, node.globalX + node.width - port.globalX)
+            null -> {}
+        }
+    }
+    return listOf(top, right, bottom, left)
+}
 
 /**
  * This function is a custom compose-layout for the childnodes.
@@ -107,6 +159,8 @@ internal fun NodeContent(
     node: CompoundNodeLayout,
     state: GraphLayoutCompoundGraphState,
     layoutResult: CompoundLayoutResult,
+    /** [portsByHostId] of [layoutResult]. */
+    portsByHostId: Map<String, List<CompoundNodeLayout>>,
     nodeCoordinatesById: MutableMap<String, LayoutCoordinates>,
     onChildHostMeasured: (String, ContainerChildHostMetrics) -> Unit,
     onContentMeasured: (String, GraphSize) -> Unit,
@@ -116,6 +170,13 @@ internal fun NodeContent(
     reportMetricsFor: CompoundLayoutResult?,
 ) {
     val content = state.nodeContentById[node.nodeId]
+    val density = LocalDensity.current
+    // layoutResult is in pixels here.
+    val ports = portsByHostId[node.nodeId].orEmpty()
+    val portReach = remember(node, ports, density) {
+        val (top, right, bottom, left) = portReachInside(node, ports)
+        with(density) { NodePortReach(top.toFloat().toDp(), right.toFloat().toDp(), bottom.toFloat().toDp(), left.toFloat().toDp()) }
+    }
     val alpha = nodeAlpha[node.nodeId] ?: 1f
     val alphaModifier = if (alpha < 1f) Modifier.graphicsLayer(alpha = alpha) else Modifier
     if (node.isContainer) {
@@ -188,6 +249,7 @@ internal fun NodeContent(
                                     node = childNode,
                                     state = state,
                                     layoutResult = layoutResult,
+                                    portsByHostId = portsByHostId,
                                     nodeCoordinatesById = nodeCoordinatesById,
                                     onChildHostMeasured = onChildHostMeasured,
                                     onContentMeasured = onContentMeasured,
@@ -210,7 +272,9 @@ internal fun NodeContent(
                     nodeCoordinatesById[node.nodeId] = coordinates
                 }
         ) {
-            if (content != null) content(children) else MissingNodeContent(node.nodeId)
+            CompositionLocalProvider(LocalNodePortReach provides portReach) {
+                if (content != null) content(children) else MissingNodeContent(node.nodeId)
+            }
         }
     } else {
         Box(
@@ -221,7 +285,9 @@ internal fun NodeContent(
                     nodeCoordinatesById[node.nodeId] = coordinates
                 }
         ) {
-            if (content != null) content {} else MissingNodeContent(node.nodeId)
+            CompositionLocalProvider(LocalNodePortReach provides portReach) {
+                if (content != null) content {} else MissingNodeContent(node.nodeId)
+            }
         }
     }
 }

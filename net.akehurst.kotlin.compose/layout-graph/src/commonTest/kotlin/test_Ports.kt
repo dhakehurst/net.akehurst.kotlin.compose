@@ -245,4 +245,26 @@ class test_Ports {
         assertTrue(abs(a.nodeLayoutsById.getValue("P").cx() - a.nodeLayoutsById.getValue("Q").cx()) > eps ||
             abs(a.nodeLayoutsById.getValue("P").cy() - a.nodeLayoutsById.getValue("Q").cy()) > eps, "P and Q are not on top of each other")
     }
+
+    @Test
+    fun port_reach_inside_is_measured_on_each_side() {
+        // A straddling top port reaches half its height inside, an inside left port its whole width, an
+        // outside right port nothing; the bottom has no port.
+        val root = GraphLayoutCompoundGraph("root")
+        root.nodes["Host"] = node(
+            "Host", w = 200.0, h = 120.0,
+            ports = listOf(
+                port("T", BorderSide.TOP),
+                port("L", BorderSide.LEFT, BorderPlacement.INSIDE),
+                port("R", BorderSide.RIGHT, BorderPlacement.OUTSIDE),
+            )
+        )
+        val r = layout(root)
+        val host = assertNotNull(r.nodeLayoutsById["Host"])
+        val (top, right, bottom, left) = portReachInside(host, portsByHostId(r).getValue("Host"))
+        assertEquals(10.0, top, eps)
+        assertEquals(0.0, right, eps)
+        assertEquals(0.0, bottom, eps)
+        assertEquals(20.0, left, eps)
+    }
 }

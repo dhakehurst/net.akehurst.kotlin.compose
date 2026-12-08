@@ -290,6 +290,7 @@ private fun CompoundGraphLayoutViewContent(
     val layoutPending = computedLayout?.first != layoutInputs || animating
     // Everything below draws this; measurements are reported against the target layout only.
     val layoutResult = drawn.layout
+    val portsByHost = remember(layoutResult) { portsByHostId(layoutResult) }
 
     // Containers first so their composable content sits behind leaf-node content in z-order.
     // Also paint shallower containers first so parent backgrounds do not cover child containers.
@@ -518,6 +519,7 @@ private fun CompoundGraphLayoutViewContent(
                                 node = node,
                                 state = state,
                                 layoutResult = layoutResult,
+                                portsByHostId = portsByHost,
                                 nodeCoordinatesById = nodeCoordinatesById,
                                 onChildHostMeasured = onChildHostMeasured,
                                 onContentMeasured = onContentMeasured,
