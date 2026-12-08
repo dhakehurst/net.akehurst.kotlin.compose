@@ -83,7 +83,6 @@ val notLockedConfigurationPrefixes = listOf("composeHotReload", "kotlinAbiValida
 fun isNotLocked(configuration: Configuration) = notLockedConfigurationPrefixes.any { configuration.name.startsWith(it) }
 
 allprojects {
-    configurations.matching { isNotLocked(it) }.configureEach { resolutionStrategy.deactivateDependencyLocking() }
     dependencyLocking {
         lockAllConfigurations()
         // A configuration with no lock state fails instead of resolving unlocked.
@@ -94,6 +93,8 @@ allprojects {
         ignoredDependencies.add("org.jetbrains.compose.desktop:desktop-jvm-*")
         ignoredDependencies.add("org.jetbrains.skiko:skiko-awt-runtime-*")
     }
+    // After lockAllConfigurations(), whose own configureEach action would otherwise turn locking back on.
+    configurations.matching { isNotLocked(it) }.configureEach { resolutionStrategy.deactivateDependencyLocking() }
     tasks.register("resolveAndLockAll") {
         description = "Resolves every resolvable configuration, so that --write-locks updates all lock files."
         notCompatibleWithConfigurationCache("Resolves configurations at execution time")
