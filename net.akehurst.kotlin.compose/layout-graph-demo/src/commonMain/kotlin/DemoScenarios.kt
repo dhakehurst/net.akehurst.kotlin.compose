@@ -35,6 +35,7 @@ import net.akehurst.kotlin.compose.layout.graph.SugiyamaChildLayout
 import net.akehurst.kotlin.compose.layout.graph.ChildLayoutAlgorithm
 import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.LayerDirection
+import net.akehurst.kotlin.compose.layout.graph.LocalNodePortReach
 import net.akehurst.kotlin.compose.layout.graph.TreeChildLayout
 import net.akehurst.kotlin.compose.layout.graph.TreeTrunkSide
 import net.akehurst.kotlin.compose.layout.graph.TessellateChildLayout
@@ -602,6 +603,8 @@ object DemoScenarios {
             .border(1.5.dp, Color(0xFF3F7ACC))
             .padding(padding)
     ) {
+        // Keeps the header below the ports on the top side of the container.
+        Spacer(Modifier.height(LocalNodePortReach.current.top))
         Text(text = name, style = MaterialTheme.typography.labelSmall, color = Color.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
         Box(
             modifier = Modifier
@@ -705,6 +708,8 @@ object DemoScenarios {
             .border(1.5.dp, umlStroke, RoundedCornerShape(compoundStateCornerRadiusDp.dp))
 
     ) {
+        // Keeps the header below the ports on the top side of the container.
+        Spacer(Modifier.height(LocalNodePortReach.current.top))
         Text(
             text = name,
             modifier = Modifier
@@ -817,6 +822,8 @@ object DemoScenarios {
                 .border(1.5.dp, umlStroke),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Keeps the name below the ports on the top side of the node.
+            Spacer(Modifier.height(LocalNodePortReach.current.top))
             // Name first, so the children host starts below it.
             Text(
                 text = name,
@@ -838,6 +845,8 @@ object DemoScenarios {
             .background(umlFill)
             .border(1.5.dp, umlStroke)
     ) {
+        // Keeps the header below the ports on the top side of the container.
+        Spacer(Modifier.height(LocalNodePortReach.current.top))
         Box {
             Text(
                 text = name,
@@ -905,6 +914,8 @@ object DemoScenarios {
             .background(umlFill)
 
     ) {
+        // Keeps the header below the ports on the top side of the container.
+        Spacer(Modifier.height(LocalNodePortReach.current.top))
         // Label on top
         Text(
             text = name,

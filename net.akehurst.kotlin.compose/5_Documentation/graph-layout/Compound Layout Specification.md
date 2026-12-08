@@ -533,6 +533,7 @@ A node owns its ports: nodes placed on its border, for example UML/SysML ports, 
 - **Placement**: `STRADDLE` (default) centres the port on the border line; `INSIDE` and `OUTSIDE` put it just inside or just outside, touching the border.
 - **Position along the side**: chosen by the layout, as close as possible to the connected nodes, in that order, without overlaps. On a container, left and right ports stay below the header.
 - **Room**: the owner grows so each side fits its ports; the layout keeps room around the owner for the part that sticks out, and a container keeps its children clear of the part that reaches in, with a channel for edges.
+- **Header**: the layout does not know where node content draws its header, so it cannot keep top ports off it. `CompoundGraphLayoutView` gives each node's content `LocalNodePortReach`: how far the node's ports reach inside it from each side, in dp, for chosen and pinned sides alike. Content keeps its header clear of top ports by starting it `LocalNodePortReach.current.top` below its top border (the demo's container content does this).
 - **Layout outside**: for ordering, an edge to a port counts as an edge to its owner.
 - **Layout inside**: a child connected to a port on the left side is placed at the left of its layer, and at the right for a right-side port (`ChildLayoutInput.horizontalPullById`; `SugiyamaChildLayout` uses it).
 - The layout runs twice when some sides are free: the first pass chooses the sides, the second makes room for them.
