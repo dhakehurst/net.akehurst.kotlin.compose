@@ -99,6 +99,8 @@ include(
     "layout-graph",
     "layout-graph-demo",
     "layout-multipane",
+    // This build's own detekt rules (KMP-14): used only by detekt here, not published.
+    "detekt-rules",
 )
 
 // The Dokka plug-in (2.2.0) brings jackson 2.15.3, jsoup 1.16.1 and freemarker 2.3.32, and the Kotlin

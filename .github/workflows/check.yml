@@ -162,6 +162,12 @@ jobs:
         env:
           USE_MAVEN_LOCAL: ${{ steps.kotlinx.outputs.snapshot }}
         run: ./gradlew --no-daemon --stacktrace allTests -PuseMavenLocal="$USE_MAVEN_LOCAL"
+      # Static analysis and formatting (KMP-14). allTests does not run `check`, so detekt (with this
+      # build's own rules, and their tests) is run here by name.
+      - name: Run detekt
+        env:
+          USE_MAVEN_LOCAL: ${{ steps.kotlinx.outputs.snapshot }}
+        run: ./gradlew --no-daemon detekt :detekt-rules:test --continue -PuseMavenLocal="$USE_MAVEN_LOCAL"
 
   # Release dry run (document 02, section 8; KMP-11): the release build with a throwaway key, published
   # only to .gradle-build/release-repo. Checks that every file is signed, every jar and klib carries the

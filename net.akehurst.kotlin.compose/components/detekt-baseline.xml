@@ -1,0 +1,252 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbsentOrWrongFileLicense:ButtonShape.kt:net.akehurst.kotlin.compose.components.ButtonShape.kt</ID>
+    <ID>AbsentOrWrongFileLicense:Combo.kt:net.akehurst.kotlin.compose.components.Combo.kt</ID>
+    <ID>AbsentOrWrongFileLicense:ModalDialog.kt:net.akehurst.kotlin.compose.components.ModalDialog.kt</ID>
+    <ID>AbsentOrWrongFileLicense:SelectiveRoundedCornerShape.kt:net.akehurst.kotlin.compose.components.table.SelectiveRoundedCornerShape.kt</ID>
+    <ID>AbsentOrWrongFileLicense:Splitter.kt:net.akehurst.kotlin.compose.components.Splitter.kt</ID>
+    <ID>AbsentOrWrongFileLicense:Table.kt:net.akehurst.kotlin.compose.components.table.Table.kt</ID>
+    <ID>AbsentOrWrongFileLicense:TableViewDemo.kt:net.akehurst.kotlin.compose.components.table.TableViewDemo.kt</ID>
+    <ID>AbsentOrWrongFileLicense:TextInputDialog.kt:net.akehurst.kotlin.compose.components.TextInputDialog.kt</ID>
+    <ID>AbsentOrWrongFileLicense:TitledBox.kt:net.akehurst.kotlin.compose.components.table.TitledBox.kt</ID>
+    <ID>AbsentOrWrongFileLicense:TreeView.kt:net.akehurst.kotlin.compose.components.tree.TreeView.kt</ID>
+    <ID>AbsentOrWrongFileLicense:TreeViewDemo.kt:.TreeViewDemo.kt</ID>
+    <ID>AbsentOrWrongFileLicense:VerticalTabs.kt:net.akehurst.kotlin.compose.components.vtabs.VerticalTabs.kt</ID>
+    <ID>AbsentOrWrongFileLicense:mutableStateFlowHolder.kt:net.akehurst.kotlin.compose.components.flowHolder.mutableStateFlowHolder.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_MutableStateFlowHolder.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolder.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_MutableStateFlowHolderCustom.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderCustom.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_MutableStateFlowHolderList.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderList.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_MutableStateFlowHolderMap.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderMap.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_MutableStateFlowHolderOnUpdatedStart.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderOnUpdatedStart.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_MutableStateFlowHolderUpdates.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderUpdates.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_SplitterAndCombo.kt:net.akehurst.kotlin.compose.components.test_SplitterAndCombo.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_Table.kt:net.akehurst.kotlin.compose.components.table.test_Table.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_TableRowModifier.kt:net.akehurst.kotlin.compose.components.table.test_TableRowModifier.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_TreeView.kt:net.akehurst.kotlin.compose.components.tree.test_TreeView.kt</ID>
+    <ID>BackingPropertyNaming:mutableStateFlowHolder.kt:MutableStateFlowHolder$private val _mutableStateFlow = MutableStateFlow(initialValue)</ID>
+    <ID>BackingPropertyNaming:mutableStateFlowHolder.kt:MutableStateFlowHolder$private var _listeners: MutableList&lt;(T) -> Unit>? = null</ID>
+    <ID>BackingPropertyNaming:mutableStateFlowHolder.kt:MutableStateFlowHolderList$private val _listFlow = mutableStateFlowHolderOf(initialValue.map { mutableStateFlowHolderOf(it) })</ID>
+    <ID>BinaryExpressionWrapping:TreeView.kt:currentIndex >= 0 &amp;&amp; currentIndex &lt; visibleNodes.lastIndex &amp;&amp; visibleNodes[currentIndex + 1].level > visibleNodes[currentIndex].level</ID>
+    <ID>BinaryExpressionWrapping:TreeView.kt:rotationZ = -90f</ID>
+    <ID>BinaryExpressionWrapping:TreeView.kt:visibleNodes[currentIndex + 1].level > visibleNodes[currentIndex].level</ID>
+    <ID>ClassSignature:ModalDialog.kt:AlertInfo : ModalDialog</ID>
+    <ID>ClassSignature:Table.kt:TableState</ID>
+    <ID>ClassSignature:TreeView.kt:TreeViewNode</ID>
+    <ID>ClassSignature:TreeView.kt:TreeViewStateHolder</ID>
+    <ID>ClassSignature:TreeView.kt:VisibleTreeNode</ID>
+    <ID>ClassSignature:mutableStateFlowHolder.kt:CompositeEvent</ID>
+    <ID>CommentSpacing:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$//draw bottom and bot-left corner if needed</ID>
+    <ID>CommentSpacing:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$//draw left and top-left corner if needed</ID>
+    <ID>CommentSpacing:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$//draw right and bot-right corner if needed</ID>
+    <ID>CommentSpacing:Table.kt:TableState$//TODO: fix this</ID>
+    <ID>CommentSpacing:TreeView.kt://TODO: use nak.kotlinx.Tree</ID>
+    <ID>CommentSpacing:test_MutableStateFlowHolderList.kt:test_MutableStateFlowHolderList$//wait for init</ID>
+    <ID>CommentSpacing:test_MutableStateFlowHolderList.kt:test_MutableStateFlowHolderList$//wait for update</ID>
+    <ID>CommentSpacing:test_MutableStateFlowHolderMap.kt:test_MutableStateFlowHolderMap$//wait for init</ID>
+    <ID>CommentSpacing:test_MutableStateFlowHolderMap.kt:test_MutableStateFlowHolderMap$//wait for update</ID>
+    <ID>ConstantFirstComparison:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$size.height &lt;= 0f</ID>
+    <ID>ConstantFirstComparison:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$size.width &lt;= 0f</ID>
+    <ID>ConstantFirstComparison:Splitter.kt:totalSize &lt;= 0f</ID>
+    <ID>ConstantFirstComparison:TableViewDemo.kt:TableViewDemo$i % 2 == 0</ID>
+    <ID>ConstantFirstComparison:TreeView.kt:currentIndex &lt; 0</ID>
+    <ID>ConstantFirstComparison:TreeView.kt:currentIndex > 0</ID>
+    <ID>ConstantFirstComparison:TreeView.kt:currentIndex >= 0</ID>
+    <ID>ConstantFirstComparison:TreeView.kt:parentIndex != null</ID>
+    <ID>ConstantFirstComparison:TreeView.kt:sel != null</ID>
+    <ID>ConstantFirstComparison:mutableStateFlowHolder.kt:MutableStateFlowHolder$idx == 0</ID>
+    <ID>ConstantFirstComparison:mutableStateFlowHolder.kt:MutableStateFlowHolderList$idx == 0</ID>
+    <ID>ConstantFirstComparison:mutableStateFlowHolder.kt:MutableStateFlowHolderList$index &lt; 0</ID>
+    <ID>ConstantFirstComparison:mutableStateFlowHolder.kt:MutableStateFlowHolderMap$idx == 0</ID>
+    <ID>ConstantFirstComparison:test_MutableStateFlowHolderUpdates.kt:test_MutableStateFlowHolderUpdates$it.value == 42</ID>
+    <ID>ConstantFirstComparison:test_SplitterAndCombo.kt:test_SplitterAndCombo$abs(expected - actual) &lt; 1e-5f</ID>
+    <ID>ConstantFirstComparison:test_SplitterAndCombo.kt:test_SplitterAndCombo$dragged &lt; 0f</ID>
+    <ID>ConstantFirstComparison:test_SplitterAndCombo.kt:test_SplitterAndCombo$dragged &lt;= 60f</ID>
+    <ID>ConstantFirstComparison:test_SplitterAndCombo.kt:test_SplitterAndCombo$dragged > 0f</ID>
+    <ID>ConstantFirstComparison:test_SplitterAndCombo.kt:test_SplitterAndCombo$dragged >= -60f</ID>
+    <ID>ConstantFirstComparison:test_TreeView.kt:test_TreeView$roots[0].children.value.firstOrNull()?.expanded == true</ID>
+    <ID>CyclomaticComplexMethod:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$override fun createOutline: Outline</ID>
+    <ID>CyclomaticComplexMethod:TreeView.kt:@Composable fun TreeView</ID>
+    <ID>EmptyDefaultConstructor:TreeView.kt:TreeViewStateHolder</ID>
+    <ID>ExplicitItLambdaParameter:test_MutableStateFlowHolderCustom.kt:MutableStateFlowHolderCustomContainer${ it -> println("collected: $it") action.invoke(this@MutableStateFlowHolderCustomContainer, it) }</ID>
+    <ID>FinalNewline:Combo.kt:net.akehurst.kotlin.compose.components.Combo.kt</ID>
+    <ID>FinalNewline:ModalDialog.kt:net.akehurst.kotlin.compose.components.ModalDialog.kt</ID>
+    <ID>FinalNewline:SelectiveRoundedCornerShape.kt:net.akehurst.kotlin.compose.components.table.SelectiveRoundedCornerShape.kt</ID>
+    <ID>FinalNewline:Splitter.kt:net.akehurst.kotlin.compose.components.Splitter.kt</ID>
+    <ID>FinalNewline:TextInputDialog.kt:net.akehurst.kotlin.compose.components.TextInputDialog.kt</ID>
+    <ID>FinalNewline:TitledBox.kt:net.akehurst.kotlin.compose.components.table.TitledBox.kt</ID>
+    <ID>FinalNewline:VerticalTabs.kt:net.akehurst.kotlin.compose.components.vtabs.VerticalTabs.kt</ID>
+    <ID>FinalNewline:mutableStateFlowHolder.kt:net.akehurst.kotlin.compose.components.flowHolder.mutableStateFlowHolder.kt</ID>
+    <ID>FinalNewline:test_MutableStateFlowHolder.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolder.kt</ID>
+    <ID>FinalNewline:test_MutableStateFlowHolderCustom.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderCustom.kt</ID>
+    <ID>FinalNewline:test_MutableStateFlowHolderList.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderList.kt</ID>
+    <ID>FinalNewline:test_MutableStateFlowHolderMap.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderMap.kt</ID>
+    <ID>ForbiddenComment:Table.kt:TableState$//TODO: fix this</ID>
+    <ID>ForbiddenComment:TreeView.kt://TODO: use nak.kotlinx.Tree</ID>
+    <ID>FunctionLiteral:ModalDialog.kt:&lt;anonymous></ID>
+    <ID>FunctionLiteral:TableViewDemo.kt:TableViewDemo$&lt;anonymous></ID>
+    <ID>FunctionLiteral:TreeView.kt:&lt;anonymous></ID>
+    <ID>FunctionLiteral:test_SplitterAndCombo.kt:test_SplitterAndCombo$&lt;anonymous></ID>
+    <ID>FunctionReturnTypeSpacing:Splitter.kt:fun adjustSplitterWeights : Pair&lt;Float,Float></ID>
+    <ID>FunctionSignature:ModalDialog.kt:@Composable fun AlertDialogWithIssues</ID>
+    <ID>FunctionSignature:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$override fun createOutline: Outline</ID>
+    <ID>FunctionSignature:Splitter.kt:@Composable fun Splitter</ID>
+    <ID>ImportOrdering:TreeView.kt:import androidx.compose.foundation.background import androidx.compose.foundation.clickable import androidx.compose.foundation.focusable import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.size import androidx.compose.foundation.layout.width import androidx.compose.foundation.lazy.LazyColumn import androidx.compose.foundation.lazy.items import androidx.compose.foundation.lazy.LazyListState import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.ArrowDropDown import androidx.compose.material3.Icon import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.* import androidx.compose.ui.Modifier import androidx.compose.ui.focus.FocusRequester import androidx.compose.ui.focus.focusRequester import androidx.compose.ui.graphics.graphicsLayer import androidx.compose.ui.input.key.* import androidx.compose.ui.text.style.TextOverflow import androidx.compose.ui.unit.dp import kotlinx.coroutines.launch import net.akehurst.kotlin.compose.components.flowHolder.mutableStateFlowHolderOf</ID>
+    <ID>ImportOrdering:test_Table.kt:import androidx.compose.foundation.layout.height import androidx.compose.foundation.layout.width import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.material3.Text import androidx.compose.ui.Modifier import androidx.compose.ui.platform.testTag import androidx.compose.ui.test.* import androidx.compose.ui.unit.dp import kotlin.test.Test import kotlin.test.assertEquals import kotlin.test.assertTrue</ID>
+    <ID>Indentation:Combo.kt: </ID>
+    <ID>Indentation:mutableStateFlowHolder.kt:MutableStateFlowHolderList$ </ID>
+    <ID>Indentation:mutableStateFlowHolder.kt:MutableStateFlowHolderMap$ </ID>
+    <ID>Kdoc:ButtonShape.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:Combo.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:ModalDialog.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:SelectiveRoundedCornerShape.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:Splitter.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:Table.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:TextInputDialog.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:TitledBox.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:TreeView.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:TreeViewDemo.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:VerticalTabs.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:mutableStateFlowHolder.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_MutableStateFlowHolder.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_MutableStateFlowHolderCustom.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_MutableStateFlowHolderList.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_MutableStateFlowHolderMap.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_MutableStateFlowHolderOnUpdatedStart.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_MutableStateFlowHolderUpdates.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_SplitterAndCombo.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_Table.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_TableRowModifier.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_TreeView.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>LongMethod:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$override fun createOutline: Outline</ID>
+    <ID>LongMethod:TreeView.kt:@Composable fun TreeView</ID>
+    <ID>MagicNumber:TableViewDemo.kt:TableViewDemo$0.1f</ID>
+    <ID>MagicNumber:TableViewDemo.kt:TableViewDemo$20</ID>
+    <ID>MagicNumber:TreeView.kt:20</ID>
+    <ID>MagicNumber:TreeView.kt:90f</ID>
+    <ID>MatchingDeclarationName:Splitter.kt:SplitOrientation</ID>
+    <ID>MaxLineLength:ModalDialog.kt:tableHeaderCell(2, boxModifier = Modifier.widthIn(min = 200.dp)) { Text("Message", modifier = Modifier.fillMaxWidth(), fontWeight = FontWeight.Bold) }</ID>
+    <ID>MaxLineLength:TreeView.kt:collapsed: @Composable (Modifier) -> Unit = { colMod -> Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = "Open", modifier = colMod.graphicsLayer { rotationZ = -90f }) }</ID>
+    <ID>MaxLineLength:TreeView.kt:}</ID>
+    <ID>MaxLineLength:test_SplitterAndCombo.kt:test_SplitterAndCombo$onNodeWithTag("splitter").performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(60f, 0f)); moveBy(androidx.compose.ui.geometry.Offset(0f, 40f)); up() }</ID>
+    <ID>MaximumLineLength:ModalDialog.kt:}</ID>
+    <ID>MaximumLineLength:TreeView.kt:,</ID>
+    <ID>MaximumLineLength:TreeView.kt:{</ID>
+    <ID>MaximumLineLength:test_SplitterAndCombo.kt:test_SplitterAndCombo$}</ID>
+    <ID>MultilineLoop:test_Table.kt:test_Table$runComposeUiTest { var items by mutableStateOf(listOf(1, 2, 3)) val created = mutableListOf&lt;Int>() setContent { TableView(state = TableState(isLazy = lazy)) { tableRows(items, key = { it }) { item -> // remembered per row: created again only when the row loses its state remember { created.add(item); item } tableCell(0) { Text("r$item") } } } } waitForIdle() assertEquals(listOf(1, 2, 3), created) runOnUiThread { items = listOf(0, 1, 2, 3) } waitForIdle() assertEquals(listOf(1, 2, 3, 0), created, "lazy=$lazy: rows lost their state") onNodeWithText("r0").assertIsDisplayed() }</ID>
+    <ID>NewLineAtEndOfFile:Combo.kt:net.akehurst.kotlin.compose.components.Combo.kt</ID>
+    <ID>NewLineAtEndOfFile:ModalDialog.kt:net.akehurst.kotlin.compose.components.ModalDialog.kt</ID>
+    <ID>NewLineAtEndOfFile:SelectiveRoundedCornerShape.kt:net.akehurst.kotlin.compose.components.table.SelectiveRoundedCornerShape.kt</ID>
+    <ID>NewLineAtEndOfFile:Splitter.kt:net.akehurst.kotlin.compose.components.Splitter.kt</ID>
+    <ID>NewLineAtEndOfFile:TextInputDialog.kt:net.akehurst.kotlin.compose.components.TextInputDialog.kt</ID>
+    <ID>NewLineAtEndOfFile:TitledBox.kt:net.akehurst.kotlin.compose.components.table.TitledBox.kt</ID>
+    <ID>NewLineAtEndOfFile:VerticalTabs.kt:net.akehurst.kotlin.compose.components.vtabs.VerticalTabs.kt</ID>
+    <ID>NewLineAtEndOfFile:mutableStateFlowHolder.kt:net.akehurst.kotlin.compose.components.flowHolder.mutableStateFlowHolder.kt</ID>
+    <ID>NewLineAtEndOfFile:test_MutableStateFlowHolder.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolder.kt</ID>
+    <ID>NewLineAtEndOfFile:test_MutableStateFlowHolderCustom.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderCustom.kt</ID>
+    <ID>NewLineAtEndOfFile:test_MutableStateFlowHolderList.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderList.kt</ID>
+    <ID>NewLineAtEndOfFile:test_MutableStateFlowHolderMap.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderMap.kt</ID>
+    <ID>NoBlankLineBeforeRbrace:Combo.kt: </ID>
+    <ID>NoBlankLineBeforeRbrace:TreeView.kt:TreeViewStateHolder$ </ID>
+    <ID>NoBlankLineBeforeRbrace:TreeViewDemo.kt:TreeViewDemo$ </ID>
+    <ID>NoBlankLineBeforeRbrace:mutableStateFlowHolder.kt:MutableStateFlowHolderList$ </ID>
+    <ID>NoBlankLineBeforeRbrace:mutableStateFlowHolder.kt:MutableStateFlowHolderMap$ </ID>
+    <ID>NoBlankLineBeforeRbrace:test_MutableStateFlowHolderList.kt:test_MutableStateFlowHolderList$ </ID>
+    <ID>NoBlankLineBeforeRbrace:test_MutableStateFlowHolderMap.kt:test_MutableStateFlowHolderMap$ </ID>
+    <ID>NoConsecutiveBlankLines:Table.kt: </ID>
+    <ID>NoConsecutiveBlankLines:TableViewDemo.kt: </ID>
+    <ID>NoConsecutiveBlankLines:TextInputDialog.kt: </ID>
+    <ID>NoConsecutiveBlankLines:TreeView.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_MutableStateFlowHolder.kt:test_MutableStateFlowHolder$ </ID>
+    <ID>NoConsecutiveBlankLines:test_MutableStateFlowHolderList.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_MutableStateFlowHolderList.kt:test_MutableStateFlowHolderList$ </ID>
+    <ID>NoConsecutiveBlankLines:test_MutableStateFlowHolderMap.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_MutableStateFlowHolderMap.kt:test_MutableStateFlowHolderMap$ </ID>
+    <ID>NoConsecutiveBlankLines:test_MutableStateFlowHolderUpdates.kt: </ID>
+    <ID>NoEmptyFirstLineInMethodBlock:TreeView.kt: </ID>
+    <ID>NoMultipleSpaces:TableViewDemo.kt:TableViewDemo$ </ID>
+    <ID>NoMultipleSpaces:mutableStateFlowHolder.kt:MutableStateFlowHolderList$ </ID>
+    <ID>NoMultipleSpaces:test_MutableStateFlowHolderCustom.kt:test_MutableStateFlowHolderCustom$ </ID>
+    <ID>NoUnusedImports:Combo.kt:net.akehurst.kotlin.compose.components.Combo.kt</ID>
+    <ID>NoUnusedImports:Table.kt:net.akehurst.kotlin.compose.components.table.Table.kt</ID>
+    <ID>NoUnusedImports:TitledBox.kt:net.akehurst.kotlin.compose.components.table.TitledBox.kt</ID>
+    <ID>NoUnusedImports:TreeViewDemo.kt:.TreeViewDemo.kt</ID>
+    <ID>NoUnusedImports:test_MutableStateFlowHolderCustom.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderCustom.kt</ID>
+    <ID>NoUnusedImports:test_MutableStateFlowHolderMap.kt:net.akehurst.kotlin.compose.components.flowHolder.test_MutableStateFlowHolderMap.kt</ID>
+    <ID>NoUnusedImports:test_SplitterAndCombo.kt:net.akehurst.kotlin.compose.components.test_SplitterAndCombo.kt</ID>
+    <ID>NoWildcardImports:Combo.kt:import androidx.compose.material3.*</ID>
+    <ID>NoWildcardImports:Combo.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:Table.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:Table.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:TitledBox.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:TitledBox.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:TreeView.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:TreeView.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>NoWildcardImports:TreeViewDemo.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:TreeViewDemo.kt:import androidx.compose.material3.*</ID>
+    <ID>NoWildcardImports:TreeViewDemo.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:VerticalTabs.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:mutableStateFlowHolder.kt:import kotlinx.coroutines.flow.*</ID>
+    <ID>NoWildcardImports:test_SplitterAndCombo.kt:import androidx.compose.ui.test.*</ID>
+    <ID>NoWildcardImports:test_Table.kt:import androidx.compose.ui.test.*</ID>
+    <ID>NoWildcardImports:test_TreeView.kt:import androidx.compose.ui.test.*</ID>
+    <ID>ParameterListSpacing:Splitter.kt:(totalSize:Float, f1:Float, f2:Float, dragAmount:Float)</ID>
+    <ID>ParameterListSpacing:Table.kt:TableState$( isLazy:Boolean = false, )</ID>
+    <ID>ParameterListSpacing:TreeView.kt:TreeViewStateHolder$( )</ID>
+    <ID>ParameterListSpacing:test_MutableStateFlowHolderMap.kt:test_MutableStateFlowHolderMap$list,e</ID>
+    <ID>ParameterListWrapping:TreeView.kt:(Modifier)</ID>
+    <ID>SpacingAroundColon:Splitter.kt::</ID>
+    <ID>SpacingAroundColon:Table.kt:TableState$:</ID>
+    <ID>SpacingAroundColon:mutableStateFlowHolder.kt:MutableStateFlowHolder$:</ID>
+    <ID>SpacingAroundComma:Splitter.kt:,</ID>
+    <ID>SpacingAroundComma:TableViewDemo.kt:TableViewDemo$,</ID>
+    <ID>SpacingAroundComma:test_MutableStateFlowHolder.kt:test_MutableStateFlowHolder$,</ID>
+    <ID>SpacingAroundComma:test_MutableStateFlowHolderMap.kt:test_MutableStateFlowHolderMap$,</ID>
+    <ID>SpacingAroundCurly:TableViewDemo.kt:TableViewDemo${</ID>
+    <ID>SpacingAroundCurly:TableViewDemo.kt:TableViewDemo$}</ID>
+    <ID>SpacingAroundCurly:TreeView.kt:TreeViewNode${</ID>
+    <ID>SpacingAroundKeyword:TableViewDemo.kt:TableViewDemo$for</ID>
+    <ID>SpacingAroundParens:SelectiveRoundedCornerShape.kt:SelectiveRoundedCornerShape$(</ID>
+    <ID>SpacingAroundParens:TreeView.kt:TreeViewStateHolder$(</ID>
+    <ID>SpacingAroundRangeOperator:TableViewDemo.kt:TableViewDemo$..</ID>
+    <ID>StatementWrapping:TableViewDemo.kt:TableViewDemo$Modifier .background(if (i % 2 == 0) Color.White else Color.LightGray)</ID>
+    <ID>StatementWrapping:test_MutableStateFlowHolderOnUpdatedStart.kt:test_MutableStateFlowHolderOnUpdatedStart$;</ID>
+    <ID>StatementWrapping:test_MutableStateFlowHolderOnUpdatedStart.kt:test_MutableStateFlowHolderOnUpdatedStart$events += e; lastList = l</ID>
+    <ID>StatementWrapping:test_SplitterAndCombo.kt:test_SplitterAndCombo$;</ID>
+    <ID>StatementWrapping:test_SplitterAndCombo.kt:test_SplitterAndCombo$down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, -60f)); up()</ID>
+    <ID>StatementWrapping:test_SplitterAndCombo.kt:test_SplitterAndCombo$down(center); moveBy(androidx.compose.ui.geometry.Offset(60f, 0f)); moveBy(androidx.compose.ui.geometry.Offset(0f, 40f)); up()</ID>
+    <ID>StatementWrapping:test_Table.kt:test_Table$;</ID>
+    <ID>StatementWrapping:test_Table.kt:test_Table$created.add(item); item</ID>
+    <ID>StatementWrapping:test_TableRowModifier.kt:test_TableRowModifier$;</ID>
+    <ID>StatementWrapping:test_TableRowModifier.kt:test_TableRowModifier$tableCell(0) { Text("1") }; tableCell(1) { Text("2") }</ID>
+    <ID>StatementWrapping:test_TreeView.kt:test_TreeView$;</ID>
+    <ID>StatementWrapping:test_TreeView.kt:test_TreeView$hasChildren = true; fetchChildren = { listOf(a1, a2) }</ID>
+    <ID>StatementWrapping:test_TreeView.kt:test_TreeView$hasChildren = true; fetchChildren = { listOf(a1x) }</ID>
+    <ID>StatementWrapping:test_TreeView.kt:test_TreeView$pressKey(Key.DirectionDown); pressKey(Key.DirectionDown)</ID>
+    <ID>StatementWrapping:test_TreeView.kt:test_TreeView$pressKey(Key.DirectionUp); pressKey(Key.DirectionLeft)</ID>
+    <ID>StringTemplate:mutableStateFlowHolder.kt:MutableStateFlowHolderList$${size}</ID>
+    <ID>WildcardImport:Combo.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:Combo.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:Table.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:Table.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TitledBox.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TitledBox.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TreeView.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TreeView.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>WildcardImport:TreeViewDemo.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TreeViewDemo.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:TreeViewDemo.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:VerticalTabs.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:mutableStateFlowHolder.kt:import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:test_SplitterAndCombo.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:test_Table.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:test_TreeView.kt:import androidx.compose.ui.test.*</ID>
+    <ID>Wrapping:TableViewDemo.kt:TableViewDemo$(</ID>
+    <ID>Wrapping:TableViewDemo.kt:TableViewDemo$Modifier .background(if (i % 2 == 0) Color.White else Color.LightGray)</ID>
+    <ID>Wrapping:TreeView.kt:rotationZ = -90f</ID>
+    <ID>Wrapping:mutableStateFlowHolder.kt:MutableStateFlowHolderList$(</ID>
+    <ID>Wrapping:mutableStateFlowHolder.kt:MutableStateFlowHolderMap$(</ID>
+    <ID>Wrapping:test_SplitterAndCombo.kt:test_SplitterAndCombo$down(center); moveBy(androidx.compose.ui.geometry.Offset(60f, 0f)); moveBy(androidx.compose.ui.geometry.Offset(0f, 40f)); up()</ID>
+  </CurrentIssues>
+</SmellBaseline>

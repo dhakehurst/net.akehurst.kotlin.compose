@@ -1,0 +1,783 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbsentOrWrongFileLicense:BusEdgeRouter.kt:net.akehurst.kotlin.compose.layout.graph.BusEdgeRouter.kt</ID>
+    <ID>AbsentOrWrongFileLicense:ChildLayoutAlgorithm.kt:net.akehurst.kotlin.compose.layout.graph.ChildLayoutAlgorithm.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphEdgeDrawing.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphEdgeDrawing.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphEdgeLabels.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphEdgeLabels.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphLayoutColors.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphLayoutColors.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphLayoutOptions.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphLayoutOptions.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphLayoutView.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphLayoutView.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphModel.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphModel.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphNodeContent.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphNodeContent.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphUnitScaling.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphUnitScaling.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphViewGestures.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphViewGestures.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundGraphViewPlacement.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphViewPlacement.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CompoundLayoutEngine.kt:net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine.kt</ID>
+    <ID>AbsentOrWrongFileLicense:GraphGeometry.kt:net.akehurst.kotlin.compose.layout.graph.GraphGeometry.kt</ID>
+    <ID>AbsentOrWrongFileLicense:GraphLayout.kt:net.akehurst.kotlin.compose.layout.graph.GraphLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:GraphLayoutViewState.kt:net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState.kt</ID>
+    <ID>AbsentOrWrongFileLicense:LadderLayoutEngine.kt:net.akehurst.kotlin.compose.layout.ladder.LadderLayoutEngine.kt</ID>
+    <ID>AbsentOrWrongFileLicense:LadderLayoutView.kt:net.akehurst.kotlin.compose.layout.ladder.LadderLayoutView.kt</ID>
+    <ID>AbsentOrWrongFileLicense:LadderModel.kt:net.akehurst.kotlin.compose.layout.ladder.LadderModel.kt</ID>
+    <ID>AbsentOrWrongFileLicense:LayoutTransition.kt:net.akehurst.kotlin.compose.layout.graph.LayoutTransition.kt</ID>
+    <ID>AbsentOrWrongFileLicense:ObservedOrderedMap.kt:net.akehurst.kotlin.compose.layout.graph.ObservedOrderedMap.kt</ID>
+    <ID>AbsentOrWrongFileLicense:OrthogonalEdgeRouter.kt:net.akehurst.kotlin.compose.layout.graph.OrthogonalEdgeRouter.kt</ID>
+    <ID>AbsentOrWrongFileLicense:SugiyamaLayout.kt:net.akehurst.kotlin.compose.layout.graph.SugiyamaLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:TreeChildLayout.kt:net.akehurst.kotlin.compose.layout.graph.TreeChildLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_BusEdgeRouting.kt:net.akehurst.kotlin.compose.layout.graph.test_BusEdgeRouting.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_CompoundCollapseExpand.kt:net.akehurst.kotlin.compose.layout.graph.test_CompoundCollapseExpand.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_CompoundGraphAdapter.kt:net.akehurst.kotlin.compose.layout.graph.test_CompoundGraphAdapter.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_CompoundGraphLayoutViewMetrics.kt:net.akehurst.kotlin.compose.layout.graph.test_CompoundGraphLayoutViewMetrics.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_CompoundGraphLayoutViewPanZoom.kt:net.akehurst.kotlin.compose.layout.graph.test_CompoundGraphLayoutViewPanZoom.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_CompoundRecursiveLayout.kt:net.akehurst.kotlin.compose.layout.graph.test_CompoundRecursiveLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_CompoundTessellatedLayout.kt:net.akehurst.kotlin.compose.layout.graph.test_CompoundTessellatedLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_ContainerContentSize.kt:net.akehurst.kotlin.compose.layout.graph.test_ContainerContentSize.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_ContainerSummary.kt:net.akehurst.kotlin.compose.layout.graph.test_ContainerSummary.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_ContainerSummaryObserved.kt:net.akehurst.kotlin.compose.layout.graph.test_ContainerSummaryObserved.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_EdgeRouteAdjustment.kt:net.akehurst.kotlin.compose.layout.graph.test_EdgeRouteAdjustment.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_LadderLayoutEngine.kt:net.akehurst.kotlin.compose.layout.ladder.test_LadderLayoutEngine.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_LayoutTransition.kt:net.akehurst.kotlin.compose.layout.graph.test_LayoutTransition.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_ObservedGraphModel.kt:net.akehurst.kotlin.compose.layout.graph.test_ObservedGraphModel.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_OrthogonalEdgeRouter.kt:net.akehurst.kotlin.compose.layout.graph.test_OrthogonalEdgeRouter.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_PerformanceBaseline.kt:net.akehurst.kotlin.compose.layout.graph.test_PerformanceBaseline.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_Ports.kt:net.akehurst.kotlin.compose.layout.graph.test_Ports.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_PublishLayout.kt:net.akehurst.kotlin.compose.layout.graph.test_PublishLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_StableLayout.kt:net.akehurst.kotlin.compose.layout.graph.test_StableLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_SugiyamaLayout.kt:net.akehurst.kotlin.compose.layout.graph.test_SugiyamaLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_SugiyamaLayout_EdgePositioning.kt:net.akehurst.kotlin.compose.layout.graph.test_SugiyamaLayout_EdgePositioning.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_SugiyamaLayout_LongChain.kt:net.akehurst.kotlin.compose.layout.graph.test_SugiyamaLayout_LongChain.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_SugiyamaLayout_LongEdgePath.kt:net.akehurst.kotlin.compose.layout.graph.test_SugiyamaLayout_LongEdgePath.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_SugiyamaLayout_UnconnectedNode.kt:net.akehurst.kotlin.compose.layout.graph.test_SugiyamaLayout_UnconnectedNode.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_ViewPlacementAndLabels.kt:net.akehurst.kotlin.compose.layout.graph.test_ViewPlacementAndLabels.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_ZoomLimits.kt:net.akehurst.kotlin.compose.layout.graph.test_ZoomLimits.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_ZzScaling.kt:net.akehurst.kotlin.compose.layout.graph.test_ZzScaling.kt</ID>
+    <ID>AbsentOrWrongFileLicense:writeIsSeen.kt:net.akehurst.kotlin.compose.layout.graph.writeIsSeen.kt</ID>
+    <ID>BackingPropertyNaming:GraphLayout.kt:GraphLayoutIcons$private var _Direct: ImageVector? = null</ID>
+    <ID>BackingPropertyNaming:GraphLayout.kt:GraphLayoutIcons$private var _Rectilinear: ImageVector? = null</ID>
+    <ID>BinaryExpressionWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine$hostInnerInsetsById[hostId] = req.inside.mapIndexed { i, d -> if (req.counts[i] == 0) 0.0 else d + 2 * config.edgeRouter.margin + borderNodeGap }</ID>
+    <ID>BinaryExpressionWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine$it.key to it.value</ID>
+    <ID>BinaryExpressionWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine$plan.busHintsByNodeId + plan.childPlansById.keys.sorted().flatMap { collectBusHints(plan.childPlansById.getValue(it)).entries }.associate { it.key to it.value }</ID>
+    <ID>BinaryExpressionWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine$req.counts[i] == 0</ID>
+    <ID>BinaryExpressionWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$r.height() / 4</ID>
+    <ID>BinaryExpressionWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$r.top + r.height() / 4</ID>
+    <ID>BinaryExpressionWrapping:SugiyamaLayout.kt:SugiyamaLayout$(it.size - 1).coerceAtLeast(0) * nodeSpacing</ID>
+    <ID>BinaryExpressionWrapping:SugiyamaLayout.kt:SugiyamaLayout$it.sumOf { sNode -> sNode.originalNode?.let { nodeWidth(it) } ?: 0.0 } + (it.size - 1).coerceAtLeast(0) * nodeSpacing</ID>
+    <ID>BinaryExpressionWrapping:test_CompoundGraphLayoutViewMetrics.kt:test_CompoundGraphLayoutViewMetrics$requiredChildHostWidth(childNodes.map { it.width },childNodes, contentOriginX = 24.0) + metrics.originX + metrics.insetRight</ID>
+    <ID>ClassSignature:BusEdgeRouter.kt:BusEdgeRouter$Built</ID>
+    <ID>ClassSignature:BusEdgeRouter.kt:BusRouterEdge</ID>
+    <ID>ClassSignature:BusEdgeRouter.kt:EdgeBus</ID>
+    <ID>ClassSignature:ChildLayoutAlgorithm.kt:ChildLayoutEdge</ID>
+    <ID>ClassSignature:CompoundGraphEdgeLabels.kt:EdgeAnchor</ID>
+    <ID>ClassSignature:CompoundGraphModel.kt:CompoundGraphValidationResult</ID>
+    <ID>ClassSignature:CompoundGraphModel.kt:ContainerSummary</ID>
+    <ID>ClassSignature:CompoundGraphModel.kt:GraphLayoutEdgeText</ID>
+    <ID>ClassSignature:CompoundGraphModel.kt:PaddingHint</ID>
+    <ID>ClassSignature:CompoundGraphNodeContent.kt:NodePortReach</ID>
+    <ID>ClassSignature:CompoundLayoutEngine.kt:CompoundLayoutEngine</ID>
+    <ID>ClassSignature:CompoundLayoutEngine.kt:CompoundRect</ID>
+    <ID>ClassSignature:CompoundLayoutEngine.kt:ContainerChildHostMetrics</ID>
+    <ID>ClassSignature:CompoundLayoutEngine.kt:EdgeDescriptor</ID>
+    <ID>ClassSignature:CompoundLayoutEngine.kt:RectBounds</ID>
+    <ID>ClassSignature:GraphLayout.kt:GraphLayoutEdge</ID>
+    <ID>ClassSignature:GraphLayoutViewState.kt:GraphLayoutViewState</ID>
+    <ID>ClassSignature:LadderLayoutEngine.kt:LadderLayoutEngine</ID>
+    <ID>ClassSignature:LadderModel.kt:LadderBarEnd : LadderEvent</ID>
+    <ID>ClassSignature:LadderModel.kt:LadderBarStart : LadderEvent</ID>
+    <ID>ClassSignature:LadderModel.kt:LadderGroup : LadderEvent</ID>
+    <ID>ClassSignature:LadderModel.kt:LadderGroupPart</ID>
+    <ID>ClassSignature:LadderModel.kt:LadderLayoutState</ID>
+    <ID>ClassSignature:LadderModel.kt:LadderModel</ID>
+    <ID>ClassSignature:LadderModel.kt:LadderRail</ID>
+    <ID>ClassSignature:LadderModel.kt:LadderRung : LadderEvent</ID>
+    <ID>ClassSignature:OrthogonalEdgeRouter.kt:RouterEdge</ID>
+    <ID>ClassSignature:SugiyamaLayout.kt:SugiyamaEdge&lt;NT></ID>
+    <ID>ClassSignature:SugiyamaLayout.kt:SugiyamaLayout$Port</ID>
+    <ID>CommentSpacing:GraphLayout.kt://.fillMaxSize()</ID>
+    <ID>CommentSpacing:GraphLayout.kt://layout the edges</ID>
+    <ID>CommentSpacing:GraphLayout.kt://layout the nodes</ID>
+    <ID>CommentSpacing:GraphLayout.kt://rotation += gestureRotation</ID>
+    <ID>CommentSpacing:GraphLayout.kt:GraphLayoutIcons$//TODO: optimise this</ID>
+    <ID>CommentSpacing:SugiyamaLayout.kt://data class Edge(val source: Node, val target: Node)</ID>
+    <ID>CommentSpacing:SugiyamaLayout.kt://data class Graph(val nodes: List&lt;Node>, val edges: List&lt;Edge>)</ID>
+    <ID>CommentSpacing:SugiyamaLayout.kt://data class Node(val id: String)</ID>
+    <ID>CommentSpacing:SugiyamaLayout.kt:SugiyamaLayout$//Node -> Layer</ID>
+    <ID>CommentSpacing:SugiyamaLayout.kt:SugiyamaLayoutData$//data class Point(val x: Double, val y: Double)</ID>
+    <ID>ComplexCondition:CompoundGraphViewPlacement.kt:graphWidth &lt;= 0f || graphHeight &lt;= 0f || viewWidth &lt;= 0f || viewHeight &lt;= 0f</ID>
+    <ID>ComplexCondition:CompoundLayoutEngine.kt:CompoundLayoutEngine$sourceNodeId != null &amp;&amp; targetNodeId != null &amp;&amp; sourceNodeId != targetNodeId &amp;&amp; sourceNodeId in graph.nodes &amp;&amp; targetNodeId in graph.nodes</ID>
+    <ID>ComplexCondition:LadderLayoutView.kt:userMovedView || layoutPx == null || viewportSize.width &lt;= 0 || viewportSize.height &lt;= 0</ID>
+    <ID>ComplexCondition:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$xi == tx &amp;&amp; yi == ty &amp;&amp; (arrivalDir == null || dir == arrivalDir)</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$cluster.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$current != null</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$dedup.size &lt;= 2</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$g.hint?.allowSingleEdge == true</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$g.hint?.busAlongTrunk == true</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$g.hint?.trunkOffset != null</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$g.hint?.trunkOffset == null</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$hint?.busAlongTrunk == true</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$hintsByNodeId[c.nodeId]?.allowSingleEdge == true</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$i == 1</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$i == 2</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$it &lt; 0</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$it.first.hint?.busAlongTrunk != true</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$it.first.side == BorderSide.BOTTOM</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$it.first.side == BorderSide.TOP</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$levels.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$newCoord != null</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$newCoord == null</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$nodesById.getValue(e.sourceId).borderHostId == null</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$nodesById.getValue(e.targetId).borderHostId == null</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$side == BorderSide.BOTTOM</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$side == BorderSide.RIGHT</ID>
+    <ID>ConstantFirstComparison:BusEdgeRouter.kt:BusEdgeRouter$sorted.size == 1</ID>
+    <ID>ConstantFirstComparison:ChildLayoutAlgorithm.kt:SugiyamaChildLayout$source != null</ID>
+    <ID>ConstantFirstComparison:ChildLayoutAlgorithm.kt:SugiyamaChildLayout$target != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:drawRoute.size >= 2</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:dx > 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:dx.absoluteValue &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:dx.absoluteValue > 1e-9</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:dy > 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:dy.absoluteValue &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:dy.absoluteValue > 1e-9</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:edgeContent != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:endpoints != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:gap &lt;= 0.0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:graphLayerCoordinates != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:graphLayerCoordinates == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:hiddenBusSymbolEnds[edgeId] != false</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:hiddenBusSymbolEnds[edgeId] != true</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:index == 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:length &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:nodeCoordinates == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:route.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:route.size == 2</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:route.size > 2</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:sourceBoundsViewport == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:sourceCoords != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:state.routing == EdgeRouting.DIRECT</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:stroke == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:symbol.fillColor.alpha > 0f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:symbol.strokeColor.alpha > 0f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:symbol.strokeWidth > 0f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:t > 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:tExit == Double.MAX_VALUE</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:targetBoundsViewport == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeDrawing.kt:targetCoords != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:d &lt; 0.0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:k == 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:l.route.size > 2</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:labelAlpha &lt; 1f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:len &lt;= 1e-9</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:level >= 1</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:level >= 2</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:out &lt; 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:route.size == 1</ID>
+    <ID>ConstantFirstComparison:CompoundGraphEdgeLabels.kt:totalLength &lt;= 0.0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:content == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:focusPlacement != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:focusPlacement == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:it &lt; 0.5f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:it.containerNodeId != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:nodesInGraph.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:previous != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:relayoutAnimationMillis > 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:transition == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:viewportSize.height &lt;= 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphLayoutView.kt:viewportSize.width &lt;= 0</ID>
+    <ID>ConstantFirstComparison:CompoundGraphModel.kt:existingOwner != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphNodeContent.kt:alpha &lt; 1f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphNodeContent.kt:containerCoords != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphNodeContent.kt:content != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphNodeContent.kt:depth &lt; 64</ID>
+    <ID>ConstantFirstComparison:CompoundGraphNodeContent.kt:host != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphNodeContent.kt:hostCoords != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphNodeContent.kt:node.borderHostId == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphNodeContent.kt:reportMetricsFor != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphViewPlacement.kt:focusNodeId == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphViewPlacement.kt:graphHeight &lt;= 0f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphViewPlacement.kt:graphWidth &lt;= 0f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphViewPlacement.kt:minZoom != null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphViewPlacement.kt:previous == null</ID>
+    <ID>ConstantFirstComparison:CompoundGraphViewPlacement.kt:viewHeight &lt;= 0f</ID>
+    <ID>ConstantFirstComparison:CompoundGraphViewPlacement.kt:viewWidth &lt;= 0f</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$childPlan == null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$collapsedContainerNodeId != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$containerCentreX != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$dx >= 0</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$dy >= 0</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$hostSide != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$i == 0</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$id2 != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$it.borderHostId != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$it.borderHostId == null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$it.borderSide != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$measured != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$n == null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$node.side == null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$projectToLevelNode(graph.id, otherId, index) != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$req.counts[i] == 0</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$side == BorderSide.BOTTOM</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$side == BorderSide.TOP</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$source != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$sourceNodeId != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$state.routing == EdgeRouting.BUS</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$state.routing == EdgeRouting.RECTILINEAR</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$target != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine$targetNodeId != null</ID>
+    <ID>ConstantFirstComparison:CompoundLayoutEngine.kt:CompoundLayoutEngine.SideRequirements$counts[i] == 0</ID>
+    <ID>ConstantFirstComparison:GraphLayout.kt:GraphLayoutIcons$_Direct != null</ID>
+    <ID>ConstantFirstComparison:GraphLayout.kt:GraphLayoutIcons$_Rectilinear != null</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine$dir > 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine$g.firstRail &lt; 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine$i == 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine$info.lastRail >= 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine$it > 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine$it.firstRail >= 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine$label > 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine.VerticalWalk$index == 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine.VerticalWalk$info == null</ID>
+    <ID>ConstantFirstComparison:LadderLayoutEngine.kt:LadderLayoutEngine.VerticalWalk$info.firstRail &lt; 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:content == null</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:header != null</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:k == 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:label != null</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:layoutPx == null</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:p.height > 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:p.width > 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:rung.points.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:slot.content == null</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:stroke == null</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:viewportSize.height &lt;= 0</ID>
+    <ID>ConstantFirstComparison:LadderLayoutView.kt:viewportSize.width &lt;= 0</ID>
+    <ID>ConstantFirstComparison:LadderModel.kt:it.value > 1</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:anchor == null</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:count &lt; 2</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:d &lt; -2.0</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:d > 2.0</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:end.size >= 2</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:f1 - f0 &lt;= 0.0</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:fromNode != null</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:fromPoint != null</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:graphId != null</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:na == null</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:nb == null</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:node.height > 0.0</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:node.width > 0.0</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:progress >= 1f</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:refRoute.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:route.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:route.size > 1</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:s &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:s &lt; 2.0</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:s &lt; 3.0</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:start != null</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:start == null</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:start.size >= 2</ID>
+    <ID>ConstantFirstComparison:LayoutTransition.kt:total &lt;= 0.0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:IntMinQueue$i > 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:IntMinQueue$size > 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$arrivalDir == null</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$c != null</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$c.map { it.edgeId }.distinct().size > 1</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$confine != null</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$cur >= 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$current != null</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$dedup.size &lt;= 2</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$dx > 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$dy > 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$end &lt; 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$host != null</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$i > 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$j > 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$nd == 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$nd == 1</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$nd == 2</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$nd == 3</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$nx == 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$ny == 0</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$points.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$sourceDir != null</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$sourceDir == null</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$targetDir == null</ID>
+    <ID>ConstantFirstComparison:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$v > 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$availableHeight &lt;= 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$availableWidth &lt;= 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$centerPath.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$count == 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$count == 1</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$edgeRouting == EdgeRouting.RECTILINEAR</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$edges.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$existing != null</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$firstKnown &lt; 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$i == 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$i >= 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$inDegree.getValue(v) == 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$inDegree[it] == 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$index == 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$it != null</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$it &lt; 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$it > 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$it.value > 1</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$iteration % 2 == 1</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$k > 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$keptCrossings == 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$nextPoint != null</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$passes &lt; MAX_TRANSPOSE_PASSES</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$path.size &lt; 2</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$path.size &lt;= 2</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$path.size > 1</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$positions.size % 2 == 1</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$prevPoint != null</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$side == ConnectionSide.LEFT</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$side == ConnectionSide.TOP</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$side(it) != 0</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$startSide == ConnectionSide.BOTTOM</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$startSide == ConnectionSide.LEFT</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$startSide == ConnectionSide.RIGHT</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout$startSide == ConnectionSide.TOP</ID>
+    <ID>ConstantFirstComparison:SugiyamaLayout.kt:SugiyamaLayout.SNode$originalNode == null</ID>
+    <ID>ConstantFirstComparison:TreeChildLayout.kt:TreeChildLayout$current != null</ID>
+    <ID>ConstantFirstComparison:TreeChildLayout.kt:TreeChildLayout$i > 0</ID>
+    <ID>ConstantFirstComparison:test_BusEdgeRouting.kt:test_BusEdgeRouting$abs(c1.x - c2.x) > 10.0</ID>
+    <ID>ConstantFirstComparison:test_BusEdgeRouting.kt:test_BusEdgeRouting$abs(trunkA.x - trunkC.x) > 1.0</ID>
+    <ID>ConstantFirstComparison:test_BusEdgeRouting.kt:test_BusEdgeRouting$bus.side == BorderSide.LEFT</ID>
+    <ID>ConstantFirstComparison:test_BusEdgeRouting.kt:test_BusEdgeRouting$bus.side == BorderSide.RIGHT</ID>
+    <ID>ConstantFirstComparison:test_BusEdgeRouting.kt:test_BusEdgeRouting$route.size > 2</ID>
+    <ID>ConstantFirstComparison:test_CompoundCollapseExpand.kt:test_CompoundCollapseExpand$it.id == "A"</ID>
+    <ID>ConstantFirstComparison:test_CompoundCollapseExpand.kt:test_CompoundCollapseExpand$it.id == "B"</ID>
+    <ID>ConstantFirstComparison:test_CompoundCollapseExpand.kt:test_CompoundCollapseExpand$it.id == "G"</ID>
+    <ID>ConstantFirstComparison:test_CompoundCollapseExpand.kt:test_CompoundCollapseExpand$route.size >= 2</ID>
+    <ID>ConstantFirstComparison:test_CompoundGraphLayoutViewPanZoom.kt:test_CompoundGraphLayoutViewPanZoom$(scaleDensity1 - scaleDensity2).absoluteValue &lt;= 0.0001f</ID>
+    <ID>ConstantFirstComparison:test_CompoundGraphLayoutViewPanZoom.kt:test_CompoundGraphLayoutViewPanZoom$(state.zoom - zoomOut.zoom).absoluteValue &lt;= 0.001f</ID>
+    <ID>ConstantFirstComparison:test_CompoundGraphLayoutViewPanZoom.kt:test_CompoundGraphLayoutViewPanZoom$zoomIn > 1f</ID>
+    <ID>ConstantFirstComparison:test_CompoundGraphLayoutViewPanZoom.kt:test_CompoundGraphLayoutViewPanZoom$zoomOut &lt; 1f</ID>
+    <ID>ConstantFirstComparison:test_CompoundRecursiveLayout.kt:test_CompoundRecursiveLayout$p &lt; 0.0</ID>
+    <ID>ConstantFirstComparison:test_CompoundRecursiveLayout.kt:test_CompoundRecursiveLayout$q >= 0.0</ID>
+    <ID>ConstantFirstComparison:test_CompoundRecursiveLayout.kt:test_CompoundRecursiveLayout$t0 &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_CompoundRecursiveLayout.kt:test_CompoundRecursiveLayout$t1 > 0.0</ID>
+    <ID>ConstantFirstComparison:test_ContainerContentSize.kt:test_ContainerContentSize$c.height >= 40.0</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.x - 100.0) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.x - 150.0) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.x - 200.0) &lt; 1e-3</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.x - 200.0) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.x - center.x) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.x - nodeGlobalRight) &lt; 1e-3</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.y - 100.0) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.y - 125.0) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.y - 150.0) &lt; 1e-3</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.y - 150.0) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(exit.y - center.y) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(gB - nodeGlobalBottom) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(gL - nodeGlobalLeft) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(gR - nodeGlobalRight) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$kotlin.math.abs(gT - nodeGlobalTop) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:dx > 0</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:dy > 0</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:kotlin.math.abs(dx) &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:kotlin.math.abs(dx) > 1e-9</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:kotlin.math.abs(dy) &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:kotlin.math.abs(dy) > 1e-9</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:t > 0</ID>
+    <ID>ConstantFirstComparison:test_EdgeRouteAdjustment.kt:tExit == Double.MAX_VALUE</ID>
+    <ID>ConstantFirstComparison:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$it.barId == "inner"</ID>
+    <ID>ConstantFirstComparison:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$it.barId == "outer"</ID>
+    <ID>ConstantFirstComparison:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$it.groupId == "inner"</ID>
+    <ID>ConstantFirstComparison:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$it.groupId == "outer"</ID>
+    <ID>ConstantFirstComparison:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$it.rungId == "call"</ID>
+    <ID>ConstantFirstComparison:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$it.rungId == "reply"</ID>
+    <ID>ConstantFirstComparison:test_LayoutTransition.kt:test_LayoutTransition$abs(pt.x - n.globalX - n.width) &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:test_LayoutTransition.kt:test_LayoutTransition$abs(pt.x - n.globalX) &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:test_LayoutTransition.kt:test_LayoutTransition$abs(pt.y - n.globalY - n.height) &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:test_LayoutTransition.kt:test_LayoutTransition$abs(pt.y - n.globalY) &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:test_LayoutTransition.kt:test_LayoutTransition$abs(r[1].x) &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:test_LayoutTransition.kt:test_LayoutTransition$abs(r[1].y - 50.0) &lt; 1e-9</ID>
+    <ID>ConstantFirstComparison:test_OrthogonalEdgeRouter.kt:test_OrthogonalEdgeRouter$abs(a.x - b.x) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_OrthogonalEdgeRouter.kt:test_OrthogonalEdgeRouter$abs(a.y - b.y) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_Ports.kt:test_Ports$r.nodeLayoutsById.getValue("N").borderSide != BorderSide.TOP</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout.kt:test_SugiyamaLayout$actual.totalHeight > 0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout.kt:test_SugiyamaLayout$actual.totalHeight >= 200.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout.kt:test_SugiyamaLayout$actual.totalWidth > 0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout.kt:test_SugiyamaLayout$actual.totalWidth >= 150.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout.kt:test_SugiyamaLayout$actual.totalWidth >= 200.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout.kt:test_SugiyamaLayout$route!!.size >= 2</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout.kt:test_SugiyamaLayout$selfLoopRoute!!.size >= 2</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout.kt:test_SugiyamaLayout$startPoints.size >= 2</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(end12.x - node2CenterX) &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(end23.x - node3CenterX) &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(endPoint.x - expectedEndX) &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(endPoint.y - expectedEndY) &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(p1.x - p2.x) &lt; 0.01</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(p1.y - p2.y) &lt; 0.01</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(start12.x - node1CenterX) &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(start23.x - node2CenterX) &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(startPoint.x - expectedStartX) &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$kotlin.math.abs(startPoint.y - expectedStartY) &lt; 1.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$route!!.size >= 2</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$route.size >= 2</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$uniquePoints.size >= 2</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$verticalDistance >= 300.0</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_UnconnectedNode.kt:test_SugiyamaLayout_UnconnectedNode$abs(it.y - uy) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_SugiyamaLayout_UnconnectedNode.kt:test_SugiyamaLayout_UnconnectedNode$abs(nearestGap - 100.0) &lt; 1e-6</ID>
+    <ID>ConstantFirstComparison:test_ViewPlacementAndLabels.kt:test_ViewPlacementAndLabels$c.y &lt; -12f</ID>
+    <ID>ConstantFirstComparison:test_ViewPlacementAndLabels.kt:test_ViewPlacementAndLabels$c.y > 12f</ID>
+    <ID>ConstantFirstComparison:test_ViewPlacementAndLabels.kt:test_ViewPlacementAndLabels$centres[1].y &lt; 50f</ID>
+    <ID>CyclomaticComplexMethod:BusEdgeRouter.kt:BusEdgeRouter$fun route: BusRoutingResult</ID>
+    <ID>CyclomaticComplexMethod:CompoundGraphEdgeDrawing.kt:internal fun DrawScope.drawGraphEdges</ID>
+    <ID>CyclomaticComplexMethod:CompoundGraphEdgeLabels.kt:internal fun placeEdgeLabels: List&lt;Offset></ID>
+    <ID>CyclomaticComplexMethod:CompoundGraphLayoutView.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable private fun CompoundGraphLayoutViewContent</ID>
+    <ID>CyclomaticComplexMethod:CompoundGraphModel.kt:fun GraphLayoutCompoundGraphState.validateInvariants: CompoundGraphValidationResult</ID>
+    <ID>CyclomaticComplexMethod:CompoundGraphNodeContent.kt:@Composable internal fun NodeContent</ID>
+    <ID>CyclomaticComplexMethod:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun clipRayToRectBoundary: GraphPoint</ID>
+    <ID>CyclomaticComplexMethod:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun layoutOnce: CompoundLayoutResult</ID>
+    <ID>CyclomaticComplexMethod:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun placeBorderNodes</ID>
+    <ID>CyclomaticComplexMethod:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun planGraph: PlannedGraphLayout</ID>
+    <ID>CyclomaticComplexMethod:LadderLayoutEngine.kt:LadderLayoutEngine$fun layout: LadderLayoutResult</ID>
+    <ID>CyclomaticComplexMethod:LadderLayoutView.kt:@Composable fun LadderLayoutView</ID>
+    <ID>CyclomaticComplexMethod:LadderLayoutView.kt:private fun DrawScope.drawLadder</ID>
+    <ID>CyclomaticComplexMethod:LadderModel.kt:fun LadderModel.validate: List&lt;LadderProblem></ID>
+    <ID>CyclomaticComplexMethod:LayoutTransition.kt:internal fun interpolateLayouts: DrawnLayout</ID>
+    <ID>CyclomaticComplexMethod:LayoutTransition.kt:private fun anchorFor: CompoundNodeLayout?</ID>
+    <ID>CyclomaticComplexMethod:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$fun route: Map&lt;String, List&lt;GraphPoint>></ID>
+    <ID>CyclomaticComplexMethod:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$private fun findPath: List&lt;GraphPoint></ID>
+    <ID>CyclomaticComplexMethod:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$private fun nudge: Map&lt;String, List&lt;GraphPoint>></ID>
+    <ID>CyclomaticComplexMethod:SugiyamaLayout.kt:SugiyamaLayout$private fun assignCoordinates: SugiyamaLayoutData&lt;NT></ID>
+    <ID>CyclomaticComplexMethod:SugiyamaLayout.kt:SugiyamaLayout$private fun assignLayersKeepingPrevious: Map&lt;NT, Int></ID>
+    <ID>CyclomaticComplexMethod:SugiyamaLayout.kt:SugiyamaLayout$private fun computeCentreXs: Map&lt;SNode&lt;NT>, Double></ID>
+    <ID>CyclomaticComplexMethod:SugiyamaLayout.kt:SugiyamaLayout$private fun reduceCrossingsFromPrevious</ID>
+    <ID>CyclomaticComplexMethod:TreeChildLayout.kt:TreeChildLayout$override fun layout: ChildLayoutResult</ID>
+    <ID>CyclomaticComplexMethod:test_CompoundRecursiveLayout.kt:test_CompoundRecursiveLayout$private fun segmentIntersectsRectInterior: Boolean</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:CompoundGraphNodeContent.kt:val (top, right, bottom, left) = portReachInside(node, ports)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:test_Ports.kt:test_Ports$val (top, right, bottom, left) = portReachInside(host, portsByHostId(r).getValue("Host"))</ID>
+    <ID>EmptyClassBlock:SugiyamaLayout.kt:SugiyamaLayoutData${ }</ID>
+    <ID>FinalNewline:SugiyamaLayout.kt:net.akehurst.kotlin.compose.layout.graph.SugiyamaLayout.kt</ID>
+    <ID>FinalNewline:test_CompoundGraphAdapter.kt:net.akehurst.kotlin.compose.layout.graph.test_CompoundGraphAdapter.kt</ID>
+    <ID>ForEachOnRange:LadderLayoutEngine.kt:LadderLayoutEngine$from until to</ID>
+    <ID>ForbiddenComment:GraphLayout.kt:GraphLayoutIcons$//TODO: optimise this</ID>
+    <ID>FunctionExpressionBody:CompoundGraphEdgeLabels.kt:{ return when (position) { EdgeContentPosition.START -> Offset( x = cos(angleRadians) * distance, y = sin(angleRadians) * distance ) EdgeContentPosition.END -> Offset( x = -cos(angleRadians) * distance, y = -sin(angleRadians) * distance ) EdgeContentPosition.MIDDLE -> Offset.Zero } }</ID>
+    <ID>FunctionExpressionBody:CompoundLayoutEngine.kt:CompoundLayoutEngine${ return abs(a.x - b.x) &lt;= boundaryEpsilon &amp;&amp; abs(a.y - b.y) &lt;= boundaryEpsilon }</ID>
+    <ID>FunctionExpressionBody:CompoundLayoutEngine.kt:CompoundLayoutEngine${ return if (childPlan == null) { ContainerChildHostMetrics() } else { config.defaultContainerChildHostMetrics } }</ID>
+    <ID>FunctionExpressionBody:SugiyamaLayout.kt:SugiyamaLayout${ return when (side) { ConnectionSide.LEFT, ConnectionSide.RIGHT -> GraphPoint(source.x, end.y) ConnectionSide.TOP, ConnectionSide.BOTTOM -> GraphPoint(end.x, source.y) null -> GraphPoint(end.x, source.y) // default } }</ID>
+    <ID>FunctionExpressionBody:SugiyamaLayout.kt:SugiyamaLayout${ return when (side) { ConnectionSide.LEFT, ConnectionSide.RIGHT -> GraphPoint(target.x, start.y) ConnectionSide.TOP, ConnectionSide.BOTTOM -> GraphPoint(start.x, target.y) null -> GraphPoint(start.x, target.y) // default } }</ID>
+    <ID>FunctionExpressionBody:test_CompoundGraphLayoutViewPanZoom.kt:test_CompoundGraphLayoutViewPanZoom${ return (screen - state.offset) / state.zoom }</ID>
+    <ID>FunctionLiteral:CompoundLayoutEngine.kt:CompoundLayoutEngine$&lt;anonymous></ID>
+    <ID>FunctionLiteral:GraphLayout.kt:&lt;anonymous></ID>
+    <ID>FunctionLiteral:GraphLayout.kt:GraphLayoutIcons$&lt;anonymous></ID>
+    <ID>FunctionLiteral:LadderLayoutEngine.kt:LadderLayoutEngine$&lt;anonymous></ID>
+    <ID>FunctionLiteral:SugiyamaLayout.kt:SugiyamaLayout$&lt;anonymous></ID>
+    <ID>FunctionLiteral:test_CompoundGraphLayoutViewMetrics.kt:test_CompoundGraphLayoutViewMetrics$&lt;anonymous></ID>
+    <ID>FunctionSignature:BusEdgeRouter.kt:BusEdgeRouter$fun related</ID>
+    <ID>FunctionSignature:BusEdgeRouter.kt:BusEdgeRouter$fun route: BusRoutingResult</ID>
+    <ID>FunctionSignature:CompoundGraphEdgeDrawing.kt:internal fun nodeBoundsInLayer: Rect?</ID>
+    <ID>FunctionSignature:CompoundGraphEdgeDrawing.kt:internal fun rectExitPoint: GraphPoint</ID>
+    <ID>FunctionSignature:CompoundGraphEdgeLabels.kt:fun box</ID>
+    <ID>FunctionSignature:CompoundGraphEdgeLabels.kt:fun fits</ID>
+    <ID>FunctionSignature:CompoundGraphEdgeLabels.kt:internal fun placeEdgeLabels: List&lt;Offset></ID>
+    <ID>FunctionSignature:CompoundGraphNodeContent.kt:internal fun requiredChildHostHeight: Double</ID>
+    <ID>FunctionSignature:CompoundGraphNodeContent.kt:internal fun requiredChildHostWidth: Double</ID>
+    <ID>FunctionSignature:CompoundGraphViewPlacement.kt:internal fun initialViewState: GraphLayoutViewState?</ID>
+    <ID>FunctionSignature:CompoundLayoutEngine.kt:CompoundLayoutEngine$fun endsWithNested: List&lt;GraphPoint></ID>
+    <ID>FunctionSignature:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun allPortIds: List&lt;String></ID>
+    <ID>FunctionSignature:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun clipRayToRectBoundary: GraphPoint</ID>
+    <ID>FunctionSignature:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun routeDirectEdge: List&lt;GraphPoint></ID>
+    <ID>FunctionSignature:GraphLayout.kt:@Deprecated("Part of the flat graph view; not used by CompoundGraphLayoutView. Deprecated in 2.4.10, to be removed in the release after it.") @Composable fun ScalableBox</ID>
+    <ID>FunctionSignature:LadderLayoutEngine.kt:LadderLayoutEngine$private fun rowHeight: Double</ID>
+    <ID>FunctionSignature:LayoutTransition.kt:internal fun interpolateLayouts: DrawnLayout</ID>
+    <ID>FunctionSignature:LayoutTransition.kt:private fun anchorFor: CompoundNodeLayout?</ID>
+    <ID>FunctionSignature:ObservedOrderedMap.kt:ObservedOrderedMap.&lt;no name provided>$override fun add: Boolean</ID>
+    <ID>FunctionSignature:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$private fun clipEnds: List&lt;GraphPoint></ID>
+    <ID>FunctionSignature:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$private fun findPath: List&lt;GraphPoint></ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun createFinalBend: GraphPoint</ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun createInitialBend: GraphPoint</ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun createOrthogonalRoute: List&lt;GraphPoint></ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun createOrthogonalSegment: List&lt;GraphPoint></ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun createSelfLoopRoute: List&lt;GraphPoint></ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun createSimpleOrthogonalPath: List&lt;GraphPoint></ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun findPath: List&lt;SNode&lt;NT>></ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun generatePortsOnSide: List&lt;Port></ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun isHorizontalPathClear: Boolean</ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun sortByBarycenter</ID>
+    <ID>FunctionSignature:SugiyamaLayout.kt:SugiyamaLayout$private fun sortByMedian</ID>
+    <ID>FunctionSignature:test_BusEdgeRouting.kt:test_BusEdgeRouting$private fun crossesInterior: Boolean</ID>
+    <ID>FunctionSignature:test_CompoundRecursiveLayout.kt:test_CompoundRecursiveLayout$private fun segmentIntersectsRectInterior: Boolean</ID>
+    <ID>FunctionSignature:test_EdgeRouteAdjustment.kt:private fun rectExitPoint: GraphPoint</ID>
+    <ID>FunctionSignature:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$private fun sizes</ID>
+    <ID>FunctionSignature:test_LayoutTransition.kt:test_LayoutTransition$private fun layout</ID>
+    <ID>FunctionSignature:test_OrthogonalEdgeRouter.kt:test_OrthogonalEdgeRouter$private fun crossesInterior: Boolean</ID>
+    <ID>FunctionSignature:test_OrthogonalEdgeRouter.kt:test_OrthogonalEdgeRouter$private fun node</ID>
+    <ID>ImportOrdering:CompoundGraphEdgeDrawing.kt:import androidx.compose.runtime.* import androidx.compose.ui.geometry.Offset import androidx.compose.ui.graphics.PathEffect import androidx.compose.ui.graphics.drawscope.DrawScope import androidx.compose.ui.geometry.Size import androidx.compose.ui.geometry.Rect import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.Path import androidx.compose.ui.graphics.drawscope.Stroke import androidx.compose.ui.layout.LayoutCoordinates import androidx.compose.ui.unit.Dp import androidx.compose.ui.unit.dp import kotlin.math.cos import kotlin.math.sin import kotlin.math.sqrt import kotlin.math.absoluteValue</ID>
+    <ID>ImportOrdering:CompoundGraphEdgeLabels.kt:import androidx.compose.runtime.* import androidx.compose.foundation.layout.Column import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.graphicsLayer import androidx.compose.ui.layout.Layout import androidx.compose.ui.unit.Constraints import androidx.compose.ui.unit.dp import kotlin.math.roundToInt import androidx.compose.ui.geometry.Offset import androidx.compose.ui.geometry.Rect import kotlin.math.max import kotlin.math.atan2 import kotlin.math.cos import kotlin.math.sin import kotlin.math.sqrt import kotlin.math.min import kotlin.math.abs</ID>
+    <ID>ImportOrdering:CompoundGraphLayoutColors.kt:import androidx.compose.runtime.* import androidx.compose.foundation.background import androidx.compose.foundation.border import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.padding import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.Color import androidx.compose.ui.layout.layout import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp</ID>
+    <ID>ImportOrdering:CompoundGraphLayoutView.kt:import androidx.compose.runtime.* import androidx.compose.runtime.snapshots.Snapshot import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.ui.Alignment import androidx.compose.ui.ExperimentalComposeUiApi import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.geometry.Offset import androidx.compose.ui.graphics.RectangleShape import androidx.compose.ui.graphics.TransformOrigin import androidx.compose.ui.graphics.graphicsLayer import androidx.compose.ui.input.pointer.pointerInput import androidx.compose.ui.layout.LayoutCoordinates import androidx.compose.ui.layout.Layout import androidx.compose.ui.layout.layout import androidx.compose.ui.layout.onGloballyPositioned import androidx.compose.ui.layout.onSizeChanged import androidx.compose.ui.platform.LocalDensity import androidx.compose.ui.platform.testTag import androidx.compose.animation.core.Animatable import androidx.compose.animation.core.FastOutSlowInEasing import androidx.compose.animation.core.tween import androidx.compose.ui.input.pointer.PointerEventPass import kotlinx.coroutines.CancellationException import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.ensureActive import kotlinx.coroutines.job import kotlinx.coroutines.withContext import kotlinx.coroutines.withTimeoutOrNull import kotlinx.coroutines.flow.first import androidx.compose.ui.unit.Dp import androidx.compose.ui.unit.dp import androidx.compose.foundation.Canvas</ID>
+    <ID>ImportOrdering:CompoundGraphNodeContent.kt:import androidx.compose.runtime.* import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.graphicsLayer import androidx.compose.ui.layout.LayoutCoordinates import androidx.compose.ui.layout.Layout import androidx.compose.ui.layout.IntrinsicMeasurable import androidx.compose.ui.layout.IntrinsicMeasureScope import androidx.compose.ui.layout.Measurable import androidx.compose.ui.layout.MeasurePolicy import androidx.compose.ui.layout.MeasureResult import androidx.compose.ui.layout.MeasureScope import androidx.compose.ui.layout.layout import androidx.compose.ui.layout.onGloballyPositioned import androidx.compose.ui.platform.LocalDensity import androidx.compose.ui.unit.Constraints import androidx.compose.ui.unit.Dp import androidx.compose.ui.unit.dp import kotlin.math.max import kotlin.math.roundToInt</ID>
+    <ID>ImportOrdering:CompoundGraphViewPlacement.kt:import androidx.compose.runtime.* import androidx.compose.ui.unit.Constraints import kotlin.math.roundToInt import androidx.compose.ui.geometry.Offset import androidx.compose.ui.layout.layout import kotlin.math.exp import kotlin.math.min</ID>
+    <ID>ImportOrdering:LadderLayoutView.kt:import androidx.compose.foundation.background import androidx.compose.foundation.border import androidx.compose.foundation.gestures.detectTransformGestures import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.wrapContentSize import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.LaunchedEffect import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.rememberUpdatedState import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.draw.drawBehind import androidx.compose.ui.geometry.Offset import androidx.compose.ui.geometry.Size import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.Path import androidx.compose.ui.graphics.PathEffect import androidx.compose.ui.graphics.RectangleShape import androidx.compose.ui.graphics.TransformOrigin import androidx.compose.ui.graphics.drawscope.DrawScope import androidx.compose.ui.graphics.drawscope.Stroke import androidx.compose.ui.graphics.graphicsLayer import androidx.compose.ui.input.pointer.PointerEventType import androidx.compose.ui.input.pointer.pointerInput import androidx.compose.ui.layout.Layout import androidx.compose.ui.layout.Placeable import androidx.compose.ui.layout.onSizeChanged import androidx.compose.ui.platform.LocalDensity import androidx.compose.ui.unit.Constraints import androidx.compose.ui.unit.IntSize import androidx.compose.ui.unit.dp import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent import net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState import net.akehurst.kotlin.compose.layout.graph.InitialViewPlacement import net.akehurst.kotlin.compose.layout.graph.applyPanAndZoomGesture import net.akehurst.kotlin.compose.layout.graph.drawEdgeSymbol import net.akehurst.kotlin.compose.layout.graph.initialViewState import net.akehurst.kotlin.compose.layout.graph.routeAnchor import net.akehurst.kotlin.compose.layout.graph.zoomAboutPointer import net.akehurst.kotlin.compose.layout.graph.effectiveMinZoom import net.akehurst.kotlin.compose.layout.graph.DEFAULT_MAX_ZOOM import net.akehurst.kotlin.compose.layout.graph.zoomFactorFromScrollDelta import kotlin.math.roundToInt</ID>
+    <ID>ImportOrdering:test_LadderLayoutEngine.kt:import net.akehurst.kotlin.compose.layout.graph.GraphPoint import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition import kotlin.test.Test import kotlin.test.assertEquals import kotlin.test.assertTrue</ID>
+    <ID>ImportOrdering:test_SugiyamaLayout.kt:import kotlin.test.Test import kotlin.test.assertEquals import kotlin.test.assertTrue import kotlin.test.assertNotNull</ID>
+    <ID>ImportOrdering:test_SugiyamaLayout_EdgePositioning.kt:import kotlin.test.Test import kotlin.test.assertTrue import kotlin.test.assertNotNull</ID>
+    <ID>Indentation:SugiyamaLayout.kt:SugiyamaLayout$ </ID>
+    <ID>Kdoc:CompoundGraphEdgeLabels.kt:/** * Centres for edge labels, in the coordinates of the routes. * * Each label goes at its usual centre unless there it overlaps a label placed before it, one of [obstacles] * (the nodes and container headers) or a bend of its own route. Then it slides along its own route, in steps of [step], to the * nearest centre where it overlaps none of these; where the route is too short for that (a short edge between * two nodes), it may also sit beside the route instead of on it. A bend is given up first, then the * nodes; if a label still finds no place it keeps its usual centre. * With [avoidOverlap] false every label keeps its usual centre. */</ID>
+    <ID>LargeClass:CompoundLayoutEngine.kt:CompoundLayoutEngine</ID>
+    <ID>LargeClass:SugiyamaLayout.kt:SugiyamaLayout&lt;NT : Any></ID>
+    <ID>LongMethod:BusEdgeRouter.kt:BusEdgeRouter$fun route: BusRoutingResult</ID>
+    <ID>LongMethod:CompoundGraphEdgeDrawing.kt:internal fun DrawScope.drawGraphEdges</ID>
+    <ID>LongMethod:CompoundGraphEdgeLabels.kt:@Composable internal fun EdgeLabelsLayer</ID>
+    <ID>LongMethod:CompoundGraphLayoutView.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable private fun CompoundGraphLayoutViewContent</ID>
+    <ID>LongMethod:CompoundGraphNodeContent.kt:@Composable internal fun NodeContent</ID>
+    <ID>LongMethod:CompoundLayoutEngine.kt:CompoundLayoutEngine$fun placeLevel</ID>
+    <ID>LongMethod:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun layoutOnce: CompoundLayoutResult</ID>
+    <ID>LongMethod:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun materialize</ID>
+    <ID>LongMethod:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun planGraph: PlannedGraphLayout</ID>
+    <ID>LongMethod:GraphLayout.kt:@Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.") @OptIn(ExperimentalComposeUiApi::class) @Composable fun GraphLayoutView</ID>
+    <ID>LongMethod:LadderLayoutEngine.kt:LadderLayoutEngine$fun layout: LadderLayoutResult</ID>
+    <ID>LongMethod:LadderLayoutView.kt:@Composable fun LadderLayoutView</ID>
+    <ID>LongMethod:LadderLayoutView.kt:private fun DrawScope.drawLadder</ID>
+    <ID>LongMethod:LayoutTransition.kt:internal fun interpolateLayouts: DrawnLayout</ID>
+    <ID>LongMethod:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$private fun findPath: List&lt;GraphPoint></ID>
+    <ID>LongMethod:SugiyamaLayout.kt:SugiyamaLayout$private fun assignCoordinates: SugiyamaLayoutData&lt;NT></ID>
+    <ID>LoopWithTooManyJumpStatements:BusEdgeRouter.kt:BusEdgeRouter$while</ID>
+    <ID>LoopWithTooManyJumpStatements:LayoutTransition.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$for</ID>
+    <ID>LoopWithTooManyJumpStatements:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$while</ID>
+    <ID>MagicNumber:BusEdgeRouter.kt:BusEdgeRouter$3</ID>
+    <ID>MagicNumber:CompoundGraphEdgeDrawing.kt:1e-9</ID>
+    <ID>MagicNumber:CompoundGraphEdgeLabels.kt:0.5f</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0x22D32F2F</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xB303DAC6</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xB32196F3</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xB34CAF50</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xB36200EE</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xB3D32F2F</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xB3FF6D00</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xFF2196F3</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xFF3F7ACC</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xFF444444</ID>
+    <ID>MagicNumber:CompoundGraphLayoutColors.kt:CompoundGraphLayoutColors$0xFFD32F2F</ID>
+    <ID>MagicNumber:CompoundGraphModel.kt:GraphLayoutEdgeSymbol$0xFF444444</ID>
+    <ID>MagicNumber:CompoundGraphNodeContent.kt:64</ID>
+    <ID>MagicNumber:CompoundGraphUnitScaling.kt:1e-6</ID>
+    <ID>MagicNumber:CompoundLayoutEngine.kt:CompoundLayoutEngine$3</ID>
+    <ID>MagicNumber:CompoundLayoutEngine.kt:CompoundLayoutEngine$4</ID>
+    <ID>MagicNumber:GraphLayout.kt:5f</ID>
+    <ID>MagicNumber:LadderLayoutView.kt:1e-6</ID>
+    <ID>MagicNumber:LadderLayoutView.kt:LadderLayoutColors$0x22D32F2F</ID>
+    <ID>MagicNumber:LadderLayoutView.kt:LadderLayoutColors$0xFF444444</ID>
+    <ID>MagicNumber:LadderLayoutView.kt:LadderLayoutColors$0xFFD32F2F</ID>
+    <ID>MagicNumber:LadderLayoutView.kt:LadderLayoutStyle$4f</ID>
+    <ID>MagicNumber:LadderLayoutView.kt:LadderLayoutStyle$6f</ID>
+    <ID>MagicNumber:LayoutTransition.kt:3.0</ID>
+    <ID>MagicNumber:LayoutTransition.kt:4.0</ID>
+    <ID>MagicNumber:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$3</ID>
+    <ID>MagicNumber:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$4</ID>
+    <ID>MagicNumber:SugiyamaLayout.kt:SugiyamaLayout$100.0</ID>
+    <ID>MagicNumber:SugiyamaLayout.kt:SugiyamaLayout$4</ID>
+    <ID>MagicNumber:SugiyamaLayout.kt:SugiyamaLayout$50.0</ID>
+    <ID>MatchingDeclarationName:CompoundGraphNodeContent.kt:NodePortReach</ID>
+    <ID>MatchingDeclarationName:LayoutTransition.kt:DrawnLayout</ID>
+    <ID>MatchingDeclarationName:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment</ID>
+    <ID>MaxLineLength:CompoundLayoutEngine.kt:CompoundLayoutEngine$?.</ID>
+    <ID>MaxLineLength:CompoundLayoutEngine.kt:CompoundLayoutEngine$hostInnerInsetsById[hostId] = req.inside.mapIndexed { i, d -> if (req.counts[i] == 0) 0.0 else d + 2 * config.edgeRouter.margin + borderNodeGap }</ID>
+    <ID>MaxLineLength:CompoundLayoutEngine.kt:CompoundLayoutEngine$plan.busHintsByNodeId + plan.childPlansById.keys.sorted().flatMap { collectBusHints(plan.childPlansById.getValue(it)).entries }.associate { it.key to it.value }</ID>
+    <ID>MaxLineLength:GraphLayout.kt:@Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")</ID>
+    <ID>MaxLineLength:GraphLayout.kt:GraphLayoutEdge$@Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")</ID>
+    <ID>MaxLineLength:GraphLayout.kt:GraphLayoutGraphState$@Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")</ID>
+    <ID>MaxLineLength:GraphLayout.kt:GraphLayoutIcons$@Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")</ID>
+    <ID>MaxLineLength:GraphLayout.kt:GraphLayoutNode$@Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")</ID>
+    <ID>MaxLineLength:LadderLayoutEngine.kt:LadderLayoutEngine$LadderRungLayout(r.id, r.from, r.to, listOf(GraphPoint(xs, r.y1), GraphPoint(loopX, r.y1), GraphPoint(loopX, r.y2), GraphPoint(xe, r.y2)), labels)</ID>
+    <ID>MaxLineLength:LadderLayoutEngine.kt:LadderLayoutEngine$rungs = rungs.map { r -> r.copy(points = r.points.map { GraphPoint(it.x + dx, it.y + dy) }, labels = r.labels.mapValues { it.value.translated(dx, dy) }) }</ID>
+    <ID>MaxLineLength:LadderLayoutView.kt:val next = applyPanAndZoomGesture(state = sg, centroid = centroid, pan = pan, zoomChange = zoom, minZoom = zoomLimits.first, maxZoom = zoomLimits.second)</ID>
+    <ID>MaxLineLength:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$return listOf(GraphPoint(x1, r.top), GraphPoint(x1, r.top - d), GraphPoint(r.right + d, r.top - d), GraphPoint(r.right + d, r.top + r.height() / 4), GraphPoint(r.right, r.top + r.height() / 4))</ID>
+    <ID>MaxLineLength:SugiyamaLayout.kt:SugiyamaLayout$val layerWidths = layeredNodes.map { it.sumOf { sNode -> sNode.originalNode?.let { nodeWidth(it) } ?: 0.0 } + (it.size - 1).coerceAtLeast(0) * nodeSpacing }</ID>
+    <ID>MaxLineLength:test_CompoundGraphLayoutViewMetrics.kt:test_CompoundGraphLayoutViewMetrics$val requiredContainerWidth = requiredChildHostWidth(childNodes.map { it.width },childNodes, contentOriginX = 24.0) + metrics.originX + metrics.insetRight</ID>
+    <ID>MaxLineLength:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$private</ID>
+    <ID>MaximumLineLength:CompoundLayoutEngine.kt:CompoundLayoutEngine$}</ID>
+    <ID>MaximumLineLength:GraphLayout.kt:)</ID>
+    <ID>MaximumLineLength:GraphLayout.kt:GraphLayoutEdge$)</ID>
+    <ID>MaximumLineLength:GraphLayout.kt:GraphLayoutGraphState$)</ID>
+    <ID>MaximumLineLength:GraphLayout.kt:GraphLayoutIcons$)</ID>
+    <ID>MaximumLineLength:GraphLayout.kt:GraphLayoutNode$)</ID>
+    <ID>MaximumLineLength:LadderLayoutEngine.kt:LadderLayoutEngine$)</ID>
+    <ID>MaximumLineLength:LadderLayoutEngine.kt:LadderLayoutEngine$,</ID>
+    <ID>MaximumLineLength:LadderLayoutView.kt:)</ID>
+    <ID>MaximumLineLength:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$)</ID>
+    <ID>MaximumLineLength:SugiyamaLayout.kt:SugiyamaLayout$}</ID>
+    <ID>MaximumLineLength:test_CompoundGraphLayoutViewMetrics.kt:test_CompoundGraphLayoutViewMetrics$insetRight</ID>
+    <ID>MaximumLineLength:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$=</ID>
+    <ID>MultiLineIfElse:CompoundGraphEdgeLabels.kt:Rect(it.globalX.toFloat(), it.globalY.toFloat(), (it.globalX + it.width).toFloat(), bottom.toFloat())</ID>
+    <ID>MultiLineIfElse:CompoundGraphEdgeLabels.kt:null</ID>
+    <ID>MultiLineIfElse:CompoundGraphLayoutView.kt:false</ID>
+    <ID>MultiLineIfElse:CompoundGraphLayoutView.kt:last.layout</ID>
+    <ID>MultiLineIfElse:CompoundGraphLayoutView.kt:last.layout.copy( nodeLayoutsById = last.layout.nodeLayoutsById - hiddenNodes, edgeRoutesByEdgeId = last.layout.edgeRoutesByEdgeId - hiddenEdges, edgeEndpointsByEdgeId = last.layout.edgeEndpointsByEdgeId - hiddenEdges, )</ID>
+    <ID>MultiLineIfElse:CompoundLayoutEngine.kt:CompoundLayoutEngine$1.0</ID>
+    <ID>MultiLineIfElse:CompoundLayoutEngine.kt:CompoundLayoutEngine$return@forEach</ID>
+    <ID>MultiLineIfElse:LayoutTransition.kt:end</ID>
+    <ID>MultiLineIfElse:LayoutTransition.kt:start to end</ID>
+    <ID>MultiLineIfElse:LayoutTransition.kt:toS</ID>
+    <ID>MultiLineIfElse:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$-1</ID>
+    <ID>MultiLineIfElse:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$0</ID>
+    <ID>MultiLineIfElse:SugiyamaLayout.kt:SugiyamaLayout$0</ID>
+    <ID>MultiLineIfElse:SugiyamaLayout.kt:SugiyamaLayout$1</ID>
+    <ID>MultiLineIfElse:test_CompoundRecursiveLayout.kt:test_CompoundRecursiveLayout$false</ID>
+    <ID>MultilineLoop:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$for (j in 0 until ny) { val v = diff[i * w + j] + (if (i > 0) acc[(i - 1) * w + j] else 0) + (if (j > 0) acc[i * w + j - 1] else 0) - (if (i > 0 &amp;&amp; j > 0) acc[(i - 1) * w + j - 1] else 0) acc[i * w + j] = v result[i * ny + j] = v > 0 }</ID>
+    <ID>MultilineLoop:test_ZzScaling.kt:test_ZzScaling$for (c in listOf(25, 50, 100, 150, 200)) { val s = graph(10, c, 3, routing) val t = TimeSource.Monotonic.markNow() CompoundLayoutEngine().layout(s) println("SCALING $routing classes=$c edges~${c * 3}: ${t.elapsedNow()}") }</ID>
+    <ID>NestedBlockDepth:BusEdgeRouter.kt:BusEdgeRouter$fun route: BusRoutingResult</ID>
+    <ID>NestedBlockDepth:CompoundGraphEdgeDrawing.kt:internal fun DrawScope.drawGraphEdges</ID>
+    <ID>NestedBlockDepth:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun buildCollapsedNodeRedirectMap: Map&lt;String, String></ID>
+    <ID>NestedBlockDepth:SugiyamaLayout.kt:SugiyamaLayout$private fun assignLayers: Map&lt;NT, Int></ID>
+    <ID>NewLineAtEndOfFile:SugiyamaLayout.kt:net.akehurst.kotlin.compose.layout.graph.SugiyamaLayout.kt</ID>
+    <ID>NewLineAtEndOfFile:test_CompoundGraphAdapter.kt:net.akehurst.kotlin.compose.layout.graph.test_CompoundGraphAdapter.kt</ID>
+    <ID>NoBlankLineBeforeRbrace:GraphLayout.kt: </ID>
+    <ID>NoConsecutiveBlankLines:CompoundGraphLayoutView.kt: </ID>
+    <ID>NoConsecutiveBlankLines:CompoundGraphModel.kt: </ID>
+    <ID>NoConsecutiveBlankLines:CompoundLayoutEngine.kt: </ID>
+    <ID>NoConsecutiveBlankLines:SugiyamaLayout.kt:SugiyamaLayout$ </ID>
+    <ID>NoConsecutiveBlankLines:test_CompoundCollapseExpand.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_CompoundGraphLayoutViewMetrics.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_CompoundRecursiveLayout.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_CompoundTessellatedLayout.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_SugiyamaLayout.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_SugiyamaLayout.kt:test_SugiyamaLayout$ </ID>
+    <ID>NoEmptyClassBody:SugiyamaLayout.kt:SugiyamaLayoutData${ }</ID>
+    <ID>NoEmptyFirstLineInMethodBlock:GraphLayout.kt: </ID>
+    <ID>NoMultipleSpaces:SugiyamaLayout.kt:PortStrategy.SHARED$ </ID>
+    <ID>NoMultipleSpaces:SugiyamaLayout.kt:PortStrategy.UNIQUE$ </ID>
+    <ID>NoMultipleSpaces:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$ </ID>
+    <ID>NoMultipleSpaces:test_SugiyamaLayout_EdgePositioning.kt:test_SugiyamaLayout_EdgePositioning$ </ID>
+    <ID>NoUnusedImports:CompoundGraphLayoutView.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphLayoutView.kt</ID>
+    <ID>NoUnusedImports:CompoundGraphModel.kt:net.akehurst.kotlin.compose.layout.graph.CompoundGraphModel.kt</ID>
+    <ID>NoUnusedImports:CompoundLayoutEngine.kt:net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine.kt</ID>
+    <ID>NoUnusedImports:GraphLayout.kt:net.akehurst.kotlin.compose.layout.graph.GraphLayout.kt</ID>
+    <ID>NoWildcardImports:CompoundGraphEdgeDrawing.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:CompoundGraphEdgeLabels.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:CompoundGraphLayoutColors.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:CompoundGraphLayoutView.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:CompoundGraphNodeContent.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:CompoundGraphUnitScaling.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:CompoundGraphViewPlacement.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:GraphLayout.kt:import androidx.compose.runtime.*</ID>
+    <ID>ParameterListSpacing:CompoundGraphNodeContent.kt:( nodeId:String, childNodes: List&lt;CompoundNodeLayout>, contentOriginX: Double, contentOriginY: Double, onContentMeasured: (String, GraphSize) -> Unit )</ID>
+    <ID>ParameterListSpacing:SugiyamaLayout.kt:SugiyamaEdge$( val id:String, val start:NT, val finish:NT )</ID>
+    <ID>ParameterListWrapping:BusEdgeRouter.kt:BusEdgeRouter.Built$( val busCoord: Double, val busLo: Double, val busHi: Double, val routes: Map&lt;String, List&lt;GraphPoint>>, val channelLo: Double = busCoord, val channelHi: Double = busCoord )</ID>
+    <ID>ParameterListWrapping:CompoundGraphViewPlacement.kt:( placement: InitialViewPlacement, graphWidth: Float, graphHeight: Float, viewWidth: Float, viewHeight: Float, /** FIT_AND_CENTRE zooms out no further than this. */ minZoom: Float = DEFAULT_MIN_ZOOM, )</ID>
+    <ID>ParameterListWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$( points: List&lt;GraphPoint>, source: Rect, target: Rect, sourceDir: Int? = null, targetDir: Int? = null )</ID>
+    <ID>ParameterListWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$( source: Rect, target: Rect, obstacles: List&lt;Rect>, bands: List&lt;Pair&lt;Rect, Rect>>, nested: Boolean, sourceDir: Int? = null, targetDir: Int? = null, /** When given, the route may not leave this rectangle. */ confine: Rect? = null, scratch: SearchScratch = SearchScratch() )</ID>
+    <ID>ParameterListWrapping:test_EdgeRouteAdjustment.kt:( center: GraphPoint, toward: GraphPoint, rectLeft: Double, rectTop: Double, rectRight: Double, rectBottom: Double )</ID>
+    <ID>PropertyName:CompoundGraphViewPlacement.kt:internal const val scrollZoomSensitivity = 0.06f</ID>
+    <ID>PropertyWrapping:LadderLayoutView.kt:val next = applyPanAndZoomGesture(state = sg, centroid = centroid, pan = pan, zoomChange = zoom, minZoom = zoomLimits.first, maxZoom = zoomLimits.second)</ID>
+    <ID>ReturnCount:CompoundGraphEdgeDrawing.kt:internal fun rectExitPoint: GraphPoint</ID>
+    <ID>ReturnCount:CompoundGraphEdgeLabels.kt:internal fun pointAlongRoute: Pair&lt;GraphPoint, Float></ID>
+    <ID>ReturnCount:CompoundGraphEdgeLabels.kt:internal fun routeAnchor: EdgeAnchor</ID>
+    <ID>ReturnCount:CompoundGraphModel.kt:GraphLayoutCompoundGraph$internal fun sameLayoutAs: Boolean</ID>
+    <ID>ReturnCount:CompoundGraphViewPlacement.kt:internal fun effectiveMinZoom: Float</ID>
+    <ID>ReturnCount:CompoundGraphViewPlacement.kt:internal fun focusPlacementFor: FocusPlacement?</ID>
+    <ID>ReturnCount:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun clipRayToRectBoundary: GraphPoint</ID>
+    <ID>ReturnCount:CompoundLayoutEngine.kt:CompoundLayoutEngine$private fun projectToLevelNode: String?</ID>
+    <ID>ReturnCount:LayoutTransition.kt:fun containerShift: GraphPoint</ID>
+    <ID>ReturnCount:LayoutTransition.kt:fun place: GraphPoint?</ID>
+    <ID>ReturnCount:LayoutTransition.kt:private fun anchorFor: CompoundNodeLayout?</ID>
+    <ID>ReturnCount:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$fun exitDirection: Int?</ID>
+    <ID>ReturnCount:SugiyamaLayout.kt:SugiyamaLayout$private fun getSide: ConnectionSide</ID>
+    <ID>ReturnCount:test_CompoundRecursiveLayout.kt:test_CompoundRecursiveLayout$private fun segmentIntersectsRectInterior: Boolean</ID>
+    <ID>ReturnCount:test_EdgeRouteAdjustment.kt:private fun rectExitPoint: GraphPoint</ID>
+    <ID>SpacingAroundColon:CompoundGraphNodeContent.kt::</ID>
+    <ID>SpacingAroundColon:SugiyamaLayout.kt:SugiyamaEdge$:</ID>
+    <ID>SpacingAroundComma:SugiyamaLayout.kt:SugiyamaLayout$,</ID>
+    <ID>SpacingAroundComma:test_CompoundGraphLayoutViewMetrics.kt:test_CompoundGraphLayoutViewMetrics$,</ID>
+    <ID>SpacingAroundCurly:GraphLayout.kt:GraphLayoutIcons${</ID>
+    <ID>SpacingAroundOperators:CompoundLayoutEngine.kt:CompoundLayoutEngine$+</ID>
+    <ID>SpacingAroundOperators:SugiyamaLayout.kt:SugiyamaLayoutData$=</ID>
+    <ID>SpacingAroundOperators:test_CompoundGraphLayoutViewMetrics.kt:test_CompoundGraphLayoutViewMetrics$=</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:CompoundGraphLayoutColors.kt:@Composable internal fun MissingEdgeContent</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:BusEdgeRouter.kt:BusEdgeRouter$// Width of the gap between the node and its nearest member on that side: a wider gap leaves more room.</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLayoutAlgorithm.kt:LayerDirection.LEFT_RIGHT$/** Layers are columns, from left to right. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphEdgeLabels.kt:/** How many steps further out than just clear of its route a label beside its route may go. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphEdgeLabels.kt:/** The point [distance] along [route] from its start, with the direction of the segment it is on. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphEdgeLabels.kt:// How strict a place must be: 0 = free of labels, nodes and bends; 1 = free of labels and nodes; 2 = free of labels.</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphEdgeLabels.kt:// Places in order of preference: on the route, nearest first; then beside it, closest to it first</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphEdgeLabels.kt:// Touching edges are not an overlap.</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphLayoutColors.kt:/** * Shown when an edge has no entry in [GraphLayoutCompoundGraphState.edgeContentById]. * Appears as a small label at the edge route midpoint. * An edge with [GraphLayoutEdgeContent] but no texts/symbols is treated as intentionally plain. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphModel.kt:BorderPlacement.INSIDE$/** Just inside the host, touching the border. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphModel.kt:BorderPlacement.OUTSIDE$/** Just outside the host, touching the border. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphModel.kt:GraphLayoutCompoundGraphState$/** Temporary visual diagnostics: measured node bounds + adjusted edge endpoints. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphViewPlacement.kt:/** Default for [CompoundGraphLayoutOptions.maxZoom] and the `maxZoom` of the ladder view. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphViewPlacement.kt:InitialViewPlacement.CENTRE$/** Centred in the view, at zoom 1. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundGraphViewPlacement.kt:InitialViewPlacement.FIT_AND_CENTRE$/** Zoomed out so the whole graph fits the view (never zoomed in beyond 1), and centred. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:CompoundLayoutEngine.kt:CompoundLayoutEngine$// Along the side, a port's own ports on its ends take room too.</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:GraphLayout.kt:GraphLayoutEdge$/** Line width, in dp. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LadderLayoutEngine.kt:LadderLayoutEngine.VerticalWalk$/** Open bars on each rail, innermost last. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LayoutTransition.kt:/** * A new edge grows from (a removed edge shrinks to) the straight line between where its end nodes * start (end): each point moves between its place on the route and its place on that line. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$// Plus the fewest bends to the end point with nothing in the way, which is also never too many.</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$// The route stays inside the innermost container holding both ends. A border node whose</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter.Seg$// Collect segments: (edgeId, index, horizontal, coordinate, from, to)</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:SugiyamaLayout.kt:EdgeRouting.BUS$/** * Like [RECTILINEAR], but edges that meet a node on the same side share one trunk and a bus line, * with a branch to each of their other ends (see [BusEdgeRouter]). * Only [CompoundGraphLayoutView] supports it; a [SugiyamaLayout] on its own routes such edges as [DIRECT]. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:TreeChildLayout.kt:TreeParentEnd.TARGET$/** Edges go from child to parent, as in UML generalisation. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:TreeChildLayout.kt:TreeTrunkSide.BOTTOM$/** From the bottom, near the left, running straight down past the children. */</ID>
+    <ID>StatementWrapping:BusEdgeRouter.kt:BusEdgeRouter$;</ID>
+    <ID>StatementWrapping:BusEdgeRouter.kt:BusEdgeRouter$seen.add(it); cluster.add(it)</ID>
+    <ID>StatementWrapping:BusEdgeRouter.kt:BusEdgeRouter$val b = af.box(rectById.getValue(g.nodeId)); (b[2] + b[3]) / 2.0</ID>
+    <ID>StatementWrapping:BusEdgeRouter.kt:BusEdgeRouter$val b = f.box(rectById.getValue(it)); (b[2] + b[3]) / 2.0</ID>
+    <ID>StatementWrapping:BusEdgeRouter.kt:BusEdgeRouter${ levels.add(mutableListOf()); levels.lastIndex }</ID>
+    <ID>StatementWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine$;</ID>
+    <ID>StatementWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine$allPorts.add(it); collectNested(it.ports)</ID>
+    <ID>StatementWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine${ x = host.globalX + host.width + out - depth; y = starts[i] + footprint(item)[1] }</ID>
+    <ID>StatementWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine${ x = host.globalX - out; y = starts[i] + footprint(item)[1] }</ID>
+    <ID>StatementWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine${ x = starts[i] + footprint(item)[0]; y = host.globalY + host.height + out - depth }</ID>
+    <ID>StatementWrapping:CompoundLayoutEngine.kt:CompoundLayoutEngine${ x = starts[i] + footprint(item)[0]; y = host.globalY - out }</ID>
+    <ID>StatementWrapping:GraphLayout.kt:GraphLayoutEdge$;</ID>
+    <ID>StatementWrapping:GraphLayout.kt:GraphLayoutNode$;</ID>
+    <ID>StatementWrapping:GraphLayout.kt:derivedStateOf { }</ID>
+    <ID>StatementWrapping:LadderModel.kt:;</ID>
+    <ID>StatementWrapping:LadderModel.kt:{ checkRail(e.id, e.from); checkRail(e.id, e.to) }</ID>
+    <ID>StatementWrapping:LadderModel.kt:{ checkRail(e.id, e.rail); openBars += e.id }</ID>
+    <ID>StatementWrapping:LayoutTransition.kt:;</ID>
+    <ID>StatementWrapping:OrthogonalEdgeRouter.kt:IntMinQueue$;</ID>
+    <ID>StatementWrapping:OrthogonalEdgeRouter.kt:IntMinQueue${ swap(i, p); i = p }</ID>
+    <ID>StatementWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$;</ID>
+    <ID>StatementWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$xs.add(r.left); xs.add(r.right); ys.add(r.top); ys.add(r.bottom)</ID>
+    <ID>StatementWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter$xs.add(x); ys.add(y)</ID>
+    <ID>StatementWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter${ stamps[s] = stamp; distArr[s] = d; prevArr[s] = p }</ID>
+    <ID>StatementWrapping:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter.SearchScratch$;</ID>
+    <ID>StatementWrapping:SugiyamaLayout.kt:SugiyamaLayout$;</ID>
+    <ID>StatementWrapping:test_BusEdgeRouting.kt:test_BusEdgeRouting$;</ID>
+    <ID>StatementWrapping:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$;</ID>
+    <ID>StatementWrapping:test_LayoutTransition.kt:test_LayoutTransition$;</ID>
+    <ID>StatementWrapping:test_ObservedGraphModel.kt:test_ObservedGraphModel$;</ID>
+    <ID>StatementWrapping:test_StableLayout.kt:test_StableLayout$;</ID>
+    <ID>StatementWrapping:test_StableLayout.kt:test_StableLayout$val (s, t) = it.split("-"); SugiyamaEdge(it, s, t)</ID>
+    <ID>StatementWrapping:test_ZzScaling.kt:test_ZzScaling$;</ID>
+    <ID>TooGenericExceptionCaught:CompoundGraphLayoutView.kt:e: Exception</ID>
+    <ID>TooManyFunctions:CompoundLayoutEngine.kt:CompoundLayoutEngine</ID>
+    <ID>TooManyFunctions:ObservedOrderedMap.kt:ObservedOrderedMap&lt;K, V> : MutableMap</ID>
+    <ID>TooManyFunctions:OrthogonalEdgeRouter.kt:OrthogonalEdgeRouter</ID>
+    <ID>TooManyFunctions:SugiyamaLayout.kt:SugiyamaLayout&lt;NT : Any></ID>
+    <ID>TopLevelPropertyNaming:CompoundGraphViewPlacement.kt:internal const val scrollZoomSensitivity = 0.06f</ID>
+    <ID>UnusedParameter:CompoundGraphNodeContent.kt:childNodes: List&lt;CompoundNodeLayout></ID>
+    <ID>UnusedParameter:CompoundGraphNodeContent.kt:contentOriginX: Double</ID>
+    <ID>UnusedParameter:CompoundGraphNodeContent.kt:contentOriginY: Double</ID>
+    <ID>UnusedParameter:SugiyamaLayout.kt:SugiyamaLayout$endSide: ConnectionSide?</ID>
+    <ID>UnusedParameter:SugiyamaLayout.kt:SugiyamaLayout$layeredEdges: List&lt;SEdge&lt;NT>></ID>
+    <ID>UnusedParameter:SugiyamaLayout.kt:SugiyamaLayout$nodes: List&lt;NT></ID>
+    <ID>UnusedParameter:SugiyamaLayout.kt:SugiyamaLayout$to: GraphPoint</ID>
+    <ID>ValueParameterComment:SugiyamaLayout.kt:SugiyamaLayout.Port$// angle from node center to port</ID>
+    <ID>ValueParameterComment:SugiyamaLayout.kt:SugiyamaLayout.SEdge$// Track original edge for multi-edges</ID>
+    <ID>WildcardImport:CompoundGraphEdgeDrawing.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CompoundGraphEdgeLabels.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CompoundGraphLayoutColors.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CompoundGraphLayoutView.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CompoundGraphNodeContent.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CompoundGraphUnitScaling.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CompoundGraphViewPlacement.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:GraphLayout.kt:import androidx.compose.runtime.*</ID>
+    <ID>Wrapping:BusEdgeRouter.kt:BusEdgeRouter$(</ID>
+    <ID>Wrapping:GraphLayout.kt:derivedStateOf { }</ID>
+    <ID>Wrapping:test_CompoundCollapseExpand.kt:test_CompoundCollapseExpand$(</ID>
+    <ID>Wrapping:test_CompoundTessellatedLayout.kt:test_CompoundTessellatedLayout$(</ID>
+    <ID>Wrapping:test_CompoundTessellatedLayout.kt:test_CompoundTessellatedLayout$(route.all { point -> point.x >= left - eps &amp;&amp; point.x &lt;= right + eps &amp;&amp; point.y >= top - eps &amp;&amp; point.y &lt;= bottom + eps }, "Route should remain inside Machine bounds: $route")</ID>
+    <ID>Wrapping:test_EdgeRouteAdjustment.kt:TestEdgeRouteAdjustment$(</ID>
+    <ID>Wrapping:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$( "alt", listOf("a", "b"), listOf( LadderGroupPart("ok", listOf(LadderRung("m1", "a", "b"))), LadderGroupPart("else", listOf(LadderRung("m2", "b", "a"), LadderRung("m3", "a", "b"))), ) )</ID>
+    <ID>Wrapping:test_LadderLayoutEngine.kt:test_LadderLayoutEngine$( model, sizes( listOf("a", "b", "c"), groupLabels = mapOf("alt" to LadderSize(24.0, 16.0)), partLabels = mapOf("ok" to LadderSize(40.0, 16.0), "else" to LadderSize(40.0, 16.0)) ) )</ID>
+    <ID>Wrapping:test_Ports.kt:test_Ports$(</ID>
+    <ID>Wrapping:test_Ports.kt:test_Ports$(abs(a.nodeLayoutsById.getValue("P").cx() - a.nodeLayoutsById.getValue("Q").cx()) > eps || abs(a.nodeLayoutsById.getValue("P").cy() - a.nodeLayoutsById.getValue("Q").cy()) > eps, "P and Q are not on top of each other")</ID>
+    <ID>Wrapping:test_PublishLayout.kt:test_PublishLayout$(</ID>
+  </CurrentIssues>
+</SmellBaseline>
