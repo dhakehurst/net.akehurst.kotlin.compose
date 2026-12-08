@@ -85,6 +85,19 @@ internal fun rectExitPoint(
     return GraphPoint(center.x + tExit * dx, center.y + tExit * dy)
 }
 
+/**
+ * Where the line from [center] toward [toward] crosses [outline] in [box], coming from [toward]; null for a
+ * rectangle (or no outline), or when [toward] is inside the outline. [box] is in pixels.
+ */
+private fun DrawScope.outlineExitPoint(outline: NodeOutline?, center: GraphPoint, toward: GraphPoint, box: OutlineBox): GraphPoint? {
+    val hit = outline?.takeIf { NodeOutline.Rectangle != it }?.firstHit(box, toward, center, density.toDouble())
+    return hit?.takeIf { !samePoint(it, toward) }
+}
+
+private const val SAME_POINT_EPS = 1e-6
+
+private fun samePoint(a: GraphPoint, b: GraphPoint) = SAME_POINT_EPS > (a.x - b.x).absoluteValue && SAME_POINT_EPS > (a.y - b.y).absoluteValue
+
 internal fun drawEdgeSymbol(
     symbol: GraphLayoutEdgeSymbol,
     anchor: EdgeAnchor,
@@ -137,6 +150,8 @@ internal fun DrawScope.drawGraphEdges(
     globalToViewportOffsetY: Double,
     directEdgeEndGap: Dp,
     colors: CompoundGraphLayoutColors,
+    /** Outlines of the nodes and ports that are not rectangles, by id. */
+    outlineById: Map<String, NodeOutline> = emptyMap(),
 ) {
     // Draw tessellation separators once per tessellated graph to avoid doubled region borders.
     tessellationDividers.forEach { (start, end) ->
@@ -194,12 +209,16 @@ internal fun DrawScope.drawGraphEdges(
                         // Direction for end: from target center toward last waypoint (or source)
                         val endToward = if (route.size > 2) route[route.size - 2] else srcCenter
 
-                        val adjustedStart = rectExitPoint(
+                        val adjustedStart = outlineExitPoint(
+                            outlineById[sourceNodeId], srcCenter, startToward, OutlineBox(srcLeft, srcTop, srcRight - srcLeft, srcBottom - srcTop)
+                        ) ?: rectExitPoint(
                             center = srcCenter, toward = startToward,
                             rectLeft = srcLeft, rectTop = srcTop,
                             rectRight = srcRight, rectBottom = srcBottom
                         )
-                        val adjustedEnd = rectExitPoint(
+                        val adjustedEnd = outlineExitPoint(
+                            outlineById[targetNodeId], dstCenter, endToward, OutlineBox(dstLeft, dstTop, dstRight - dstLeft, dstBottom - dstTop)
+                        ) ?: rectExitPoint(
                             center = dstCenter, toward = endToward,
                             rectLeft = dstLeft, rectTop = dstTop,
                             rectRight = dstRight, rectBottom = dstBottom
