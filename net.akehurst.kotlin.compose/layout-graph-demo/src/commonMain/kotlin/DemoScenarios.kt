@@ -14,14 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
@@ -31,19 +33,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.akehurst.kotlin.compose.layout.graph.BorderPlacement
 import net.akehurst.kotlin.compose.layout.graph.BorderSide
-import net.akehurst.kotlin.compose.layout.graph.SugiyamaChildLayout
 import net.akehurst.kotlin.compose.layout.graph.ChildLayoutAlgorithm
-import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
-import net.akehurst.kotlin.compose.layout.graph.LayerDirection
-import net.akehurst.kotlin.compose.layout.graph.LocalNodePortReach
-import net.akehurst.kotlin.compose.layout.graph.TreeChildLayout
-import net.akehurst.kotlin.compose.layout.graph.TreeTrunkSide
-import net.akehurst.kotlin.compose.layout.graph.TessellateChildLayout
 import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition
+import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeSymbol
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeText
+import net.akehurst.kotlin.compose.layout.graph.LayerDirection
+import net.akehurst.kotlin.compose.layout.graph.LocalNodePortReach
+import net.akehurst.kotlin.compose.layout.graph.NodeOutline
 import net.akehurst.kotlin.compose.layout.graph.PaddingHint
+import net.akehurst.kotlin.compose.layout.graph.SugiyamaChildLayout
+import net.akehurst.kotlin.compose.layout.graph.TessellateChildLayout
+import net.akehurst.kotlin.compose.layout.graph.TreeChildLayout
+import net.akehurst.kotlin.compose.layout.graph.TreeTrunkSide
 
 object DemoScenarios {
 
@@ -549,6 +552,105 @@ object DemoScenarios {
     val busLayeredTopDown = busHierarchy("bus_layered_top_down", "Bus edges: layered, top-down", SugiyamaChildLayout.DEFAULT, withAssociations = true)
     val busLayeredLeftRight = busHierarchy("bus_layered_left_right", "Bus edges: layered, left-right", SugiyamaChildLayout(direction = LayerDirection.LEFT_RIGHT), withAssociations = true)
     val busTreeTrunkFromSide = busHierarchy("bus_tree_trunk_from_side", "Bus edges: indented tree, trunk from side", TreeChildLayout(trunkSide = TreeTrunkSide.SIDE), withAssociations = false)
+    private fun flow(id: String, from: String, to: String, text: String? = null) = DemoEdge(
+        id, from, to,
+        GraphLayoutEdgeContent(endSymbol = arrowHead(umlStroke), texts = listOfNotNull(text?.let { edgeLabel(it) }))
+    )
+
+    /**
+     * Nodes and ports with outlines other than rectangles: an activity with initial and final nodes (ellipses),
+     * actions (rounded rectangles) and decision and merge nodes (diamonds); and a pump (ellipse) with ports on
+     * its outline, one of them round. Edge ends stop at the outlines.
+     */
+    val nodeOutlines = DemoScenario(
+        id = "node_outlines",
+        title = "Node and port outlines",
+        nodes = listOf(
+            DemoNode("Start", outline = NodeOutline.Ellipse, content = { InitialNode() }),
+            DemoNode("Receive", outline = NodeOutline.RoundedRectangle(10.0), content = { Action("Receive order") }),
+            DemoNode("Check", outline = NodeOutline.Polygon.DIAMOND, content = { Decision() }),
+            DemoNode("Fill", outline = NodeOutline.RoundedRectangle(10.0), content = { Action("Fill order") }),
+            DemoNode("Reject", outline = NodeOutline.RoundedRectangle(10.0), content = { Action("Reject order") }),
+            DemoNode("Merge", outline = NodeOutline.Polygon.DIAMOND, content = { Decision() }),
+            DemoNode("End", outline = NodeOutline.Ellipse, content = { FinalNode() }),
+            DemoNode(
+                "Pump",
+                outline = NodeOutline.Ellipse,
+                ports = listOf(
+                    DemoPort("PumpIn", side = BorderSide.LEFT) { Port("in") },
+                    DemoPort("PumpOut", side = BorderSide.RIGHT) { Port("out") },
+                    DemoPort("PumpCtl", side = BorderSide.TOP, outline = NodeOutline.Ellipse) { RoundPort() },
+                ),
+                content = { EllipseBlock("Pump") }
+            ),
+            DemoNode("Tank", content = { Block("Tank") }),
+            DemoNode("Valve", content = { Block("Valve") }),
+            DemoNode("Controller", content = { Block("Controller") }),
+        ),
+        edges = listOf(
+            flow("e_no_1", "Start", "Receive"),
+            flow("e_no_2", "Receive", "Check"),
+            flow("e_no_3", "Check", "Fill", "[ok]"),
+            flow("e_no_4", "Check", "Reject", "[else]"),
+            flow("e_no_5", "Fill", "Merge"),
+            flow("e_no_6", "Reject", "Merge"),
+            flow("e_no_7", "Merge", "End"),
+            flow("e_no_8", "Tank", "PumpIn"),
+            flow("e_no_9", "PumpOut", "Valve"),
+            flow("e_no_10", "Controller", "PumpCtl"),
+            flow("e_no_11", "Controller", "Pump"),
+        )
+    )
+
+    /** An ellipse filling the node's box (CircleShape would give a stadium on a box that is not square). */
+    private val EllipseShape = GenericShape { size, _ -> addOval(Rect(0f, 0f, size.width, size.height)) }
+
+    /** A diamond touching the middle of each side of the node's box, as [NodeOutline.Polygon.DIAMOND]. */
+    private val DiamondShape = GenericShape { size, _ ->
+        moveTo(size.width / 2f, 0f)
+        lineTo(size.width, size.height / 2f)
+        lineTo(size.width / 2f, size.height)
+        lineTo(0f, size.height / 2f)
+        close()
+    }
+
+    @Composable
+    fun InitialNode() = Box(Modifier.size(22.dp).background(umlStroke, EllipseShape))
+
+    @Composable
+    fun FinalNode() = Box(Modifier.size(26.dp).border(1.5.dp, umlStroke, EllipseShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(16.dp).background(umlStroke, EllipseShape))
+    }
+
+    @Composable
+    fun Action(name: String) = Box(
+        modifier = Modifier
+            .background(umlFill, RoundedCornerShape(10.dp))
+            .border(1.5.dp, umlStroke, RoundedCornerShape(10.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = name, style = MaterialTheme.typography.labelSmall, color = umlStroke, maxLines = 1)
+    }
+
+    @Composable
+    fun Decision() = Box(Modifier.size(36.dp).background(umlFill, DiamondShape).border(1.5.dp, umlStroke, DiamondShape))
+
+    @Composable
+    fun EllipseBlock(name: String) = Box(
+        modifier = Modifier
+            .size(140.dp, 80.dp)
+            .background(umlFill, EllipseShape)
+            .border(1.5.dp, umlStroke, EllipseShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = name, style = MaterialTheme.typography.labelSmall, color = umlStroke, maxLines = 1)
+    }
+
+    /** A small round port. */
+    @Composable
+    fun RoundPort() = Box(Modifier.size(14.dp).background(umlFill, EllipseShape).border(1.5.dp, umlStroke, EllipseShape))
+
     val busTreeTrunkFromBottom = busHierarchy("bus_tree_trunk_from_bottom", "Bus edges: indented tree, trunk from bottom", TreeChildLayout(trunkSide = TreeTrunkSide.BOTTOM), withAssociations = false)
 
     val all: List<DemoScenario> = listOf(
@@ -573,7 +675,8 @@ object DemoScenarios {
         busLayeredTopDown,
         busLayeredLeftRight,
         busTreeTrunkFromSide,
-        busTreeTrunkFromBottom
+        busTreeTrunkFromBottom,
+        nodeOutlines
     )
 
     /**

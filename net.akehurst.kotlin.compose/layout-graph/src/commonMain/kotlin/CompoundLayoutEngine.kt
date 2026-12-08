@@ -152,7 +152,9 @@ private data class CompoundGraphIndex(
     val parentGraphByGraphId: Map<String, String?>,
     /** Port id to the id of the node that owns it. */
     val borderHostByNodeId: Map<String, String> = emptyMap(),
-    val portsById: Map<String, GraphLayoutCompoundPort> = emptyMap()
+    val portsById: Map<String, GraphLayoutCompoundPort> = emptyMap(),
+    /** The outline of every node and port that is not a plain rectangle. */
+    val outlineById: Map<String, NodeOutline> = emptyMap()
 )
 
 class CompoundLayoutEngine(
@@ -321,7 +323,8 @@ class CompoundLayoutEngine(
                         listOf(left, top, m?.insetRight ?: left, m?.insetBottom ?: left)
                     } ?: listOf(0.0, 0.0, 0.0, 0.0),
                     borderHostId = n.borderHostId,
-                    borderSide = n.borderSide
+                    borderSide = n.borderSide,
+                    borderLine = borderLineOf(n, nodeLayouts, index.outlineById)
                 )
             }
             edgeRoutesByEdgeId.keys.removeAll(routerEdges.map { it.id }.toSet())
@@ -348,6 +351,8 @@ class CompoundLayoutEngine(
             }
         }
 
+        fitRouteEndsToOutlines(edgeRoutesByEdgeId, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById)
+
         val resultByGraphId = buildResultsByGraphId(
             graph = state.root,
             graphLayouts = graphLayouts,
@@ -365,6 +370,54 @@ class CompoundLayoutEngine(
             edgeEndpointsByEdgeId = resolvedEdgeEndpointsById,
             edgeBuses = edgeBuses
         )
+    }
+
+    /**
+     * Moves the ends of each route from the bounding box of its node to the node's outline, along the route's
+     * end segment, for nodes and ports whose outline is not a rectangle.
+     */
+    private fun fitRouteEndsToOutlines(
+        routes: MutableMap<String, List<GraphPoint>>,
+        endpointsByEdgeId: Map<String, Pair<String, String>>,
+        nodeLayouts: Map<String, CompoundNodeLayout>,
+        outlineById: Map<String, NodeOutline>
+    ) {
+        if (outlineById.isEmpty()) return
+        fun fitted(end: GraphPoint, next: GraphPoint, nodeId: String): GraphPoint {
+            val outline = outlineById[nodeId]
+            val n = nodeLayouts[nodeId]
+            val hit = if (null == outline || null == n) null else outline.firstHit(OutlineBox(n.globalX, n.globalY, n.width, n.height), next, end)
+            // When the route's next point is inside the outline (a very short end segment), the box end is kept.
+            val nextIsInside = null != hit && boundaryEpsilon > abs(hit.x - next.x) && boundaryEpsilon > abs(hit.y - next.y)
+            return if (null == hit || nextIsInside) end else hit
+        }
+        endpointsByEdgeId.keys.sorted().forEach { edgeId ->
+            val route = routes[edgeId] ?: return@forEach
+            if (2 > route.size) return@forEach
+            val (sourceId, targetId) = endpointsByEdgeId.getValue(edgeId)
+            val result = route.toMutableList()
+            result[0] = fitted(route[0], route[1], sourceId)
+            result[result.lastIndex] = fitted(route[route.lastIndex], route[route.lastIndex - 1], targetId)
+            routes[edgeId] = result
+        }
+    }
+
+    /**
+     * Where the outline of [port]'s host is at the port's centre (a y for top and bottom, an x for left and
+     * right), when the host's outline is not a rectangle; null otherwise.
+     */
+    private fun borderLineOf(port: CompoundNodeLayout, nodeLayouts: Map<String, CompoundNodeLayout>, outlineById: Map<String, NodeOutline>): Double? {
+        val side = port.borderSide
+        val outline = port.borderHostId?.let { outlineById[it] }
+        val host = port.borderHostId?.let { nodeLayouts[it] }
+        val horizontal = BorderSide.TOP == side || BorderSide.BOTTOM == side
+        val along = if (horizontal) port.globalX + port.width / 2.0 else port.globalY + port.height / 2.0
+        val p = if (null == side || null == outline || null == host) {
+            null
+        } else {
+            outline.pointOnSide(OutlineBox(host.globalX, host.globalY, host.width, host.height), side, along)
+        }
+        return p?.let { if (horizontal) it.y else it.x }
     }
 
     /** The bus hints of a plan and all the plans inside it. */
@@ -855,11 +908,28 @@ class CompoundLayoutEngine(
                     val out = outsideDepth(depth, item.node.placement)
                     val x: Double
                     val y: Double
+                    // Where the host's outline is at the port's centre: its bounding box side for a rectangle.
+                    val hostOutline = index.outlineById[host.nodeId]
+                    fun borderAt(along: Double): GraphPoint? = hostOutline?.pointOnSide(
+                        OutlineBox(host.globalX, host.globalY, host.width, host.height), side, along
+                    )
                     when (side) {
-                        BorderSide.TOP -> { x = starts[i] + footprint(item)[0]; y = host.globalY - out }
-                        BorderSide.BOTTOM -> { x = starts[i] + footprint(item)[0]; y = host.globalY + host.height + out - depth }
-                        BorderSide.LEFT -> { x = host.globalX - out; y = starts[i] + footprint(item)[1] }
-                        BorderSide.RIGHT -> { x = host.globalX + host.width + out - depth; y = starts[i] + footprint(item)[1] }
+                        BorderSide.TOP -> {
+                            x = starts[i] + footprint(item)[0]
+                            y = (borderAt(x + w / 2.0)?.y ?: host.globalY) - out
+                        }
+                        BorderSide.BOTTOM -> {
+                            x = starts[i] + footprint(item)[0]
+                            y = (borderAt(x + w / 2.0)?.y ?: (host.globalY + host.height)) + out - depth
+                        }
+                        BorderSide.LEFT -> {
+                            y = starts[i] + footprint(item)[1]
+                            x = (borderAt(y + h / 2.0)?.x ?: host.globalX) - out
+                        }
+                        BorderSide.RIGHT -> {
+                            y = starts[i] + footprint(item)[1]
+                            x = (borderAt(y + h / 2.0)?.x ?: (host.globalX + host.width)) + out - depth
+                        }
                     }
                     val graph = graphLayouts[item.ownerGraphId]
                     nodeLayouts[item.node.id] = CompoundNodeLayout(
@@ -1125,17 +1195,20 @@ class CompoundLayoutEngine(
         val parentGraphByGraphId = mutableMapOf<String, String?>()
         val borderHostByNodeId = mutableMapOf<String, String>()
         val portsById = mutableMapOf<String, GraphLayoutCompoundPort>()
+        val outlineById = mutableMapOf<String, NodeOutline>()
 
         fun walk(graph: GraphLayoutCompoundGraph, parentGraphId: String?) {
             parentGraphByGraphId[graph.id] = parentGraphId
             graph.nodes.values.forEach { node ->
                 nodeOwnerByNodeId[node.id] = graph.id
+                if (NodeOutline.Rectangle != node.outline) outlineById[node.id] = node.outline
                 fun addPorts(hostId: String, ports: List<GraphLayoutCompoundPort>) {
                     ports.forEach { port ->
                         // A port belongs to the same graph as its owner (it is drawn there).
                         nodeOwnerByNodeId[port.id] = graph.id
                         borderHostByNodeId[port.id] = hostId
                         portsById[port.id] = port
+                        if (NodeOutline.Rectangle != port.outline) outlineById[port.id] = port.outline
                         addPorts(port.id, port.ports)
                     }
                 }
@@ -1151,7 +1224,8 @@ class CompoundLayoutEngine(
             nodeOwnerByNodeId = nodeOwnerByNodeId,
             parentGraphByGraphId = parentGraphByGraphId,
             borderHostByNodeId = borderHostByNodeId,
-            portsById = portsById
+            portsById = portsById,
+            outlineById = outlineById
         )
     }
 

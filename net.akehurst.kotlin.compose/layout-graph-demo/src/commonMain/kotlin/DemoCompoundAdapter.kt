@@ -32,7 +32,8 @@ fun DemoScenario.toCompoundGraphState(): GraphLayoutCompoundGraphState {
             widthHint = node.widthHint?.toDouble(),
             heightHint = node.heightHint?.toDouble(),
             containerPaddingHint = node.paddingHint,
-            ports = node.ports.map { it.toCompoundPort() }
+            ports = node.ports.map { it.toCompoundPort() },
+            outline = node.outline
         )
         ownerGraphByNodeId[node.id] = ownerGraphId
         // A port belongs to the same graph as the node that owns it.
@@ -79,7 +80,7 @@ fun DemoScenario.toCompoundGraphState(): GraphLayoutCompoundGraphState {
 
 
 private fun DemoPort.toCompoundPort(): GraphLayoutCompoundPort =
-    GraphLayoutCompoundPort(id = id, side = side, placement = placement, ports = ports.map { it.toCompoundPort() })
+    GraphLayoutCompoundPort(id = id, side = side, placement = placement, ports = ports.map { it.toCompoundPort() }, outline = outline)
 
 private fun List<DemoPort>.allPorts(): List<DemoPort> = flatMap { listOf(it) + it.ports.allPorts() }
 

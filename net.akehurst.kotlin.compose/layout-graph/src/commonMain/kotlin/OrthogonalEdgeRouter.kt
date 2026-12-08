@@ -28,7 +28,13 @@ data class RouterNode(
      * when the other end is the host or inside it.
      */
     val borderHostId: String? = null,
-    val borderSide: BorderSide? = null
+    val borderSide: BorderSide? = null,
+    /**
+     * For a border node whose host is not a rectangle (see [NodeOutline]): where the host's outline is at this
+     * node, as a y for the top and bottom sides and an x for the left and right. The host's bounding box beyond
+     * that line is no obstacle for this node's edges, so they can reach the node. Null: the bounding box side.
+     */
+    val borderLine: Double? = null
 )
 
 data class RouterEdge(
@@ -111,7 +117,11 @@ class OrthogonalEdgeRouter(
                         ancestors(n.id).none { it == edge.sourceId || it == edge.targetId }
                 }
                 .sortedBy { it.id }
-                .map { rectById.getValue(it.id) }
+                .map { n ->
+                    trimmedHost(nodesById[edge.sourceId], n.id, rectById)
+                        ?: trimmedHost(nodesById[edge.targetId], n.id, rectById)
+                        ?: rectById.getValue(n.id)
+                }
             // Containers the edge is inside of: it may cross their band, but should not run along it.
             val bands = (sourceAncestors + targetAncestors).sorted().mapNotNull { id ->
                 val n = nodesById[id] ?: return@mapNotNull null
@@ -139,6 +149,23 @@ class OrthogonalEdgeRouter(
             routes[edge.id] = path
         }
         return nudge(routes)
+    }
+
+    /**
+     * The obstacle of [hostId] for an edge of [end], when [end] is on [hostId]'s outline inside its bounding box:
+     * the box without the part beyond the outline at [end]. Null otherwise.
+     */
+    private fun trimmedHost(end: RouterNode?, hostId: String, rectById: Map<String, Rect>): Rect? {
+        val line = end?.borderLine?.takeIf { hostId == end.borderHostId }
+        val r = rectById.getValue(hostId)
+        return when {
+            null == line -> null
+            BorderSide.TOP == end.borderSide -> r.copy(top = min(max(r.top, line), r.bottom))
+            BorderSide.BOTTOM == end.borderSide -> r.copy(bottom = max(min(r.bottom, line), r.top))
+            BorderSide.LEFT == end.borderSide -> r.copy(left = min(max(r.left, line), r.right))
+            BorderSide.RIGHT == end.borderSide -> r.copy(right = max(min(r.right, line), r.left))
+            else -> null
+        }
     }
 
     private fun selfLoop(r: Rect): List<GraphPoint> {

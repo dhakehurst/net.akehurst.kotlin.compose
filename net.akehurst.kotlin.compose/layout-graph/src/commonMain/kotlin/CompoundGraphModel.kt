@@ -232,7 +232,9 @@ data class GraphLayoutCompoundNode(
      * Nodes owned by this node and placed on its border, for example ports. Any node can have them,
      * leaf or container. Edges can connect to a port from outside this node and from its children.
      */
-    val ports: List<GraphLayoutCompoundPort> = emptyList()
+    val ports: List<GraphLayoutCompoundPort> = emptyList(),
+    /** The node's outline inside its bounding box: edge ends stop at it and its ports sit on it. */
+    val outline: NodeOutline = NodeOutline.Rectangle
 ) {
     val metadata: MutableMap<String, String> = mutableMapOf()
 }
@@ -267,7 +269,9 @@ data class GraphLayoutCompoundPort(
     val widthHint: Double? = null,
     val heightHint: Double? = null,
     /** Ports on this port's border (for example SysML v2 nested ports). They work like any port. */
-    val ports: List<GraphLayoutCompoundPort> = emptyList()
+    val ports: List<GraphLayoutCompoundPort> = emptyList(),
+    /** The port's outline inside its bounding box: edge ends stop at it and the ports on it sit on it. */
+    val outline: NodeOutline = NodeOutline.Rectangle
 )
 
 data class GraphLayoutCompoundEdge(
