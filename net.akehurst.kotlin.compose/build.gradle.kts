@@ -76,7 +76,14 @@ allprojects {
 // versions, including transitive ones, are in the repository and the OSV scan checks them (DEP-02,
 // DEP-05 / KMP-05). After changing a version in gradle/libs.versions.toml, run
 // `./gradlew resolveAndLockAll --write-locks` (here and in 0_build-logic) and commit the changed lock files.
+// Configurations that this build never uses, added by plug-ins (Compose hot reload, and the Kotlin plug-in's
+// ABI validation tools): not locked and not resolved by resolveAndLockAll, so their files (which bring other
+// Kotlin versions) are not downloaded or listed.
+val notLockedConfigurationPrefixes = listOf("composeHotReload", "kotlinAbiValidationCompatClasspath", "kotlinInternalAbiValidation")
+fun isNotLocked(configuration: Configuration) = notLockedConfigurationPrefixes.any { configuration.name.startsWith(it) }
+
 allprojects {
+    configurations.matching { isNotLocked(it) }.configureEach { resolutionStrategy.deactivateDependencyLocking() }
     dependencyLocking {
         lockAllConfigurations()
         // A configuration with no lock state fails instead of resolving unlocked.
@@ -94,7 +101,7 @@ allprojects {
             require(gradle.startParameter.isWriteDependencyLocks) { "Run with --write-locks" }
         }
         doLast {
-            configurations.filter { it.isCanBeResolved }.forEach { it.resolve() }
+            configurations.filter { it.isCanBeResolved && !isNotLocked(it) }.forEach { it.resolve() }
         }
     }
 }

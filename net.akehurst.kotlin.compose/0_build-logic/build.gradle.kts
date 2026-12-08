@@ -34,6 +34,10 @@ buildscript {
         resolutionStrategy.activateDependencyLocking()
     }
 }
+// The Kotlin plug-in's ABI validation tools are never used here: not locked and not resolved (as in ../build.gradle.kts).
+fun isNotLocked(configuration: Configuration) =
+    listOf("kotlinAbiValidationCompatClasspath", "kotlinInternalAbiValidation").any { configuration.name.startsWith(it) }
+configurations.matching { isNotLocked(it) }.configureEach { resolutionStrategy.deactivateDependencyLocking() }
 dependencyLocking {
     lockAllConfigurations()
     lockMode.set(LockMode.STRICT)
@@ -45,7 +49,7 @@ tasks.register("resolveAndLockAll") {
         require(gradle.startParameter.isWriteDependencyLocks) { "Run with --write-locks" }
     }
     doLast {
-        configurations.filter { it.isCanBeResolved }.forEach { it.resolve() }
+        configurations.filter { it.isCanBeResolved && !isNotLocked(it) }.forEach { it.resolve() }
     }
 }
 
