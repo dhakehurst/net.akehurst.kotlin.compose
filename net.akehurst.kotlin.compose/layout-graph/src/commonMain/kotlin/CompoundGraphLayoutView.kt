@@ -62,6 +62,8 @@ private data class LayoutInputs(
     val containerMetrics: Map<String, ContainerChildHostMetrics>,
     val contentSizes: Map<String, GraphSize>,
     val density: Float,
+    /** The ports that have label content, with the label's measured size (zero until it is measured). */
+    val portLabelSizes: Map<String, GraphSize> = emptyMap(),
 )
 
 /**
@@ -197,12 +199,17 @@ private fun CompoundGraphLayoutViewContent(
     var measuredContentSizes by remember(state.id, model) {
         mutableStateOf<Map<String, GraphSize>>(emptyMap())
     }
+    var measuredLabelSizes by remember(state.id, model) {
+        mutableStateOf<Map<String, GraphSize>>(emptyMap())
+    }
+    val labelledPortIds = state.portLabelContentById.keys.sorted()
+    val portLabelSizes = labelledPortIds.associateWith { measuredLabelSizes[it] ?: GraphSize(0.0, 0.0) }
     // The engine works in dp. Everything measured here is in pixels, so convert on the way in,
     // and convert the result back to pixels for placing and drawing.
     val density = LocalDensity.current.density
     // The layout is computed off the UI thread (it can take a while for large graphs). Until a new one is
     // ready, the previous layout of this graph stays on screen; before the first one, [layingOutPlaceholder].
-    val layoutInputs = LayoutInputs(model, state.routing, measuredContainerMetrics, measuredContentSizes, density)
+    val layoutInputs = LayoutInputs(model, state.routing, measuredContainerMetrics, measuredContentSizes, density, portLabelSizes)
     var computedLayout by remember(state.id) { mutableStateOf<Pair<LayoutInputs, CompoundLayoutResult>?>(null) }
     // The exception of the latest layout, when it failed; null once a layout succeeds.
     var layoutError by remember(state.id) { mutableStateOf<Throwable?>(null) }
@@ -230,7 +237,8 @@ private fun CompoundGraphLayoutViewContent(
                     snapshot,
                     layoutInputs.containerMetrics.mapValues { (_, metrics) -> metrics.scaledBy(pxToDp).roundedToWholeDp() },
                     layoutInputs.contentSizes.mapValues { (_, size) -> GraphSize(ceilDp(size.width * pxToDp), ceilDp(size.height * pxToDp)) },
-                    previous?.scaledBy(pxToDp)
+                    previous?.scaledBy(pxToDp),
+                    layoutInputs.portLabelSizes.mapValues { (_, size) -> GraphSize(ceilDp(size.width * pxToDp), ceilDp(size.height * pxToDp)) }
                 ).scaledBy(density.toDouble())
             }
         } catch (e: CancellationException) {
@@ -365,14 +373,16 @@ private fun CompoundGraphLayoutViewContent(
         val edgeMax = layoutResult.edgeRoutesByEdgeId.values
             .flatten()
             .maxOfOrNull { it.x }
-        listOfNotNull(nodeMax, edgeMax).maxOrNull() ?: 100.0
+        val labelMax = layoutResult.portLabelBoundsById.values.maxOfOrNull { it.right }
+        listOfNotNull(nodeMax, edgeMax, labelMax).maxOrNull() ?: 100.0
     }
     val maxY = remember(layoutResult) {
         val nodeMax = layoutResult.nodeLayoutsById.values.maxOfOrNull { it.globalY + it.height }
         val edgeMax = layoutResult.edgeRoutesByEdgeId.values
             .flatten()
             .maxOfOrNull { it.y }
-        listOfNotNull(nodeMax, edgeMax).maxOrNull() ?: 100.0
+        val labelMax = layoutResult.portLabelBoundsById.values.maxOfOrNull { it.bottom }
+        listOfNotNull(nodeMax, edgeMax, labelMax).maxOrNull() ?: 100.0
     }
     val totalWidth = (maxX - minX).coerceAtLeast(100.0)
     val totalHeight = (maxY - minY).coerceAtLeast(100.0)
@@ -389,6 +399,13 @@ private fun CompoundGraphLayoutViewContent(
     }
 
     val currentTargetLayout by rememberUpdatedState(targetLayout)
+    val onLabelMeasured: (String, GraphSize) -> Unit = remember(state.id, model) {
+        { portId, size ->
+            if (portId in currentTargetLayout.portLabelBoundsById && measuredLabelSizes[portId] != size) {
+                measuredLabelSizes = measuredLabelSizes + (portId to size)
+            }
+        }
+    }
     val onContentMeasured: (String, GraphSize) -> Unit = remember(state.id, model) {
         { nodeId, size ->
             // Nodes still drawn while they fade out are not in the graph any more.
@@ -533,6 +550,9 @@ private fun CompoundGraphLayoutViewContent(
                     },
                     measurePolicy = composeLayout("root", rootNodes, -globalToViewportOffsetX, -globalToViewportOffsetY, onContentMeasured)
                 )
+
+                // ── Layer 1b: Port labels, over the nodes ────────────────────────
+                PortLabels(state, layoutResult, -globalToViewportOffsetX, -globalToViewportOffsetY, drawn.nodeAlpha, onLabelMeasured)
 
                 // ── Layer 2: Edge route lines ────────────────────────────────────
                 Canvas(

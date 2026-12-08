@@ -8,6 +8,7 @@ import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
 import net.akehurst.kotlin.compose.layout.graph.NodeOutline
 import net.akehurst.kotlin.compose.layout.graph.PaddingHint
+import net.akehurst.kotlin.compose.layout.graph.PortLabelPlacement
 
 /**
  * Deterministic IDs are required so visual comparisons stay stable between runs.
@@ -50,6 +51,9 @@ data class DemoPort(
     val ports: List<DemoPort> = emptyList(),
     /** The port's outline; its content should draw the same shape. */
     val outline: NodeOutline = NodeOutline.Rectangle,
+    /** Shown beside the port, placed by the layout; null for no label. */
+    val label: (@Composable () -> Unit)? = null,
+    val labelPlacement: PortLabelPlacement = PortLabelPlacement.OUTSIDE,
     val content: @Composable () -> Unit
 )
 

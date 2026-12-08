@@ -45,5 +45,6 @@ internal fun CompoundLayoutResult.scaledBy(f: Double): CompoundLayoutResult = co
             centringX = g.centringX * f, shiftY = g.shiftY * f
         )
     },
-    edgeRoutesByEdgeId = edgeRoutesByEdgeId.mapValues { (_, route) -> route.map { it.scaledBy(f) } }
+    edgeRoutesByEdgeId = edgeRoutesByEdgeId.mapValues { (_, route) -> route.map { it.scaledBy(f) } },
+    portLabelBoundsById = portLabelBoundsById.mapValues { (_, r) -> r.scaledBy(f) }
 )

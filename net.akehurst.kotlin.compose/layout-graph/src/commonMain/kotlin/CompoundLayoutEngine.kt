@@ -20,6 +20,12 @@ data class CompoundLayoutConfig(
     /** Size of a port before its content is measured, when it has no hints. */
     val defaultPortWidth: Double = 20.0,
     val defaultPortHeight: Double = 20.0,
+    /**
+     * Smallest gap along the border between a port and its label (see
+     * [GraphLayoutCompoundGraphState.addPortLabelContent]), and between the label and the next port. The gaps
+     * are wider where the edge router needs room for the edges of the ports beside the label.
+     */
+    val portLabelGap: Double = 4.0,
     val defaultChildLayout: ChildLayoutAlgorithm = SugiyamaChildLayout.DEFAULT,
     /** Used for every edge when the state's routing is [EdgeRouting.RECTILINEAR]. */
     val edgeRouter: OrthogonalEdgeRouter = OrthogonalEdgeRouter(),
@@ -98,7 +104,9 @@ data class CompoundLayoutResult(
     val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,
     val edgeEndpointsByEdgeId: Map<String, Pair<String, String>> = emptyMap(),
     /** For [EdgeRouting.BUS]: the edges drawn with a shared trunk and bus. */
-    val edgeBuses: List<EdgeBus> = emptyList()
+    val edgeBuses: List<EdgeBus> = emptyList(),
+    /** Where the label of each port that has one is, in global coordinates, keyed by port id. */
+    val portLabelBoundsById: Map<String, CompoundRect> = emptyMap()
 )
 
 private enum class BoundarySide {
@@ -182,25 +190,31 @@ class CompoundLayoutEngine(
          * its nodes were ([ChildLayoutInput.previousBoundsById]); [SugiyamaChildLayout] then keeps nodes in their
          * layers and order where that costs no extra crossings. Null (the default) lays out from scratch.
          */
-        previous: CompoundLayoutResult? = null
+        previous: CompoundLayoutResult? = null,
+        /**
+         * The ports that have a label, with the label's measured size. The layout places each label beside its
+         * port ([GraphLayoutCompoundPort.labelPlacement]), keeps room for it and routes edges around it; the result
+         * has its bounds in [CompoundLayoutResult.portLabelBoundsById].
+         */
+        portLabelSizesById: Map<String, GraphSize> = emptyMap()
     ): CompoundLayoutResult {
         val validation = state.validateInvariants()
         require(validation.isValid) { "Invalid compound graph state: ${validation.errors.joinToString()}" }
 
         val index = buildGraphIndex(state.root)
         if (index.borderHostByNodeId.isEmpty() && !hasEdgeIntoContainer(state.root, index)) {
-            return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, emptyMap(), previous)
+            return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous)
         }
         // The first pass chooses the free sides of border nodes from where the connected nodes are, and shows
         // on which side of a container the outside ends of the edges into it are; the second pass makes room
         // for the border nodes on those sides and orders the children of a container towards those ends.
         // Only where the nodes and border nodes are is used from it, so its edges are not routed.
-        val first = layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, emptyMap(), previous, routeEdges = false)
+        val first = layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous, routeEdges = false)
         val sides = first.nodeLayoutsById.values
             .filter { it.borderHostId != null && it.borderSide != null }
             .associate { it.nodeId to it.borderSide!! }
         val centreXById = first.nodeLayoutsById.mapValues { (_, n) -> n.globalX + n.width / 2.0 }
-        return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, sides, previous, centreXById)
+        return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, sides, previous, centreXById)
     }
 
     /** Whether an edge goes from inside an expanded container to outside it. */
@@ -216,6 +230,7 @@ class CompoundLayoutEngine(
         index: CompoundGraphIndex,
         containerMetricsByNodeId: Map<String, ContainerChildHostMetrics>,
         leafSizesByNodeId: Map<String, GraphSize>,
+        portLabelSizesById: Map<String, GraphSize>,
         /** Sides of border nodes known before this pass (chosen in an earlier pass). Pinned sides are always known. */
         knownBorderSides: Map<String, BorderSide>,
         previous: CompoundLayoutResult?,
@@ -240,6 +255,7 @@ class CompoundLayoutEngine(
             inheritedChildLayout = initialChildLayout,
             containerMetricsByNodeId = containerMetricsByNodeId,
             leafSizesByNodeId = leafSizesByNodeId,
+            portLabelSizesById = portLabelSizesById,
             knownBorderSides = knownBorderSides,
             borderSizesById = borderSizesById,
             allEdges = allEdges,
@@ -268,6 +284,7 @@ class CompoundLayoutEngine(
 
         val edgeDescriptorsById = collectEdgeDescriptors(state.root)
         val collapsedRedirectMap = buildCollapsedNodeRedirectMap(state.root)
+        val portLabelBounds = mutableMapOf<String, CompoundRect>()
         placeBorderNodes(
             root = state.root,
             index = index,
@@ -277,7 +294,9 @@ class CompoundLayoutEngine(
             edgeDescriptors = edgeDescriptorsById.values,
             collapsedRedirectMap = collapsedRedirectMap,
             nodeLayouts = nodeLayouts,
-            graphLayouts = graphLayouts
+            graphLayouts = graphLayouts,
+            portLabelSizesById = portLabelSizesById,
+            portLabelBounds = portLabelBounds
         )
         val resolvedEdgeEndpointsById = mutableMapOf<String, Pair<String, String>>()
 
@@ -326,7 +345,7 @@ class CompoundLayoutEngine(
                     borderSide = n.borderSide,
                     borderLine = borderLineOf(n, nodeLayouts, index.outlineById)
                 )
-            }
+            } + portLabelRouterNodes(portLabelBounds, index, nodeLayouts, graphLayouts)
             edgeRoutesByEdgeId.keys.removeAll(routerEdges.map { it.id }.toSet())
             var orthogonalEdges: List<RouterEdge> = routerEdges
             if (state.routing == EdgeRouting.BUS) {
@@ -368,8 +387,36 @@ class CompoundLayoutEngine(
             graphLayoutsById = graphLayouts,
             edgeRoutesByEdgeId = edgeRoutesByEdgeId,
             edgeEndpointsByEdgeId = resolvedEdgeEndpointsById,
-            edgeBuses = edgeBuses
+            edgeBuses = edgeBuses,
+            portLabelBoundsById = portLabelBounds
         )
+    }
+
+    /**
+     * The port labels as obstacles for the edge routers. An outside label is in the same container as its port,
+     * an inside one inside the port's owner, so the edges of that container (or owner) go around it.
+     */
+    private fun portLabelRouterNodes(
+        portLabelBounds: Map<String, CompoundRect>,
+        index: CompoundGraphIndex,
+        nodeLayouts: Map<String, CompoundNodeLayout>,
+        graphLayouts: Map<String, CompoundGraphLayout>
+    ): List<RouterNode> = portLabelBounds.keys.sorted().mapNotNull { portId ->
+        val port = nodeLayouts[portId]
+        val r = portLabelBounds.getValue(portId)
+        val inside = PortLabelPlacement.INSIDE == index.portsById[portId]?.labelPlacement
+        if (null == port) {
+            null
+        } else {
+            RouterNode(
+                id = PORT_LABEL_ROUTER_ID_PREFIX + portId,
+                x = r.left,
+                y = r.top,
+                width = r.right - r.left,
+                height = r.bottom - r.top,
+                containerId = if (inside) port.borderHostId else graphLayouts[port.ownerGraphId]?.containerNodeId
+            )
+        }
     }
 
     /**
@@ -430,6 +477,7 @@ class CompoundLayoutEngine(
         inheritedChildLayout: ChildLayoutAlgorithm,
         containerMetricsByNodeId: Map<String, ContainerChildHostMetrics>,
         leafSizesByNodeId: Map<String, GraphSize>,
+        portLabelSizesById: Map<String, GraphSize>,
         knownBorderSides: Map<String, BorderSide>,
         /** Collects the size of every port, for placing them after the layout. */
         borderSizesById: MutableMap<String, GraphSize>,
@@ -453,6 +501,7 @@ class CompoundLayoutEngine(
                     inheritedChildLayout = effectiveChildLayout,
                     containerMetricsByNodeId = containerMetricsByNodeId,
                     leafSizesByNodeId = leafSizesByNodeId,
+                    portLabelSizesById = portLabelSizesById,
                     knownBorderSides = knownBorderSides,
                     borderSizesById = borderSizesById,
                     allEdges = allEdges,
@@ -507,7 +556,7 @@ class CompoundLayoutEngine(
                 borderFootprintsById[port.id] = listOf(0.0, 0.0, 0.0, 0.0)
                 base
             } else {
-                val req = sideRequirements(port.ports, knownBorderSides, ::sizeOf, borderFootprintsById)
+                val req = sideRequirements(port.ports, knownBorderSides, ::sizeOf, borderFootprintsById, portLabelSizesById)
                 borderFootprintsById[port.id] = req.outside
                 GraphSize(max(base.width, max(req.needed(1), req.needed(3))), max(base.height, max(req.needed(0), req.needed(2))))
             }
@@ -524,7 +573,7 @@ class CompoundLayoutEngine(
         val hostMinSizeById = mutableMapOf<String, GraphSize>()
         nodes.filter { it.ports.isNotEmpty() }.forEach { owner ->
             val hostId = owner.id
-            val req = sideRequirements(owner.ports, knownBorderSides, ::sizeOf, borderFootprintsById)
+            val req = sideRequirements(owner.ports, knownBorderSides, ::sizeOf, borderFootprintsById, portLabelSizesById)
             hostInsetsById[hostId] = req.outside
             // In a container, children keep clear of the ports, with a channel for edges between them
             // (wider than the router keeps clear of both), and left and right ports stay beside the child
@@ -733,6 +782,8 @@ class CompoundLayoutEngine(
     /** Space between border nodes on the same side, and between them and the corners. */
     private val borderNodeGap = 8.0
 
+    private fun labelGaps(portAlong: Double) = PortLabelGaps.of(portAlong, config.portLabelGap, config.edgeRouter.margin)
+
     /** Index into (left, top, right, bottom) lists. */
     private fun sideIndex(side: BorderSide): Int = when (side) {
         BorderSide.LEFT -> 0
@@ -760,7 +811,8 @@ class CompoundLayoutEngine(
         ports: List<GraphLayoutCompoundPort>,
         knownBorderSides: Map<String, BorderSide>,
         sizeOf: (GraphLayoutCompoundPort) -> GraphSize,
-        footprints: Map<String, List<Double>>
+        footprints: Map<String, List<Double>>,
+        portLabelSizesById: Map<String, GraphSize>
     ): SideRequirements {
         val outside = DoubleArray(4)
         val inside = DoubleArray(4)
@@ -780,6 +832,12 @@ class CompoundLayoutEngine(
             inside[i] = max(inside[i], depth - out + fp[(i + 2) % 4])
             lengths[i] += length
             counts[i]++
+            // A label goes beside the port, outside or inside the node.
+            portLabelSizesById[port.id]?.let { label ->
+                val labelDepth = if (horizontal) label.height else label.width
+                lengths[i] += (if (horizontal) label.width else label.height) + labelGaps(if (horizontal) w else h).total
+                if (PortLabelPlacement.OUTSIDE == port.labelPlacement) outside[i] = max(outside[i], labelDepth) else inside[i] = max(inside[i], labelDepth)
+            }
         }
         return SideRequirements(outside.toList(), inside.toList(), lengths.toList(), counts.toList(), borderNodeGap)
     }
@@ -806,7 +864,10 @@ class CompoundLayoutEngine(
         edgeDescriptors: Collection<EdgeDescriptor>,
         collapsedRedirectMap: Map<String, String>,
         nodeLayouts: MutableMap<String, CompoundNodeLayout>,
-        graphLayouts: Map<String, CompoundGraphLayout>
+        graphLayouts: Map<String, CompoundGraphLayout>,
+        portLabelSizesById: Map<String, GraphSize>,
+        /** Collects where the label of each port that has one is. */
+        portLabelBounds: MutableMap<String, CompoundRect>
     ) {
         val borderNodes = mutableListOf<Triple<GraphLayoutCompoundPort, String, String>>() // port, owner id, owner's graph id
         fun walk(graph: GraphLayoutCompoundGraph) {
@@ -885,9 +946,25 @@ class CompoundLayoutEngine(
                 val hi = (if (horizontal) host.globalX + host.width else host.globalY + host.height) - borderNodeGap
                 val sorted = group.sortedWith(compareBy({ it.ideal }, { it.node.id }))
                 fun footprint(item: Item) = borderFootprintsById[item.node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
-                // Along the side, a port's own ports on its ends take room too.
-                fun length(item: Item): Double = borderSizesById.getValue(item.node.id).let { if (horizontal) it.width else it.height } +
-                    footprint(item).let { if (horizontal) it[0] + it[2] else it[1] + it[3] }
+                fun portAlong(item: Item) = borderSizesById.getValue(item.node.id).let { if (horizontal) it.width else it.height }
+                fun labelAlong(item: Item) = portLabelSizesById[item.node.id]?.let { if (horizontal) it.width else it.height }
+                // The label of a port goes on the side of it that fewer of its edges head to.
+                val labelBefore = sorted.associate { item ->
+                    val fp = footprint(item)
+                    val endsAlong = endsWithNested(item.node.id).map { if (horizontal) it.x else it.y }
+                    val before = if (horizontal) 0.0 < fp[0] else 0.0 < fp[1]
+                    val after = if (horizontal) 0.0 < fp[2] else 0.0 < fp[3]
+                    item.node.id to labelBeforePort(endsAlong, item.ideal, before, after)
+                }
+
+                // Room taken along the side before the port: its label, when the label goes before it.
+                fun labelRoomBefore(item: Item) = labelAlong(item)?.takeIf { labelBefore.getValue(item.node.id) }
+                    ?.let { it + labelGaps(portAlong(item)).total } ?: 0.0
+
+                // Along the side, a port's own ports on its ends take room too, and so does its label.
+                fun length(item: Item): Double = portAlong(item) +
+                    footprint(item).let { if (horizontal) it[0] + it[2] else it[1] + it[3] } +
+                    (labelAlong(item)?.let { it + labelGaps(portAlong(item)).total } ?: 0.0)
                 // Start of each node along the side: as near its ideal centre as possible, without overlaps, within the side.
                 val starts = DoubleArray(sorted.size)
                 sorted.forEachIndexed { i, item ->
@@ -913,21 +990,22 @@ class CompoundLayoutEngine(
                     fun borderAt(along: Double): GraphPoint? = hostOutline?.pointOnSide(
                         OutlineBox(host.globalX, host.globalY, host.width, host.height), side, along
                     )
+                    val start = starts[i] + labelRoomBefore(item)
                     when (side) {
                         BorderSide.TOP -> {
-                            x = starts[i] + footprint(item)[0]
+                            x = start + footprint(item)[0]
                             y = (borderAt(x + w / 2.0)?.y ?: host.globalY) - out
                         }
                         BorderSide.BOTTOM -> {
-                            x = starts[i] + footprint(item)[0]
+                            x = start + footprint(item)[0]
                             y = (borderAt(x + w / 2.0)?.y ?: (host.globalY + host.height)) + out - depth
                         }
                         BorderSide.LEFT -> {
-                            y = starts[i] + footprint(item)[1]
+                            y = start + footprint(item)[1]
                             x = (borderAt(y + h / 2.0)?.x ?: host.globalX) - out
                         }
                         BorderSide.RIGHT -> {
-                            y = starts[i] + footprint(item)[1]
+                            y = start + footprint(item)[1]
                             x = (borderAt(y + h / 2.0)?.x ?: (host.globalX + host.width)) + out - depth
                         }
                     }
@@ -945,6 +1023,23 @@ class CompoundLayoutEngine(
                         borderHostId = item.host.nodeId,
                         borderSide = side
                     )
+                    portLabelSizesById[item.node.id]?.let { label ->
+                        val along = if (horizontal) label.width else label.height
+                        val gaps = labelGaps(portAlong(item))
+                        val fp = footprint(item)
+                        val portStart = if (horizontal) x - fp[0] else y - fp[1]
+                        val portEnd = if (horizontal) x + w + fp[2] else y + h + fp[3]
+                        val labelStart = if (labelBefore.getValue(item.node.id)) portStart - gaps.near - along else portEnd + gaps.near
+                        val boxLine = when (side) {
+                            BorderSide.TOP -> host.globalY
+                            BorderSide.BOTTOM -> host.globalY + host.height
+                            BorderSide.LEFT -> host.globalX
+                            BorderSide.RIGHT -> host.globalX + host.width
+                        }
+                        portLabelBounds[item.node.id] = portLabelBounds(side, item.node.labelPlacement, label, labelStart) { a ->
+                            borderAt(a)?.let { p -> if (horizontal) p.y else p.x } ?: boxLine
+                        }
+                    }
                 }
             }
         }

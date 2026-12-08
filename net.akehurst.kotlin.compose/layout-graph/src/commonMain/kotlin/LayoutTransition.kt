@@ -180,6 +180,21 @@ internal fun interpolateLayouts(
     }
 
     val buses = to.edgeBuses + from.edgeBuses.filter { bus -> bus.edgeIds.none { it in to.edgeRoutesByEdgeId } }
+
+    // A port's label keeps its place beside the port: it moves with the drawn port.
+    fun labelsWithPorts(labels: Map<String, CompoundRect>, ref: Map<String, CompoundNodeLayout>) = labels.mapNotNull { (portId, r) ->
+        val drawnPort = nodes[portId]
+        val refPort = ref[portId]
+        if (null == drawnPort || null == refPort) {
+            null
+        } else {
+            val dx = drawnPort.globalX - refPort.globalX
+            val dy = drawnPort.globalY - refPort.globalY
+            portId to CompoundRect(r.left + dx, r.top + dy, r.right + dx, r.bottom + dy)
+        }
+    }.toMap()
+    val labels = labelsWithPorts(from.portLabelBoundsById - to.portLabelBoundsById.keys, from.nodeLayoutsById) +
+        labelsWithPorts(to.portLabelBoundsById, endById)
     return DrawnLayout(
         layout = to.copy(
             nodeLayoutsById = nodes,
@@ -187,6 +202,7 @@ internal fun interpolateLayouts(
             edgeRoutesByEdgeId = routes,
             edgeEndpointsByEdgeId = endpoints,
             edgeBuses = buses,
+            portLabelBoundsById = labels,
         ),
         nodeAlpha = nodeAlpha,
         edgeAlpha = edgeAlpha,

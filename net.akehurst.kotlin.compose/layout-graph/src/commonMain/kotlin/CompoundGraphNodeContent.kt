@@ -23,8 +23,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * How far a node's ports reach into the node from each side of its border, in dp. Zero on a side where no
- * port reaches inside.
+ * How far a node's ports, and their labels placed [PortLabelPlacement.INSIDE], reach into the node from each
+ * side of its border, in dp. Zero on a side where no port reaches inside.
  *
  * Read it in node content with [LocalNodePortReach], for example to draw a container's header below the
  * ports on its top side, or to keep text clear of the ports on its left and right.
@@ -51,24 +51,76 @@ internal fun portsByHostId(layoutResult: CompoundLayoutResult): Map<String, List
     layoutResult.nodeLayoutsById.values.filter { null != it.borderHostId }.groupBy { it.borderHostId!! }
 
 /**
- * How far [ports] (the ports of [node]) reach inside it from each side, in the units of the layout:
- * top, right, bottom, left. A port's side is the side the layout put it on, chosen or pinned.
+ * How far [ports] (the ports of [node]) and their labels ([labelBounds], keyed by port id) reach inside it from
+ * each side, in the units of the layout: top, right, bottom, left. A port's side is the side the layout put it
+ * on, chosen or pinned; its label is on the same side.
  */
-internal fun portReachInside(node: CompoundNodeLayout, ports: List<CompoundNodeLayout>): List<Double> {
+internal fun portReachInside(node: CompoundNodeLayout, ports: List<CompoundNodeLayout>, labelBounds: Map<String, CompoundRect> = emptyMap()): List<Double> {
     var top = 0.0
     var right = 0.0
     var bottom = 0.0
     var left = 0.0
     ports.forEach { port ->
-        when (port.borderSide) {
-            BorderSide.TOP -> top = max(top, port.globalY + port.height - node.globalY)
-            BorderSide.BOTTOM -> bottom = max(bottom, node.globalY + node.height - port.globalY)
-            BorderSide.LEFT -> left = max(left, port.globalX + port.width - node.globalX)
-            BorderSide.RIGHT -> right = max(right, node.globalX + node.width - port.globalX)
-            null -> {}
+        val rects = listOfNotNull(CompoundRect(port.globalX, port.globalY, port.globalX + port.width, port.globalY + port.height), labelBounds[port.nodeId])
+        rects.forEach { r ->
+            when (port.borderSide) {
+                BorderSide.TOP -> top = max(top, r.bottom - node.globalY)
+                BorderSide.BOTTOM -> bottom = max(bottom, node.globalY + node.height - r.top)
+                BorderSide.LEFT -> left = max(left, r.right - node.globalX)
+                BorderSide.RIGHT -> right = max(right, node.globalX + node.width - r.left)
+                null -> {}
+            }
         }
     }
     return listOf(top, right, bottom, left)
+}
+
+/**
+ * Draws the label content of every port that has a label in [layoutResult] (in pixels), at its place, and
+ * reports the content's own size with [onLabelMeasured] so the next layout can make room for it.
+ * [originX], [originY] is the global position drawn at the top left of this layer.
+ */
+@Composable
+internal fun PortLabels(
+    state: GraphLayoutCompoundGraphState,
+    layoutResult: CompoundLayoutResult,
+    originX: Double,
+    originY: Double,
+    nodeAlpha: Map<String, Float>,
+    onLabelMeasured: (String, GraphSize) -> Unit,
+) {
+    val labels = layoutResult.portLabelBoundsById.entries
+        .filter { null != state.portLabelContentById[it.key] }
+        .sortedBy { it.key }
+    if (labels.isEmpty()) return
+    Layout(
+        content = {
+            labels.forEach { (portId, _) ->
+                val alpha = nodeAlpha[portId] ?: 1f
+                Box(if (1f > alpha) Modifier.graphicsLayer(alpha = alpha) else Modifier) {
+                    state.portLabelContentById[portId]?.invoke()
+                }
+            }
+        },
+        measurePolicy = { measurables, constraints ->
+            val placeables = labels.mapIndexed { i, (portId, r) ->
+                val measurable = measurables[i]
+                val naturalWidth = measurable.maxIntrinsicWidth(Constraints.Infinity)
+                val naturalHeight = measurable.maxIntrinsicHeight(naturalWidth)
+                onLabelMeasured(portId, GraphSize(naturalWidth.toDouble(), naturalHeight.toDouble()))
+                val width = max(naturalWidth, (r.right - r.left).roundToInt())
+                val height = max(naturalHeight, (r.bottom - r.top).roundToInt())
+                measurable.measure(Constraints.fixed(width, height))
+            }
+            val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+            val height = if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight
+            layout(width, height) {
+                labels.forEachIndexed { i, (_, r) ->
+                    placeables[i].placeRelative((r.left - originX).roundToInt(), (r.top - originY).roundToInt())
+                }
+            }
+        }
+    )
 }
 
 /**
@@ -173,9 +225,9 @@ internal fun NodeContent(
     val density = LocalDensity.current
     // layoutResult is in pixels here.
     val ports = portsByHostId[node.nodeId].orEmpty()
-    val portReach = remember(node, ports, density) {
-        val (top, right, bottom, left) = portReachInside(node, ports)
-        with(density) { NodePortReach(top.toFloat().toDp(), right.toFloat().toDp(), bottom.toFloat().toDp(), left.toFloat().toDp()) }
+    val portReach = remember(node, ports, layoutResult.portLabelBoundsById, density) {
+        val reach = portReachInside(node, ports, layoutResult.portLabelBoundsById).map { with(density) { it.toFloat().toDp() } }
+        NodePortReach(top = reach[0], right = reach[1], bottom = reach[2], left = reach[3])
     }
     val alpha = nodeAlpha[node.nodeId] ?: 1f
     val alphaModifier = if (alpha < 1f) Modifier.graphicsLayer(alpha = alpha) else Modifier
