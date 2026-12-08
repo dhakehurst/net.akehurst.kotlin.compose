@@ -46,6 +46,15 @@ cd net.akehurst.kotlin.compose
 ./gradlew jvmTest      # JVM tests (use jvmTest, not test)
 ```
 
+The exact resolved versions of every dependency, including transitive ones, are locked in the committed
+`gradle.lockfile` and `buildscript-gradle.lockfile` files (of each module and of `0_build-logic`); a build whose resolved
+versions differ fails. The vulnerability scan in CI reads these files. After changing a version in
+`gradle/libs.versions.toml`, update the lock files first:
+
+```sh
+./gradlew resolveAndLockAll :0_build-logic:resolveAndLockAll --write-locks
+```
+
 Dependencies are checked against `gradle/verification-metadata.xml` (checksums and signing keys, with the keys in
 `gradle/verification-keyring.keys`). When you add or update a dependency, update both files in the same change:
 

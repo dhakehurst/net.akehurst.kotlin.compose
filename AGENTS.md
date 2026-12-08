@@ -83,6 +83,10 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
 - A SNAPSHOT of `net.akehurst.kotlinx` comes from Maven local, which the build reads only with
   `-PuseMavenLocal=true`. CI builds that SNAPSHOT from kotlinx's `inwork-<version>` branch
   (annex A1, KMP-24); locally, build it the same way first.
+- Dependencies are locked (`gradle.lockfile` and `buildscript-gradle.lockfile` in each module and in
+  `0_build-logic`). After any change to a dependency or plug-in version, update them first with
+  `./gradlew resolveAndLockAll :0_build-logic:resolveAndLockAll --write-locks`, and name new transitive
+  dependencies in the pull request text.
 - Dependencies are verified (`gradle/verification-metadata.xml`, keys in
   `gradle/verification-keyring.keys`). After any change to a dependency or plug-in version,
   regenerate them as the README and the adoption guide ("Kotlin: Regenerating Dependency
@@ -91,8 +95,8 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
   keep the hand-written comments; and check the diff.
 - A new advisory found by the OSV scan is fixed by moving to a fixed version where one exists.
   Otherwise check whether the vulnerable code is reachable, ask the owner, and record the accepted
-  assessment with its reason in `kotlin-js-store/osv-scanner.toml` (npm) or `gradle/osv-scanner.toml`
-  (Gradle). No expiry date: it is checked again when the dependency or the advisory changes (DEP-05).
+  assessment with its reason in `osv-scanner.toml` at the top of the repository (Gradle and npm).
+  No expiry date: it is checked again when the dependency or the advisory changes (DEP-05).
 
 ## Code style
 

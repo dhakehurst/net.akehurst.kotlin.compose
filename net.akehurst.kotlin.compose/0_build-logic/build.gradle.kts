@@ -28,5 +28,31 @@ dependencies {
     }
 }
 
+// Locked like the main build (KMP-05): see resolveAndLockAll in ../build.gradle.kts.
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+// The Kotlin plug-in's ABI validation tools are never used here: not locked and not resolved (as in ../build.gradle.kts).
+fun isNotLocked(configuration: Configuration) =
+    listOf("kotlinAbiValidationCompatClasspath", "kotlinInternalAbiValidation").any { configuration.name.startsWith(it) }
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode.set(LockMode.STRICT)
+}
+// After lockAllConfigurations(), whose own configureEach action would otherwise turn locking back on.
+configurations.matching { isNotLocked(it) }.configureEach { resolutionStrategy.deactivateDependencyLocking() }
+tasks.register("resolveAndLockAll") {
+    description = "Resolves every resolvable configuration, so that --write-locks updates all lock files."
+    notCompatibleWithConfigurationCache("Resolves configurations at execution time")
+    doFirst {
+        require(gradle.startParameter.isWriteDependencyLocks) { "Run with --write-locks" }
+    }
+    doLast {
+        configurations.filter { it.isCanBeResolved && !isNotLocked(it) }.forEach { it.resolve() }
+    }
+}
+
 project.layout.buildDirectory = File(rootProject.projectDir, ".gradle-build/${project.name}")
 

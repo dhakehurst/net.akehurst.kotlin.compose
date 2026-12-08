@@ -15,6 +15,13 @@
  */
 
 
+// Lock the plug-in class path of this build script too (buildscript-gradle.lockfile).
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
 plugins {
     alias(libs.plugins.kotlin) apply false
     alias(libs.plugins.compose) apply false
@@ -62,5 +69,40 @@ allprojects {
     }
     plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenPlugin> {
         the<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec>().downloadBaseUrl.set(null as String?)
+    }
+}
+
+// Every resolved configuration is locked; the lock files (gradle.lockfile) are committed, so the exact
+// versions, including transitive ones, are in the repository and the OSV scan checks them (DEP-02,
+// DEP-05 / KMP-05). After changing a version in gradle/libs.versions.toml, run
+// `./gradlew resolveAndLockAll --write-locks` (here and in 0_build-logic) and commit the changed lock files.
+// Configurations that this build never uses, added by plug-ins (Compose hot reload, and the Kotlin plug-in's
+// ABI validation tools): not locked and not resolved by resolveAndLockAll, so their files (which bring other
+// Kotlin versions) are not downloaded or listed.
+val notLockedConfigurationPrefixes = listOf("composeHotReload", "kotlinAbiValidationCompatClasspath", "kotlinInternalAbiValidation")
+fun isNotLocked(configuration: Configuration) = notLockedConfigurationPrefixes.any { configuration.name.startsWith(it) }
+
+allprojects {
+    dependencyLocking {
+        lockAllConfigurations()
+        // A configuration with no lock state fails instead of resolving unlocked.
+        lockMode.set(LockMode.STRICT)
+        // The Compose desktop runtime for tests and demos (compose.desktop.currentOs) is chosen by the OS
+        // of the computer that builds, so it is not locked. Its version comes from the Compose version,
+        // and its files are verified like every other dependency.
+        ignoredDependencies.add("org.jetbrains.compose.desktop:desktop-jvm-*")
+        ignoredDependencies.add("org.jetbrains.skiko:skiko-awt-runtime-*")
+    }
+    // After lockAllConfigurations(), whose own configureEach action would otherwise turn locking back on.
+    configurations.matching { isNotLocked(it) }.configureEach { resolutionStrategy.deactivateDependencyLocking() }
+    tasks.register("resolveAndLockAll") {
+        description = "Resolves every resolvable configuration, so that --write-locks updates all lock files."
+        notCompatibleWithConfigurationCache("Resolves configurations at execution time")
+        doFirst {
+            require(gradle.startParameter.isWriteDependencyLocks) { "Run with --write-locks" }
+        }
+        doLast {
+            configurations.filter { it.isCanBeResolved && !isNotLocked(it) }.forEach { it.resolve() }
+        }
     }
 }

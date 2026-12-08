@@ -53,12 +53,15 @@ plugins {
     id("dev.panuszewski.typesafe-conventions") version "0.10.0"
 }
 
-// The Dokka plug-in (2.2.0) brings jackson 2.15.3 and jsoup 1.16.1, which have known
+// The Dokka plug-in (2.2.0) brings jackson 2.15.3, jsoup 1.16.1 and freemarker 2.3.32, and the Kotlin
+// Gradle plug-in brings bcprov 1.84 (kotlinBouncyCastleConfiguration), which have known
 // vulnerabilities (DEP-05). Every build class path and configuration uses the fixed versions below
 // instead; substituting the requested version means the old files are never downloaded. Same block
-// in both settings files (this build and 0_build-logic). Remove when Dokka depends on fixed versions.
+// in both settings files (this build and 0_build-logic). Remove each when its plug-in depends on a fixed version.
 val fixedJackson = "2.18.11"
 val fixedJsoup = "1.23.2"
+val fixedFreemarker = "2.3.35"
+val fixedBouncyCastle = "1.85"
 gradle.beforeProject {
     val useFixedJackson: Action<Configuration> = Action {
         resolutionStrategy.eachDependency {
@@ -69,6 +72,14 @@ gradle.beforeProject {
             if (requested.group == "org.jsoup" && requested.name == "jsoup" && requested.version?.startsWith("1.16.") == true) {
                 useVersion(fixedJsoup)
                 because("jsoup 1.16.x has known vulnerabilities")
+            }
+            if (requested.group == "org.freemarker" && requested.name == "freemarker" && requested.version == "2.3.32") {
+                useVersion(fixedFreemarker)
+                because("freemarker 2.3.32 has a known vulnerability")
+            }
+            if (requested.group == "org.bouncycastle" && requested.name == "bcprov-jdk18on" && requested.version == "1.84") {
+                useVersion(fixedBouncyCastle)
+                because("bcprov 1.84 has known vulnerabilities")
             }
         }
     }
