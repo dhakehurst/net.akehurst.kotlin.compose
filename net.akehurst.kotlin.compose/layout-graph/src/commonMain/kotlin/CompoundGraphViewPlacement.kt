@@ -122,7 +122,12 @@ internal fun layoutTopLeft(layout: CompoundLayoutResult): GraphPoint {
     val edgeMinX = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.x }
     val nodeMinY = layout.nodeLayoutsById.values.minOfOrNull { it.globalY }
     val edgeMinY = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.y }
-    return GraphPoint(listOfNotNull(nodeMinX, edgeMinX).minOrNull() ?: 0.0, listOfNotNull(nodeMinY, edgeMinY).minOrNull() ?: 0.0)
+    val labelMinX = layout.portLabelBoundsById.values.minOfOrNull { it.left }
+    val labelMinY = layout.portLabelBoundsById.values.minOfOrNull { it.top }
+    return GraphPoint(
+        listOfNotNull(nodeMinX, edgeMinX, labelMinX).minOrNull() ?: 0.0,
+        listOfNotNull(nodeMinY, edgeMinY, labelMinY).minOrNull() ?: 0.0
+    )
 }
 
 /**

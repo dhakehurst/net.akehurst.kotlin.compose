@@ -41,6 +41,12 @@ data class GraphLayoutCompoundGraphState(
     val edgeContentById = mutableStateMapOf<String, GraphLayoutEdgeContent>()
 
     /**
+     * Compose content for the label of each port, keyed by port ID. A port with label content gets a label
+     * placed by the layout beside the port (see [GraphLayoutCompoundPort.labelPlacement]).
+     */
+    val portLabelContentById = mutableStateMapOf<String, @Composable () -> Unit>()
+
+    /**
      * Convenience: register Compose content for a node that already exists in [root] (or any child graph).
      * The [content] lambda receives the node's contained children as a composable argument.
      */
@@ -53,6 +59,15 @@ data class GraphLayoutCompoundGraphState(
      */
     fun addEdgeContent(edgeId: String, content: GraphLayoutEdgeContent = GraphLayoutEdgeContent()) {
         edgeContentById[edgeId] = content
+    }
+
+    /**
+     * Convenience: register Compose content for the label of a port that already exists in [root] (or any
+     * child graph), for example its name. The layout measures it, places it beside the port, keeps room for it
+     * and routes edges around it.
+     */
+    fun addPortLabelContent(portId: String, content: @Composable () -> Unit) {
+        portLabelContentById[portId] = content
     }
 }
 
@@ -253,6 +268,23 @@ enum class BorderPlacement {
 }
 
 /**
+ * Where the label of a port (see [GraphLayoutCompoundGraphState.addPortLabelContent]) sits.
+ *
+ * Either way the label is beside the port along its owner's border, on the side of the port the layout finds
+ * freer of edges and neighbours, and the layout keeps room for it.
+ */
+enum class PortLabelPlacement {
+    /** Outside the owner, touching its border. */
+    OUTSIDE,
+
+    /**
+     * Inside the owner, touching its border. Children of a container keep clear of it; the content of a node
+     * can keep clear of it with [LocalNodePortReach].
+     */
+    INSIDE
+}
+
+/**
  * A node on the border of the node that owns it, for example a port.
  *
  * Its id is a node id like any other: edges connect to it and its Compose content is registered with
@@ -271,7 +303,9 @@ data class GraphLayoutCompoundPort(
     /** Ports on this port's border (for example SysML v2 nested ports). They work like any port. */
     val ports: List<GraphLayoutCompoundPort> = emptyList(),
     /** The port's outline inside its bounding box: edge ends stop at it and the ports on it sit on it. */
-    val outline: NodeOutline = NodeOutline.Rectangle
+    val outline: NodeOutline = NodeOutline.Rectangle,
+    /** Where the port's label sits, when it has one (see [GraphLayoutCompoundGraphState.addPortLabelContent]). */
+    val labelPlacement: PortLabelPlacement = PortLabelPlacement.OUTSIDE
 )
 
 data class GraphLayoutCompoundEdge(

@@ -66,7 +66,10 @@ fun DemoScenario.toCompoundGraphState(): GraphLayoutCompoundGraphState {
         // Register Compose content for every node.
         nodes.sortedBy { it.id }.forEach { node ->
             node.content.let { state.addNodeContent(node.id, it) }
-            node.ports.allPorts().forEach { port -> state.addNodeContent(port.id) { port.content() } }
+            node.ports.allPorts().forEach { port ->
+                state.addNodeContent(port.id) { port.content() }
+                port.label?.let { label -> state.addPortLabelContent(port.id, label) }
+            }
         }
 
         // Register edge rendering content.
@@ -79,8 +82,10 @@ fun DemoScenario.toCompoundGraphState(): GraphLayoutCompoundGraphState {
 }
 
 
-private fun DemoPort.toCompoundPort(): GraphLayoutCompoundPort =
-    GraphLayoutCompoundPort(id = id, side = side, placement = placement, ports = ports.map { it.toCompoundPort() }, outline = outline)
+private fun DemoPort.toCompoundPort(): GraphLayoutCompoundPort = GraphLayoutCompoundPort(
+    id = id, side = side, placement = placement, ports = ports.map { it.toCompoundPort() }, outline = outline,
+    labelPlacement = labelPlacement
+)
 
 private fun List<DemoPort>.allPorts(): List<DemoPort> = flatMap { listOf(it) + it.ports.allPorts() }
 

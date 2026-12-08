@@ -43,6 +43,7 @@ import net.akehurst.kotlin.compose.layout.graph.LayerDirection
 import net.akehurst.kotlin.compose.layout.graph.LocalNodePortReach
 import net.akehurst.kotlin.compose.layout.graph.NodeOutline
 import net.akehurst.kotlin.compose.layout.graph.PaddingHint
+import net.akehurst.kotlin.compose.layout.graph.PortLabelPlacement
 import net.akehurst.kotlin.compose.layout.graph.SugiyamaChildLayout
 import net.akehurst.kotlin.compose.layout.graph.TessellateChildLayout
 import net.akehurst.kotlin.compose.layout.graph.TreeChildLayout
@@ -602,6 +603,78 @@ object DemoScenarios {
         )
     )
 
+    /**
+     * Ports with labels placed by the layout, as in a SysML internal block diagram: outside their owner by
+     * default, inside the Drivetrain container for its port, and on an ellipse.
+     */
+    val portLabels = DemoScenario(
+        id = "port_labels",
+        title = "Port labels",
+        nodes = listOf(
+            DemoNode("Tank", ports = listOf(labelledPort("fuelOut", "fuelOut: Fuel")), content = { Part("Tank") }),
+            DemoNode(
+                "Drivetrain",
+                ports = listOf(labelledPort("power", "power: Torque", BorderSide.RIGHT, PortLabelPlacement.INSIDE)),
+                childLayout = SugiyamaChildLayout(direction = LayerDirection.LEFT_RIGHT),
+                content = { children -> Component("Drivetrain", children) }
+            ),
+            DemoNode(
+                "Engine",
+                containerId = "Drivetrain",
+                ports = listOf(
+                    labelledPort("fuelIn", "fuelIn: Fuel", BorderSide.LEFT),
+                    labelledPort("torqueOut", "torqueOut", BorderSide.RIGHT),
+                    labelledPort("ctl", "ctl: Signal", BorderSide.TOP),
+                ),
+                content = { Part("Engine") }
+            ),
+            DemoNode(
+                "Gearbox",
+                containerId = "Drivetrain",
+                ports = listOf(labelledPort("torqueIn", "torqueIn", BorderSide.LEFT), labelledPort("drive", "drive", BorderSide.RIGHT)),
+                content = { Part("Gearbox") }
+            ),
+            DemoNode("Wheels", ports = listOf(labelledPort("axle", "axle: Torque")), content = { Part("Wheels") }),
+            DemoNode("ECU", ports = listOf(labelledPort("cmd", "cmd: Signal"), labelledPort("status", "status")), content = { Part("ECU") }),
+            DemoNode(
+                "Sensor",
+                outline = NodeOutline.Ellipse,
+                ports = listOf(labelledPort("reading", "reading")),
+                content = { EllipseBlock("Sensor") }
+            ),
+        ),
+        edges = listOf(
+            flow("e_pl_1", "fuelOut", "fuelIn"),
+            flow("e_pl_2", "torqueOut", "torqueIn"),
+            flow("e_pl_3", "drive", "power"),
+            flow("e_pl_4", "power", "axle"),
+            flow("e_pl_5", "cmd", "ctl"),
+            flow("e_pl_6", "reading", "status"),
+        )
+    )
+
+    private fun labelledPort(id: String, label: String, side: BorderSide? = null, labelPlacement: PortLabelPlacement = PortLabelPlacement.OUTSIDE) =
+        DemoPort(id, side = side, label = { PortLabel(label) }, labelPlacement = labelPlacement) { SmallPort() }
+
+    /** A block that fills its node, which the layout makes larger than its text to fit its ports and their labels. */
+    @Composable
+    fun Part(name: String) = Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(umlFill)
+            .border(1.5.dp, umlStroke)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = name, style = MaterialTheme.typography.labelSmall, color = umlStroke, maxLines = 1)
+    }
+
+    @Composable
+    fun SmallPort() = Box(Modifier.size(14.dp).background(umlFill).border(1.5.dp, umlStroke))
+
+    @Composable
+    fun PortLabel(text: String) = Text(text = text, style = MaterialTheme.typography.labelSmall, color = umlStroke, maxLines = 1)
+
     /** An ellipse filling the node's box (CircleShape would give a stadium on a box that is not square). */
     private val EllipseShape = GenericShape { size, _ -> addOval(Rect(0f, 0f, size.width, size.height)) }
 
@@ -676,7 +749,8 @@ object DemoScenarios {
         busLayeredLeftRight,
         busTreeTrunkFromSide,
         busTreeTrunkFromBottom,
-        nodeOutlines
+        nodeOutlines,
+        portLabels
     )
 
     /**
