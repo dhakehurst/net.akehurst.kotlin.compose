@@ -199,7 +199,10 @@ private fun CompoundGraphLayoutViewContent(
     var measuredContentSizes by remember(state.id, model) {
         mutableStateOf<Map<String, GraphSize>>(emptyMap())
     }
-    var measuredLabelSizes by remember(state.id, model) {
+    // Kept across changes to the graph (unlike the node sizes): a label's size rarely changes with the graph, and a
+    // new layout with labels of size zero until they are measured again would move their ports twice. Labels are
+    // measured again on every pass, so a size that did change is corrected by the next layout.
+    var measuredLabelSizes by remember(state.id) {
         mutableStateOf<Map<String, GraphSize>>(emptyMap())
     }
     val labelledPortIds = state.portLabelContentById.keys.sorted()
