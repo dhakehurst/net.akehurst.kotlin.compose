@@ -91,7 +91,12 @@ private fun NodeOutline.rayHit(box: OutlineBox, from: GraphPoint, dx: Double, dy
     }
     is NodeOutline.Polygon -> {
         val corners = points.map { GraphPoint(box.x + it.x * box.width, box.y + it.y * box.height) }
-        corners.indices.mapNotNull { i -> raySegment(from, dx, dy, corners[i], corners[(i + 1) % corners.size]) }.minOrNull()
+        // Like the other outlines, a ray that starts inside meets it at once (t = 0).
+        if (insidePolygon(from, corners)) {
+            0.0
+        } else {
+            corners.indices.mapNotNull { i -> raySegment(from, dx, dy, corners[i], corners[(i + 1) % corners.size]) }.minOrNull()
+        }
     }
 }
 
@@ -145,6 +150,17 @@ private fun rayEllipse(from: GraphPoint, dx: Double, dy: Double, cx: Double, cy:
         else -> (-halfB - sqrt(quarterDisc)) / a
     }
     return t?.takeIf { 0.0 <= it }
+}
+
+/** Whether [p] is inside the polygon with [corners] (even-odd rule). */
+private fun insidePolygon(p: GraphPoint, corners: List<GraphPoint>): Boolean {
+    var inside = false
+    corners.indices.forEach { i ->
+        val a = corners[i]
+        val b = corners[(i + 1) % corners.size]
+        if ((a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)) inside = !inside
+    }
+    return inside
 }
 
 /** The t >= 0 at which the ray crosses the segment from [p] to [q], or null. */
