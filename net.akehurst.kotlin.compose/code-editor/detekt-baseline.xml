@@ -1,0 +1,378 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbsentOrWrongFileLicense:AutoCompleteMenu.kt:net.akehurst.kotlin.compose.editor.AutoCompleteMenu.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CodeEditor.kt:net.akehurst.kotlin.compose.editor.CodeEditor.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CodeEditorDemo.kt:test.CodeEditorDemo.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CodeViewCore.kt:net.akehurst.kotlin.compose.editor.CodeViewCore.kt</ID>
+    <ID>AbsentOrWrongFileLicense:CodeViewer.kt:net.akehurst.kotlin.compose.viewer.CodeViewer.kt</ID>
+    <ID>AbsentOrWrongFileLicense:ComposableCodeEditor.kt:net.akehurst.kotlin.compose.editor.ComposableCodeEditor.kt</ID>
+    <ID>AbsentOrWrongFileLicense:ExtendedSpanPainter.kt:me.saket.extendedspans.ExtendedSpanPainter.kt</ID>
+    <ID>AbsentOrWrongFileLicense:ExtendedSpans.kt:me.saket.extendedspans.ExtendedSpans.kt</ID>
+    <ID>AbsentOrWrongFileLicense:FindReplaceBar.kt:net.akehurst.kotlin.compose.editor.FindReplaceBar.kt</ID>
+    <ID>AbsentOrWrongFileLicense:FindReplaceState.kt:net.akehurst.kotlin.compose.editor.FindReplaceState.kt</ID>
+    <ID>AbsentOrWrongFileLicense:KeyEvent.kt:net.akehurst.kotlin.compose.editor.KeyEvent.kt</ID>
+    <ID>AbsentOrWrongFileLicense:LineMetrics.kt:net.akehurst.kotlin.compose.editor.LineMetrics.kt</ID>
+    <ID>AbsentOrWrongFileLicense:MarginItems.kt:net.akehurst.kotlin.compose.editor.MarginItems.kt</ID>
+    <ID>AbsentOrWrongFileLicense:MyDropDownMenuItem.kt:net.akehurst.kotlin.compose.editor.MyDropDownMenuItem.kt</ID>
+    <ID>AbsentOrWrongFileLicense:SquigglyUnderlineSpanPainter.kt:me.saket.extendedspans.SquigglyUnderlineSpanPainter.kt</ID>
+    <ID>AbsentOrWrongFileLicense:TextMarkerState.kt:net.akehurst.kotlin.compose.editor.TextMarkerState.kt</ID>
+    <ID>AbsentOrWrongFileLicense:internal.kt:me.saket.extendedspans.internal.internal.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_Autocomplete.kt:net.akehurst.kotlin.compose.editor.test_Autocomplete.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_ButtonShape.kt:net.akehurst.kotlin.compose.editor.test_ButtonShape.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_DarkTheme.kt:net.akehurst.kotlin.compose.editor.test_DarkTheme.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_EditorViewState.kt:net.akehurst.kotlin.compose.editor.test_EditorViewState.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_FindReplace.kt:net.akehurst.kotlin.compose.editor.test_FindReplace.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_GhostText.kt:net.akehurst.kotlin.compose.editor.test_GhostText.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_Indent.kt:net.akehurst.kotlin.compose.editor.test_Indent.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_LineMetrics.kt:net.akehurst.kotlin.compose.editor.test_LineMetrics.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_LineStylesUpdate.kt:net.akehurst.kotlin.compose.editor.test_LineStylesUpdate.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_StateHolderBeforeWindow.kt:net.akehurst.kotlin.compose.editor.test_StateHolderBeforeWindow.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_TextMarkers.kt:net.akehurst.kotlin.compose.editor.test_TextMarkers.kt</ID>
+    <ID>AbsentOrWrongFileLicense:utils.kt:net.akehurst.kotlin.compose.editor.utils.kt</ID>
+    <ID>BackingPropertyNaming:AutoCompleteMenu.kt:AutocompleteStateCompose$// one scope for background work, so requests can be cancelled private val _scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)</ID>
+    <ID>BackingPropertyNaming:AutoCompleteMenu.kt:AutocompleteStateCompose$private var _requestId = 0</ID>
+    <ID>BackingPropertyNaming:AutoCompleteMenu.kt:AutocompleteStateCompose$private var _requestJob: Job? = null</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$internal val _autocompleteState by mutableStateOf( AutocompleteStateCompose( //TODO: don't get 'value' of inputTextFieldState flow getText = { this._inputTextFieldState.value.text }, getCursorPosition = { this._inputTextFieldState.value.selection.min }, getMenuOffset = { cursorPos() }, insertText = { offset, txt -> val start = _inputTextFieldState.value.selection.min val end = _inputTextFieldState.value.selection.max // val s = minOf(start,end) // val e = maxOf(start,end) // offset is how many characters before the cursor the item replaces; it is kept inside the // text, so an offset larger than the cursor position replaces from the start of the text val replaceFrom = (start - offset.coerceAtLeast(0)).coerceIn(0, start) this._inputTextFieldState.value.edit { replace(replaceFrom, end, txt) } } ) )</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$internal val _findReplaceState = FindReplaceStateCompose( getText = { this._inputTextFieldState.value.text }, replaceInText = { start, end, replacement -> this._inputTextFieldState.value.edit { this.replace(start, end, replacement) } }, replaceRangesInText = { ranges, replacement -> // one edit, so replace-all is a single undo step; reverse order keeps earlier offsets valid this._inputTextFieldState.value.edit { ranges.sortedByDescending { it.first }.forEach { range -> this.replace(range.first, range.last + 1, replacement) } } }, scrollToOffset = { offset -> _composableScope?.launch { val tlr = _lastTextLayoutResult if (null != tlr) { val line = tlr.getLineForOffset(offset.coerceIn(0, tlr.layoutInput.text.length)) val lineTop = tlr.getLineTop(line).roundToInt() _inputScrollState.animateScrollTo(lineTop) } } }, )</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$internal var _composableScope: CoroutineScope? = null</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$private val _core = CodeViewCore(initialText)</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$private val _inputScrollState get() = _core.inputScrollState</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$private val _inputTextFieldState get() = _core.inputTextFieldState</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$private val _lastTextLayoutResult get() = _core.lastTextLayoutResult</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$private val _textMarkersVisible by derivedStateOf { val userMarkers = _core.textMarkersState.markers.filter { _core.isInView(it.position, it.length) } val findMarkers = _findReplaceState.getMatchMarkers().filter { _core.isInView(it.position, it.length) } findMarkers + userMarkers }</ID>
+    <ID>BackingPropertyNaming:CodeEditor.kt:CodeEditorStateHolder$private var _giveFocus by mutableStateOf(false)</ID>
+    <ID>BackingPropertyNaming:CodeViewer.kt:CodeViewerStateHolder$private val _core = CodeViewCore(initialText)</ID>
+    <ID>BackingPropertyNaming:CodeViewer.kt:CodeViewerStateHolder$private val _textMarkersVisible by derivedStateOf { _core.textMarkersState.markers.filter { _core.isInView(it.position, it.length) } }</ID>
+    <ID>BackingPropertyNaming:FindReplaceState.kt:FindReplaceStateCompose$private val _matches = mutableStateListOf&lt;IntRange>()</ID>
+    <ID>BackingPropertyNaming:MarginItems.kt:MarginItemsStateHolder$val _mutableStateFlow = MutableStateFlow(emptyList&lt;MarginItem>())</ID>
+    <ID>BinaryExpressionWrapping:CodeEditor.kt:CodeEditorStateHolder$handled = true</ID>
+    <ID>BinaryExpressionWrapping:CodeViewCore.kt:CodeViewCore$textLayoutResult?.let { tlr -> ComposeEditorUtils.offsetFromTopOfViewport(layoutLine, viewFirstLine, viewLastLine, lineScrollOffset, tlr) } ?: 0f</ID>
+    <ID>BlockCommentInitialStarAlignment:CodeEditorDemo.kt:CodeEditorDemo$/* @Test fun main1() { var composeEditor = ComposableCodeEditor( initialText = """ \red{Hello} \blue{World} """.trimIndent(), getLineTokens = { lineNumber, lineStartPosition, lineText -> getLineTokens( lineText) }, requestAutocompleteSuggestions = { position, text, result -> requestAutocompleteSuggestions(position, text, result) } ) singleWindowApplication( title = "Code Editor Test", ) { Surface { composeEditor.content() } } } @OptIn(ExperimentalTextApi::class) @Test fun main2() { var composeEditor = ComposableCodeEditor2( initialText = """ \red{Hello} \blue{World} info error """.trimIndent(), getLineTokens = { lineNumber, lineStartPosition, lineText -> getLineTokens(lineText) }, requestAutocompleteSuggestions = { request, result -> requestAutocompleteSuggestions(request, result) } ) val info = Regex("info") val err = Regex("error") val wavyStyle = PlatformSpanStyle(textDecorationLineStyle = TextDecorationLineStyle.Wavy) composeEditor.onTextChange = { composeEditor.clearMarginItems() composeEditor.clearTextMarkers() it.split("\n").forEachIndexed { idx, ln -> when { ln.contains("info") -> composeEditor.addMarginItem(idx, "Info", "Some info", Icons.Outlined.Info, Color.Blue) ln.contains("error") -> composeEditor.addMarginItem(idx, "Error", "Some error", Icons.Outlined.Warning, Color.Red) } } info.findAll(it).forEach { composeEditor.addTextMarker(it.range.start,it.range.endInclusive-it.range.start+1, SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline, platformStyle = wavyStyle)) } err.findAll(it).forEach { composeEditor.addTextMarker(it.range.start,it.range.endInclusive-it.range.start+1, SpanStyle(color = Color.Red, textDecoration = TextDecoration.Underline,platformStyle = wavyStyle)) } } singleWindowApplication( title = "Code Editor 2 Test", ) { Surface { composeEditor.content(autocompleteModifier = Modifier.width(500.dp)) } } } */</ID>
+    <ID>ChainWrapping:ExtendedSpanPainter.kt:ExtendedSpanPainter$&amp;&amp;</ID>
+    <ID>ClassSignature:CodeEditor.kt:CodeEditorState</ID>
+    <ID>ClassSignature:CodeEditor.kt:CodeEditorStateHolder : ComposeCodeEditor</ID>
+    <ID>ClassSignature:CodeEditor.kt:CursorDetails</ID>
+    <ID>ClassSignature:CodeEditorDemo.kt:AcItem : AutocompleteItemContent</ID>
+    <ID>ClassSignature:CodeEditorDemo.kt:CodeEditorDemo$EditorSegmentStyleTest : EditorSegmentStyle</ID>
+    <ID>ClassSignature:CodeViewer.kt:CodeViewerStateHolder : ComposeCodeViewer</ID>
+    <ID>ClassSignature:ComposableCodeEditor.kt:ComposableCodeEditor : ComposeCodeEditor</ID>
+    <ID>ClassSignature:ExtendedSpans.kt:ExtendedSpans</ID>
+    <ID>ClassSignature:LineMetrics.kt:LineMetrics</ID>
+    <ID>ClassSignature:MarginItems.kt:MarginItemListState</ID>
+    <ID>ClassSignature:MarginItems.kt:MarginItemState</ID>
+    <ID>ClassSignature:TextMarkerState.kt:TextMarkerDefault</ID>
+    <ID>CommentSpacing:AutoCompleteMenu.kt://.border(1.dp, Color.Green)</ID>
+    <ID>CommentSpacing:AutoCompleteMenu.kt:AutocompleteStateCompose$//val editorState: EditorState,</ID>
+    <ID>CommentSpacing:AutoCompleteMenu.kt:AutocompleteStateCompose$//val scrollState by mutableStateOf(ScrollState(0))</ID>
+    <ID>CommentSpacing:CodeEditor.kt:CodeEditorStateHolder$//TODO: don't get 'value' of inputTextFieldState flow</ID>
+    <ID>CommentSpacing:CodeEditor.kt:CursorDetails$//val bot get() = Offset(top.x, top.y + rect.height)</ID>
+    <ID>CommentSpacing:CodeEditor.kt:CursorDetails$//val top get() = rect.topCenter</ID>
+    <ID>CommentSpacing:CodeEditorDemo.kt:CodeEditorDemo$//, textDecoration = TextDecoration.Underline, platformStyle = wavyStyle),</ID>
+    <ID>CommentSpacing:CodeEditorDemo.kt:CodeEditorDemo$//textStyle = TextStyle(fontFamily = FontFamily.Cursive),</ID>
+    <ID>CommentSpacing:CodeEditorDemo.kt:CodeEditorDemo$//val wavyStyle = PlatformSpanStyle(textDecorationLineStyle = TextDecorationLineStyle.Wavy)</ID>
+    <ID>CommentSpacing:CodeViewer.kt://TODO: maybe pass the CodeEditorState !</ID>
+    <ID>CommentSpacing:ExtendedSpans.kt:ExtendedSpans$//layoutResult.checkIfExtendWasCalled()</ID>
+    <ID>CommentSpacing:utils.kt:ComposeEditorUtils$//animator = underlineAnimator</ID>
+    <ID>CommentSpacing:utils.kt:ComposeEditorUtils$//buffer.changeTracker.trackChange(0, rawText.length, annotatedText.length)</ID>
+    <ID>CommentSpacing:utils.kt:ComposeEditorUtils$//buffer.setComposition(0, rawText.length, annotatedText.annotations?.map { AnnotatedString.Range(it.item, it.start, it.end) })</ID>
+    <ID>CommentSpacing:utils.kt:ComposeEditorUtils$//println("Style at: ${offsetStart} .. ${offsetFinish}")</ID>
+    <ID>CommentWrapping:internal.kt:/* initialCapacity = */</ID>
+    <ID>ConstantFirstComparison:AutoCompleteMenu.kt:AutocompleteStateCompose$nextItemIdx >= 0</ID>
+    <ID>ConstantFirstComparison:AutoCompleteMenu.kt:maxLen &lt; 0</ID>
+    <ID>ConstantFirstComparison:AutoCompleteMenu.kt:nonDividerIdx % 2 == 0</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$currentGhostState != null</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$ghostState?.show == true</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$it == ' '</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$it > 0</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$lineStart > 0</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$removeCount > 0</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$selEnd > 0</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$text[lineStart + n] == ' '</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder$text[lineStart] == '\t'</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder.Companion$i > 0</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder.Companion$this[i - 1] != '\n'</ID>
+    <ID>ConstantFirstComparison:CodeEditor.kt:CodeEditorStateHolder.Companion$this[i] != '\n'</ID>
+    <ID>ConstantFirstComparison:CodeEditorDemo.kt:CodeEditorDemo$request.depthDelta == 0</ID>
+    <ID>ConstantFirstComparison:CodeViewCore.kt:CodeViewCore$cached != null</ID>
+    <ID>ConstantFirstComparison:FindReplaceState.kt:FindReplaceStateCompose$_currentMatchIndex.intValue &lt;= 0</ID>
+    <ID>ConstantFirstComparison:FindReplaceState.kt:FindReplaceStateCompose$idx &lt; 0</ID>
+    <ID>ConstantFirstComparison:KeyEvent.kt:key == Key.F</ID>
+    <ID>ConstantFirstComparison:KeyEvent.kt:key == Key.R</ID>
+    <ID>ConstantFirstComparison:KeyEvent.kt:key == Key.Z</ID>
+    <ID>ConstantFirstComparison:LineMetrics.kt:LineMetrics.Companion$p >= 0</ID>
+    <ID>ConstantFirstComparison:LineMetrics.kt:LineMetrics.Companion$text[p] == '\n'</ID>
+    <ID>ConstantFirstComparison:SquigglyUnderlineSpanPainter.kt:SquigglyUnderlineSpanPainter$it.tag == TAG</ID>
+    <ID>ConstantFirstComparison:internal.kt:this == "null"</ID>
+    <ID>ConstantFirstComparison:internal.kt:this == null</ID>
+    <ID>ConstantFirstComparison:test_DarkTheme.kt:test_DarkTheme$c.red + c.green + c.blue > 2.4f</ID>
+    <ID>ConstantFirstComparison:test_DarkTheme.kt:test_DarkTheme$image.count { it == red } > 100</ID>
+    <ID>ConstantFirstComparison:test_DarkTheme.kt:test_DarkTheme$image.count(::light) > 100</ID>
+    <ID>ConstantFirstComparison:test_EditorViewState.kt:test_EditorViewState$c.blue &lt; 0.4f</ID>
+    <ID>ConstantFirstComparison:test_EditorViewState.kt:test_EditorViewState$c.green &lt; 0.4f</ID>
+    <ID>ConstantFirstComparison:test_EditorViewState.kt:test_EditorViewState$c.red > 0.6f</ID>
+    <ID>ConstantFirstComparison:test_EditorViewState.kt:test_EditorViewState$count > 100</ID>
+    <ID>ConstantFirstComparison:test_EditorViewState.kt:test_EditorViewState$it.item.background == MARKER_COLOR</ID>
+    <ID>ConstantFirstComparison:test_EditorViewState.kt:test_EditorViewState$it.item.color == MARKER_COLOR</ID>
+    <ID>ConstantFirstComparison:test_EditorViewState.kt:test_EditorViewState$pixels[x, y] == MARKER_COLOR</ID>
+    <ID>ConstantFirstComparison:test_EditorViewState.kt:test_EditorViewState$scrollState!!.value > 0</ID>
+    <ID>ConstantFirstComparison:test_GhostText.kt:test_GhostText$text == "a b"</ID>
+    <ID>ConstantFirstComparison:test_GhostText.kt:test_GhostText$text == "old"</ID>
+    <ID>ConstantFirstComparison:test_LineMetrics.kt:test_LineMetrics$it == '\n'</ID>
+    <ID>ConstantFirstComparison:test_LineMetrics.kt:test_LineMetrics$lines.size > 1</ID>
+    <ID>ConstantFirstComparison:test_LineStylesUpdate.kt:test_LineStylesUpdate$image.countPixels(BLUE) > 20</ID>
+    <ID>ConstantFirstComparison:test_LineStylesUpdate.kt:test_LineStylesUpdate$onNodeWithTag("editor").captureToImage().countPixels(BLUE) > 20</ID>
+    <ID>ConstantFirstComparison:test_LineStylesUpdate.kt:test_LineStylesUpdate$onNodeWithTag("editor").captureToImage().countPixels(RED) > 20</ID>
+    <ID>ConstantFirstComparison:test_LineStylesUpdate.kt:test_LineStylesUpdate$onNodeWithTag("viewer").captureToImage().countPixels(RED) > 20</ID>
+    <ID>ConstantFirstComparison:test_TextMarkers.kt:test_TextMarkers$count > 100</ID>
+    <ID>ConstantFirstComparison:test_TextMarkers.kt:test_TextMarkers$count > 20</ID>
+    <ID>ConstantFirstComparison:utils.kt:ComposeEditorUtils$ghostLength > 0</ID>
+    <ID>ConstantFirstComparison:utils.kt:ComposeEditorUtils$ghostPosition != -1</ID>
+    <ID>ConstantFirstComparison:utils.kt:ComposeEditorUtils$ghostPosition == -1</ID>
+    <ID>ConstantFirstComparison:utils.kt:ComposeEditorUtils$ghostState?.show == true</ID>
+    <ID>ConstantFirstComparison:utils.kt:ComposeEditorUtils$ghostText != null</ID>
+    <ID>ConstantFirstComparison:utils.kt:ComposeEditorUtils$it == '\n'</ID>
+    <ID>ConstantFirstComparison:utils.kt:ComposeEditorUtils$lineNumber >= 0</ID>
+    <ID>ConstantFirstComparison:utils.kt:ComposeEditorUtils$textLineNumber &lt;= 0</ID>
+    <ID>ConstructorParameterNaming:SquigglyUnderlineSpanPainter.kt:SquigglyUnderlineSpanPainter$private val TAG: String</ID>
+    <ID>CyclomaticComplexMethod:AutoCompleteMenu.kt:@OptIn(ExperimentalFoundationApi::class) @Composable internal fun AutocompletePopup2</ID>
+    <ID>CyclomaticComplexMethod:CodeEditor.kt:CodeEditorStateHolder$fun handlePreviewKeyEvent: Boolean</ID>
+    <ID>CyclomaticComplexMethod:FindReplaceBar.kt:@Composable fun FindReplaceBar</ID>
+    <ID>CyclomaticComplexMethod:utils.kt:ComposeEditorUtils$fun annotateTextWithGhost: AnnotatedString</ID>
+    <ID>FinalNewline:ExtendedSpanPainter.kt:me.saket.extendedspans.ExtendedSpanPainter.kt</ID>
+    <ID>FinalNewline:ExtendedSpans.kt:me.saket.extendedspans.ExtendedSpans.kt</ID>
+    <ID>FinalNewline:MarginItems.kt:net.akehurst.kotlin.compose.editor.MarginItems.kt</ID>
+    <ID>FinalNewline:MyDropDownMenuItem.kt:net.akehurst.kotlin.compose.editor.MyDropDownMenuItem.kt</ID>
+    <ID>FinalNewline:SquigglyUnderlineSpanPainter.kt:me.saket.extendedspans.SquigglyUnderlineSpanPainter.kt</ID>
+    <ID>FinalNewline:internal.kt:me.saket.extendedspans.internal.internal.kt</ID>
+    <ID>FinalNewline:utils.kt:net.akehurst.kotlin.compose.editor.utils.kt</ID>
+    <ID>ForbiddenComment:CodeEditor.kt:CodeEditorStateHolder$//TODO: don't get 'value' of inputTextFieldState flow</ID>
+    <ID>ForbiddenComment:CodeViewer.kt://TODO: maybe pass the CodeEditorState !</ID>
+    <ID>FunctionExpressionBody:CodeEditor.kt:CodeEditorStateHolder${ return when (ev.type) { // KeyDown | KeyUp | KeyPressed else -> when { ev.isCtrlSpace -> true ev.isCtrlF || ev.isCtrlR -> true // ev.isUndo -> { // inputTextFieldState.undoState.undo() // true // } // // ev.isRedo -> { // inputTextFieldState.undoState.redo() // true // } else -> false } } }</ID>
+    <ID>FunctionExpressionBody:ExtendedSpans.kt:ExtendedSpans${ return buildAnnotatedString { append(text.text) // For onTextLayout to be called if a new instance of ExtendedSpans is applied with the same text. val uniqueKey = this@ExtendedSpans.hashCode().toString() addStringAnnotation(EXTENDED_SPANS_MARKER_TAG, annotation = uniqueKey, start = 0, end = 0) text.spanStyles.fastForEach { val decorated = painters.fastFold(initial = it.item) { updated, painter -> painter.decorate(updated, it.start, it.end, builder = this) } addStyle(decorated, it.start, it.end) } text.paragraphStyles.fastForEach { addStyle(it.item, it.start, it.end) } text.getStringAnnotations(start = 0, end = text.length).fastForEach { addStringAnnotation(tag = it.tag, annotation = it.item, start = it.start, end = it.end) } text.getTtsAnnotations(start = 0, end = text.length).fastForEach { addTtsAnnotation(it.item, it.start, it.end) } @Suppress("DEPRECATION") text.getUrlAnnotations(start = 0, end = text.length).fastForEach { addUrlAnnotation(it.item, it.start, it.end) } text.getLinkAnnotations(start = 0, end = text.length).fastForEach { range -> when (val item = range.item) { is LinkAnnotation.Url -> addLink(item, range.start, range.end) is LinkAnnotation.Clickable -> addLink(item, range.start, range.end) } } } }</ID>
+    <ID>FunctionExpressionBody:ExtendedSpans.kt:{ return drawBehind { translate(top = -scrollOffset) { spans.drawInstructions.fastForEach { instructions -> with(instructions) { draw() } } } } }</ID>
+    <ID>FunctionExpressionBody:internal.kt:{ return if (this == "null") null else Color(this.toInt()) }</ID>
+    <ID>FunctionExpressionBody:internal.kt:{ return if (this == null || isUnspecified) "null" else "${toArgb()}" }</ID>
+    <ID>FunctionExpressionBody:utils.kt:ComposeEditorUtils${ return if (lineNumber >= 0 &amp;&amp; lineNumber &lt; textLayoutResult.lineCount) { textLayoutResult.getLineBottom(lineNumber) - textLayoutResult.getLineTop(lineNumber) } else { 0f } }</ID>
+    <ID>FunctionExpressionBody:utils.kt:ComposeEditorUtils${ return if (rawText.isEmpty()) { AnnotatedString("") } else { val rawLineMetrics = LineMetrics(rawText.toString()) // Recover clean text string limits for reference val originalText = if (ghostPosition != -1 &amp;&amp; ghostLength > 0 &amp;&amp; (ghostPosition + ghostLength) &lt;= rawText.length) { StringBuilder(rawText).deleteRange(ghostPosition, ghostPosition + ghostLength).toString() } else { rawText.toString() } val originalLineMetrics = LineMetrics(originalText) buildAnnotatedString { append(rawText) // Tint original block background red if it's going to be replaced, have to do this first due to compose color blending rules if (replaceWholeText &amp;&amp; ghostPosition != -1) { addStyle( style = SpanStyle(background = Color.Red.copy(alpha = 0.15f)), start = 0, end = ghostPosition ) } // Process base code layers normally for (lineNum in viewFirstLine..viewLastLine) { val (lineStartPos, lineFinishPos) = try { if (ghostPosition == -1) { rawLineMetrics.lineEnds(lineNum) } else { originalLineMetrics.lineEnds(lineNum) } } catch (e: Exception) { continue } val toks = lineTokens.getOrElse(lineNum) { emptyList() } for (tk in toks) { val origStart = lineStartPos + tk.start val origFinish = lineStartPos + tk.finish // Shift only applies in standard inline modes val offsetStart = if (ghostPosition != -1 &amp;&amp; !replaceWholeText &amp;&amp; origStart >= ghostPosition) origStart + ghostLength else origStart val offsetFinish = if (ghostPosition != -1 &amp;&amp; !replaceWholeText &amp;&amp; origFinish > ghostPosition) origFinish + ghostLength else origFinish val finalStart = offsetStart.coerceIn(0, rawText.length) // Blend the red tint over existing token backgrounds --- var styleToApply = tk.style if (replaceWholeText &amp;&amp; ghostPosition != -1 &amp;&amp; finalStart &lt; ghostPosition) { if (tk.style.background != Color.Unspecified) { val redOverlay = Color.Red.copy(alpha = 0.15f) // compositeOver layers the source color cleanly ON TOP OF the destination color styleToApply = tk.style.copy(background = redOverlay.compositeOver(tk.style.background)) } } addStyle(styleToApply, finalStart, offsetFinish.coerceIn(0, rawText.length)) } } // 2. Map standard error markers for (marker in markers) { val origStart = marker.position val origFinish = marker.position + marker.length val offsetStart = if (ghostPosition != -1 &amp;&amp; !replaceWholeText &amp;&amp; origStart >= ghostPosition) origStart + ghostLength else origStart val offsetFinish = if (ghostPosition != -1 &amp;&amp; !replaceWholeText &amp;&amp; origFinish > ghostPosition) origFinish + ghostLength else origFinish val clampedStart = offsetStart.coerceIn(0, rawText.length) val clampedFinish = offsetFinish.coerceIn(0, rawText.length) when (marker.decoration) { TextDecorationStyle.NONE -> addStyle(marker.style, clampedStart, clampedFinish) TextDecorationStyle.STRAIGHT -> { val ss = STRAIGHT.decorate(marker.style, clampedStart, clampedFinish, builder = this) ss?.let { addStyle(it, clampedStart, clampedFinish) } } TextDecorationStyle.SQUIGGLY -> { val ss = SQUIGGLY.decorate(marker.style, clampedStart, clampedFinish, builder = this) ss?.let { addStyle(it, clampedStart, clampedFinish) } } } } // 4. Map the granular Ghost Text tokens onto the appended space if (ghostPosition != -1 &amp;&amp; ghostLength > 0 &amp;&amp; ghostText != null) { val ghostLineMetrics = LineMetrics(ghostText) val ghostNewLines = ghostText.count { it == '\n' } // Account for our structural layout padding newline '\n' val actualInsertionOffset = if (replaceWholeText) ghostPosition + 1 else ghostPosition for (gLineNum in 0..ghostNewLines) { val (gLineStart, gLineFinish) = try { ghostLineMetrics.lineEnds(gLineNum) } catch (e: Exception) { continue } val gToks = ghostTokens.getOrElse(gLineNum) { emptyList() } for (tk in gToks) { val absoluteGhostStart = actualInsertionOffset + gLineStart + tk.start val absoluteGhostFinish = actualInsertionOffset + gLineStart + tk.finish val finalStart = absoluteGhostStart.coerceIn(ghostPosition, rawText.length) val finalFinish = absoluteGhostFinish.coerceIn(ghostPosition, rawText.length) addStyle(tk.style, finalStart, finalFinish) // Blend a green tint background or alpha mask over the new code suggestion addStyle( style = SpanStyle( color = tk.style.color.copy(alpha = 0.5f), background = if (replaceWholeText) Color.Green.copy(alpha = 0.1f) else Color.Unspecified ), start = finalStart, end = finalFinish ) } } } } } }</ID>
+    <ID>FunctionExpressionBody:utils.kt:ComposeEditorUtils${ return if (rawText.isEmpty()) { AnnotatedString(rawText.toString()) } else { // lines from textLayoutResult are possible different to actual ines in text defined by EOL. // eg if lines are wrapped by the layout, thus have to compute own lineMetrics val lineMetrics = LineMetrics(rawText) buildAnnotatedString { append(rawText) // annotate from tokens for (lineNum in viewFirstLine..viewLastLine) { val (lineStartPos, lineFinishPos) = lineMetrics.lineEnds(lineNum) val toks = lineTokens.getOrElse(lineNum) { emptyList() } for (tk in toks) { val offsetStart = (lineStartPos + tk.start).coerceIn(lineStartPos, lineFinishPos) val offsetFinish = (lineStartPos + tk.finish).coerceIn(lineStartPos, lineFinishPos) addStyle(tk.style, offsetStart, offsetFinish) } } // annotate from markers for (marker in markers) { // println("Marker at: ${marker.position} length ${marker.length} line $lineNum") val offsetStart = (marker.position).coerceIn(0, rawText.length) val offsetFinish = (marker.position + marker.length).coerceIn(0, rawText.length) //println("Style at: ${offsetStart} .. ${offsetFinish}") val ss = when (marker.decoration) { TextDecorationStyle.NONE -> marker.style TextDecorationStyle.STRAIGHT -> STRAIGHT.decorate(marker.style, offsetStart, offsetFinish, builder = this) TextDecorationStyle.SQUIGGLY -> SQUIGGLY.decorate(marker.style, offsetStart, offsetFinish, builder = this) } ss?.let { addStyle(it, offsetStart, offsetFinish) } } } } }</ID>
+    <ID>FunctionLiteral:AutoCompleteMenu.kt:&lt;anonymous></ID>
+    <ID>FunctionLiteral:CodeViewCore.kt:CodeViewCore$&lt;anonymous></ID>
+    <ID>FunctionSignature:AutoCompleteMenu.kt:@OptIn(ExperimentalFoundationApi::class) @Composable internal fun AutocompletePopup2</ID>
+    <ID>FunctionSignature:CodeEditor.kt:CodeEditorStateHolder$@Composable fun collectVisibleMarginItemsAsState: MarginItemListState</ID>
+    <ID>FunctionSignature:CodeViewCore.kt:CodeViewCore$@Composable fun collectVisibleMarginItemsAsState: MarginItemListState</ID>
+    <ID>FunctionSignature:CodeViewCore.kt:CodeViewCore$fun isInView: Boolean</ID>
+    <ID>FunctionSignature:CodeViewer.kt:CodeViewerStateHolder$@Composable fun collectVisibleMarginItemsAsState: MarginItemListState</ID>
+    <ID>FunctionSignature:ExtendedSpanPainter.kt:ExtendedSpanPainter$abstract fun drawInstructionsFor: SpanDrawInstructions</ID>
+    <ID>FunctionSignature:ExtendedSpanPainter.kt:ExtendedSpanPainter$protected fun TextLayoutResult.getBoundingBoxes: List&lt;Rect></ID>
+    <ID>FunctionSignature:FindReplaceBar.kt:@Composable fun FindReplaceBar</ID>
+    <ID>FunctionSignature:internal.kt:@OptIn(ExperimentalContracts::class) internal inline fun &lt;R> fastMapRange: List&lt;R></ID>
+    <ID>FunctionSignature:utils.kt:ComposeEditorUtils$fun annotateText: AnnotatedString</ID>
+    <ID>FunctionSignature:utils.kt:ComposeEditorUtils$internal fun annotateTextFieldBuffer</ID>
+    <ID>FunctionSignature:utils.kt:ComposeEditorUtils$internal fun offsetFromTopOfViewport: Float</ID>
+    <ID>ImportOrdering:AutoCompleteMenu.kt:import androidx.compose.foundation.BorderStroke import androidx.compose.foundation.ExperimentalFoundationApi import androidx.compose.foundation.ScrollState import androidx.compose.foundation.background import androidx.compose.foundation.layout.* import androidx.compose.foundation.lazy.LazyListState import androidx.compose.material3.* import androidx.compose.runtime.* import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.Color import androidx.compose.ui.input.key.Key import androidx.compose.ui.input.key.KeyEvent import androidx.compose.ui.input.key.key import androidx.compose.ui.input.key.onPreviewKeyEvent import androidx.compose.ui.layout.onSizeChanged import androidx.compose.ui.unit.Dp import androidx.compose.ui.unit.IntOffset import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.em import androidx.compose.ui.window.PopupProperties import androidx.compose.runtime.snapshots.Snapshot import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.Job import kotlinx.coroutines.SupervisorJob import kotlinx.coroutines.launch import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>ImportOrdering:CodeEditorDemo.kt:import androidx.compose.foundation.layout.heightIn import androidx.compose.foundation.layout.width import androidx.compose.material.icons.Icons import androidx.compose.material.icons.outlined.Info import androidx.compose.material.icons.outlined.Warning import androidx.compose.material3.Surface import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.ExperimentalTextApi import androidx.compose.ui.text.SpanStyle import androidx.compose.ui.text.style.TextDecoration import androidx.compose.ui.unit.dp import androidx.compose.ui.window.singleWindowApplication import net.akehurst.kotlin.compose.editor.CodeEditorView import net.akehurst.kotlin.compose.editor.CodeEditorStateHolder import net.akehurst.kotlin.compose.editor.GhostTextState import net.akehurst.kotlin.compose.editor.api.* import net.akehurst.kotlin.compose.editor.api.simple.EditorSegmentStyleSimple import kotlin.concurrent.atomics.AtomicBoolean import kotlin.concurrent.atomics.ExperimentalAtomicApi</ID>
+    <ID>ImportOrdering:CodeViewCore.kt:import androidx.compose.foundation.ScrollState import androidx.compose.foundation.text.input.TextFieldState import androidx.compose.runtime.Composable import androidx.compose.runtime.LaunchedEffect import androidx.compose.runtime.snapshotFlow import androidx.compose.runtime.collectAsState import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateMapOf import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.setValue import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.vector.ImageVector import androidx.compose.ui.text.AnnotatedString import androidx.compose.ui.text.SpanStyle import androidx.compose.ui.text.TextLayoutResult import androidx.compose.ui.unit.dp import me.saket.extendedspans.ExtendedSpans import net.akehurst.kotlin.compose.components.flowHolder.mutableStateFlowHolderOf import net.akehurst.kotlin.compose.editor.api.EditorSegmentStyle import net.akehurst.kotlin.compose.editor.api.MarginItem import net.akehurst.kotlin.compose.editor.api.TextDecorationStyle import net.akehurst.kotlin.compose.viewer.CodeViewerState</ID>
+    <ID>ImportOrdering:SquigglyUnderlineSpanPainter.kt:import androidx.compose.animation.core.LinearEasing import androidx.compose.animation.core.RepeatMode import androidx.compose.animation.core.animateFloat import androidx.compose.animation.core.infiniteRepeatable import androidx.compose.animation.core.rememberInfiniteTransition import androidx.compose.animation.core.tween import androidx.compose.runtime.Composable import androidx.compose.runtime.Stable import androidx.compose.runtime.State import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.ui.geometry.Rect import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.Path import androidx.compose.ui.graphics.PathEffect import androidx.compose.ui.graphics.StrokeCap import androidx.compose.ui.graphics.StrokeJoin import androidx.compose.ui.graphics.drawscope.Stroke import androidx.compose.ui.graphics.isSpecified import androidx.compose.ui.text.AnnotatedString import androidx.compose.ui.text.SpanStyle import androidx.compose.ui.text.TextLayoutResult import androidx.compose.ui.text.style.TextDecoration.Companion.LineThrough import androidx.compose.ui.text.style.TextDecoration.Companion.None import androidx.compose.ui.text.style.TextDecoration.Companion.Underline import androidx.compose.ui.unit.Density import androidx.compose.ui.unit.TextUnit import androidx.compose.ui.unit.sp import androidx.compose.ui.util.fastFirstOrNull import androidx.compose.ui.util.fastForEach import me.saket.extendedspans.internal.fastMapRange import me.saket.extendedspans.internal.deserializeToColor import me.saket.extendedspans.internal.serialize import kotlin.math.PI import kotlin.math.ceil import kotlin.math.sin import kotlin.time.Duration import kotlin.time.Duration.Companion.seconds</ID>
+    <ID>ImportOrdering:test_DarkTheme.kt:import androidx.compose.foundation.background import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.size import androidx.compose.material3.MaterialTheme import androidx.compose.material3.darkColorScheme import androidx.compose.runtime.Composable import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.PixelMap import androidx.compose.ui.graphics.toPixelMap import androidx.compose.ui.platform.testTag import androidx.compose.ui.test.ExperimentalTestApi import androidx.compose.ui.test.captureToImage import androidx.compose.ui.test.onNodeWithTag import androidx.compose.ui.test.runComposeUiTest import androidx.compose.ui.text.TextStyle import net.akehurst.kotlin.compose.viewer.CodeViewerStateHolder import net.akehurst.kotlin.compose.viewer.CodeViewerView import androidx.compose.ui.unit.dp import kotlin.test.Test import kotlin.test.assertEquals import kotlin.test.assertTrue</ID>
+    <ID>ImportOrdering:test_EditorViewState.kt:import androidx.compose.foundation.ScrollState import androidx.compose.foundation.background import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.size import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.toPixelMap import androidx.compose.ui.platform.testTag import androidx.compose.ui.test.ExperimentalTestApi import androidx.compose.ui.test.captureToImage import androidx.compose.ui.test.onNodeWithTag import androidx.compose.ui.test.runComposeUiTest import androidx.compose.ui.text.SpanStyle import androidx.compose.ui.unit.dp import net.akehurst.kotlin.compose.editor.api.simple.EditorSegmentStyleSimple import net.akehurst.kotlin.compose.editor.api.TextDecorationStyle import kotlin.test.Test import kotlin.test.assertEquals import kotlin.test.assertFalse import kotlin.test.assertTrue</ID>
+    <ID>Indentation:CodeEditor.kt:CodeEditorStateHolder$ </ID>
+    <ID>Indentation:CodeEditorDemo.kt:CodeEditorDemo$ </ID>
+    <ID>Indentation:ExtendedSpanPainter.kt:ExtendedSpanPainter$ </ID>
+    <ID>Indentation:SquigglyUnderlineSpanPainter.kt:SquigglyUnderlineSpanPainter$ </ID>
+    <ID>Kdoc:AutoCompleteMenu.kt:/** * Copyright (C) 2024 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:CodeEditor.kt:/** * Copyright (C) 2024 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:CodeEditorDemo.kt:/** * Copyright (C) 2024 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:CodeViewCore.kt:/** * Copyright (C) 2024 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:CodeViewer.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:ComposableCodeEditor.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:ExtendedSpanPainter.kt:/** * Copyright 2022 Saket Narayan. * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:ExtendedSpans.kt:/** * Copyright 2022 Saket Narayan. * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:FindReplaceState.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:KeyEvent.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:LineMetrics.kt:/** * Copyright (C) 2024 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:MarginItems.kt:/** * Copyright (C) 2024 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:MyDropDownMenuItem.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:SquigglyUnderlineSpanPainter.kt:/** * Copyright 2022 Saket Narayan. * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:TextMarkerState.kt:/** * Copyright (C) 2024 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:internal.kt:/** * Copyright 2022 Saket Narayan. * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_Autocomplete.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_ButtonShape.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_DarkTheme.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_EditorViewState.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_FindReplace.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_GhostText.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_Indent.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_LineMetrics.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_LineStylesUpdate.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_StateHolderBeforeWindow.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_TextMarkers.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:utils.kt:/** * Copyright (C) 2024 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>LongMethod:AutoCompleteMenu.kt:@OptIn(ExperimentalFoundationApi::class) @Composable internal fun AutocompletePopup2</ID>
+    <ID>LongMethod:CodeEditorDemo.kt:CodeEditorDemo$@OptIn(ExperimentalTextApi::class, ExperimentalAtomicApi::class) fun main</ID>
+    <ID>LongMethod:FindReplaceBar.kt:@Composable fun FindReplaceBar</ID>
+    <ID>LongMethod:utils.kt:ComposeEditorUtils$fun annotateTextWithGhost: AnnotatedString</ID>
+    <ID>MagicNumber:AutoCompleteMenu.kt:0.3f</ID>
+    <ID>MagicNumber:AutoCompleteMenu.kt:0.7f</ID>
+    <ID>MagicNumber:AutoCompleteMenu.kt:AutocompleteStateCompose$100</ID>
+    <ID>MagicNumber:CodeEditorDemo.kt:CodeEditorDemo$10</ID>
+    <ID>MatchingDeclarationName:FindReplaceState.kt:FindReplaceStateCompose : FindReplaceState</ID>
+    <ID>MatchingDeclarationName:utils.kt:ComposeEditorUtils</ID>
+    <ID>MaxLineLength:AutoCompleteMenu.kt:item.label?.let { Text(it.fixLength(state.itemLabelLength), fontSize = 0.7.em, modifier = Modifier.weight(0.3f), color = Color.Gray) }</ID>
+    <ID>MaxLineLength:CodeEditor.kt:CodeEditorStateHolder$fun</ID>
+    <ID>MaxLineLength:CodeEditor.kt:CodeEditorStateHolder$isGhostActive &amp;&amp; ev.key == Key.DirectionRight &amp;&amp; !currentGhostState.replaceWholeText &amp;&amp; currentCursor == currentGhostState.ghostPosition -> handled = true</ID>
+    <ID>MaxLineLength:CodeEditorDemo.kt:CodeEditorDemo$/* @Test fun main1() { var composeEditor = ComposableCodeEditor( initialText = """ \red{Hello} \blue{World} """.trimIndent(), getLineTokens = { lineNumber, lineStartPosition, lineText -> getLineTokens( lineText) }, requestAutocompleteSuggestions = { position, text, result -> requestAutocompleteSuggestions(position, text, result) } ) singleWindowApplication( title = "Code Editor Test", ) { Surface { composeEditor.content() } } } @OptIn(ExperimentalTextApi::class) @Test fun main2() { var composeEditor = ComposableCodeEditor2( initialText = """ \red{Hello} \blue{World} info error """.trimIndent(), getLineTokens = { lineNumber, lineStartPosition, lineText -> getLineTokens(lineText) }, requestAutocompleteSuggestions = { request, result -> requestAutocompleteSuggestions(request, result) } ) val info = Regex("info") val err = Regex("error") val wavyStyle = PlatformSpanStyle(textDecorationLineStyle = TextDecorationLineStyle.Wavy) composeEditor.onTextChange = { composeEditor.clearMarginItems() composeEditor.clearTextMarkers() it.split("\n").forEachIndexed { idx, ln -> when { ln.contains("info") -> composeEditor.addMarginItem(idx, "Info", "Some info", Icons.Outlined.Info, Color.Blue) ln.contains("error") -> composeEditor.addMarginItem(idx, "Error", "Some error", Icons.Outlined.Warning, Color.Red) } } info.findAll(it).forEach { composeEditor.addTextMarker(it.range.start,it.range.endInclusive-it.range.start+1, SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline, platformStyle = wavyStyle)) } err.findAll(it).forEach { composeEditor.addTextMarker(it.range.start,it.range.endInclusive-it.range.start+1, SpanStyle(color = Color.Red, textDecoration = TextDecoration.Underline,platformStyle = wavyStyle)) } } singleWindowApplication( title = "Code Editor 2 Test", ) { Surface { composeEditor.content(autocompleteModifier = Modifier.width(500.dp)) } } } */</ID>
+    <ID>MaxLineLength:CodeViewCore.kt:CodeViewCore$fun</ID>
+    <ID>MaxLineLength:CodeViewCore.kt:CodeViewCore$val offsetFromTopOfViewport = textLayoutResult?.let { tlr -> ComposeEditorUtils.offsetFromTopOfViewport(layoutLine, viewFirstLine, viewLastLine, lineScrollOffset, tlr) } ?: 0f</ID>
+    <ID>MaxLineLength:CodeViewer.kt:CodeViewerStateHolder$fun</ID>
+    <ID>MaxLineLength:FindReplaceBar.kt:Text("Aa", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (caseActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant))</ID>
+    <ID>MaxLineLength:FindReplaceBar.kt:colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)</ID>
+    <ID>MaxLineLength:utils.kt:ComposeEditorUtils$fun</ID>
+    <ID>MaxLineLength:utils.kt:ComposeEditorUtils$internal</ID>
+    <ID>MaximumLineLength:AutoCompleteMenu.kt:}</ID>
+    <ID>MaximumLineLength:CodeEditor.kt:CodeEditorStateHolder$=</ID>
+    <ID>MaximumLineLength:CodeEditor.kt:CodeEditorStateHolder$true</ID>
+    <ID>MaximumLineLength:CodeViewCore.kt:CodeViewCore$0f</ID>
+    <ID>MaximumLineLength:CodeViewCore.kt:CodeViewCore${</ID>
+    <ID>MaximumLineLength:CodeViewer.kt:CodeViewerStateHolder$=</ID>
+    <ID>MaximumLineLength:FindReplaceBar.kt:)</ID>
+    <ID>MaximumLineLength:utils.kt:ComposeEditorUtils${</ID>
+    <ID>MultiLineIfElse:FindReplaceBar.kt:when { ev.isEscape -> { state.close(); true } ev.isCtrlF -> { state.open(showReplace = false); true } ev.isCtrlR -> { state.open(showReplace = true); true } else -> false }</ID>
+    <ID>MultiLineIfElse:FindReplaceBar.kt:when { ev.isEscape -> { state.close(); true } ev.isCtrlF -> { state.open(showReplace = false); true } ev.isCtrlR -> { state.open(showReplace = true); true } ev.isShiftEnter -> { state.findPrevious(); true } ev.isEnter -> { state.findNext(); true } else -> false }</ID>
+    <ID>MultiLineIfElse:FindReplaceBar.kt:when { ev.isEscape || ev.isCtrlF || ev.isCtrlR -> true else -> false }</ID>
+    <ID>MultiLineIfElse:FindReplaceBar.kt:when { ev.isEscape || ev.isEnter || ev.isShiftEnter || ev.isCtrlF || ev.isCtrlR -> true else -> false }</ID>
+    <ID>MultiLineIfElse:test_FindReplace.kt:test_FindReplace.Fixture$null</ID>
+    <ID>MultiLineIfElse:test_FindReplace.kt:test_FindReplace.Fixture${ ranges, r -> ranges.sortedByDescending { it.first }.forEach { text.replace(it.first, it.last + 1, r) } }</ID>
+    <ID>MultilineLoop:test_EditorViewState.kt:test_EditorViewState$for (y in 0 until pixels.height) { val c = pixels[x, y] if (c.red > 0.6f &amp;&amp; c.green &lt; 0.4f &amp;&amp; c.blue &lt; 0.4f) count++ }</ID>
+    <ID>MultilineLoop:test_LineStylesUpdate.kt:test_LineStylesUpdate$for (y in 0 until pixels.height) { if (pixels[x, y] == color) count++ }</ID>
+    <ID>MultilineLoop:test_TextMarkers.kt:test_TextMarkers$for (y in 0 until pixels.height) { if (pixels[x, y] == color) count++ }</ID>
+    <ID>NewLineAtEndOfFile:ExtendedSpanPainter.kt:me.saket.extendedspans.ExtendedSpanPainter.kt</ID>
+    <ID>NewLineAtEndOfFile:ExtendedSpans.kt:me.saket.extendedspans.ExtendedSpans.kt</ID>
+    <ID>NewLineAtEndOfFile:MarginItems.kt:net.akehurst.kotlin.compose.editor.MarginItems.kt</ID>
+    <ID>NewLineAtEndOfFile:MyDropDownMenuItem.kt:net.akehurst.kotlin.compose.editor.MyDropDownMenuItem.kt</ID>
+    <ID>NewLineAtEndOfFile:SquigglyUnderlineSpanPainter.kt:me.saket.extendedspans.SquigglyUnderlineSpanPainter.kt</ID>
+    <ID>NewLineAtEndOfFile:internal.kt:me.saket.extendedspans.internal.internal.kt</ID>
+    <ID>NewLineAtEndOfFile:utils.kt:net.akehurst.kotlin.compose.editor.utils.kt</ID>
+    <ID>NoBlankLineBeforeRbrace:AutoCompleteMenu.kt:AutocompleteStateCompose$ </ID>
+    <ID>NoBlankLineBeforeRbrace:CodeEditor.kt: </ID>
+    <ID>NoBlankLineBeforeRbrace:CodeEditor.kt:CodeEditorStateHolder$ </ID>
+    <ID>NoBlankLineBeforeRbrace:CodeEditor.kt:CodeEditorStateHolder.Companion$ </ID>
+    <ID>NoBlankLineBeforeRbrace:CodeEditorDemo.kt:CodeEditorDemo$ </ID>
+    <ID>NoBlankLineBeforeRbrace:CodeViewer.kt: </ID>
+    <ID>NoBlankLineBeforeRbrace:CodeViewer.kt:CodeViewerStateHolder$ </ID>
+    <ID>NoBlankLineBeforeRbrace:ComposableCodeEditor.kt:ComposableCodeEditor$ </ID>
+    <ID>NoBlankLineBeforeRbrace:SquigglyUnderlineSpanPainter.kt:SquigglyUnderlineSpanPainter$ </ID>
+    <ID>NoBlankLineBeforeRbrace:TextMarkerState.kt:TextMarkerState$ </ID>
+    <ID>NoConsecutiveBlankLines:AutoCompleteMenu.kt: </ID>
+    <ID>NoConsecutiveBlankLines:CodeEditor.kt: </ID>
+    <ID>NoConsecutiveBlankLines:CodeEditor.kt:CodeEditorStateHolder$ </ID>
+    <ID>NoConsecutiveBlankLines:test_EditorViewState.kt: </ID>
+    <ID>NoConsecutiveBlankLines:utils.kt: </ID>
+    <ID>NoEmptyFirstLineInMethodBlock:CodeEditor.kt: </ID>
+    <ID>NoEmptyFirstLineInMethodBlock:CodeViewer.kt: </ID>
+    <ID>NoMultipleSpaces:ExtendedSpans.kt:ExtendedSpans$ </ID>
+    <ID>NoUnusedImports:CodeEditor.kt:net.akehurst.kotlin.compose.editor.CodeEditor.kt</ID>
+    <ID>NoUnusedImports:CodeViewer.kt:net.akehurst.kotlin.compose.viewer.CodeViewer.kt</ID>
+    <ID>NoUnusedImports:SquigglyUnderlineSpanPainter.kt:me.saket.extendedspans.SquigglyUnderlineSpanPainter.kt</ID>
+    <ID>NoUnusedImports:TextMarkerState.kt:net.akehurst.kotlin.compose.editor.TextMarkerState.kt</ID>
+    <ID>NoWildcardImports:AutoCompleteMenu.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:AutoCompleteMenu.kt:import androidx.compose.material3.*</ID>
+    <ID>NoWildcardImports:AutoCompleteMenu.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:AutoCompleteMenu.kt:import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>NoWildcardImports:CodeEditor.kt:import androidx.compose.foundation.*</ID>
+    <ID>NoWildcardImports:CodeEditor.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:CodeEditor.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:CodeEditor.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>NoWildcardImports:CodeEditor.kt:import androidx.compose.ui.unit.*</ID>
+    <ID>NoWildcardImports:CodeEditor.kt:import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>NoWildcardImports:CodeEditorDemo.kt:import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>NoWildcardImports:CodeViewer.kt:import androidx.compose.foundation.*</ID>
+    <ID>NoWildcardImports:CodeViewer.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:CodeViewer.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:CodeViewer.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>NoWildcardImports:CodeViewer.kt:import androidx.compose.ui.unit.*</ID>
+    <ID>NoWildcardImports:CodeViewer.kt:import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>NoWildcardImports:FindReplaceBar.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:FindReplaceBar.kt:import androidx.compose.material3.*</ID>
+    <ID>NoWildcardImports:FindReplaceBar.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:FindReplaceBar.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>NoWildcardImports:MyDropDownMenuItem.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:MyDropDownMenuItem.kt:import androidx.compose.material3.*</ID>
+    <ID>NoWildcardImports:test_Autocomplete.kt:import androidx.compose.ui.test.*</ID>
+    <ID>NoWildcardImports:test_FindReplace.kt:import androidx.compose.ui.test.*</ID>
+    <ID>NoWildcardImports:test_GhostText.kt:import androidx.compose.ui.test.*</ID>
+    <ID>NoWildcardImports:test_Indent.kt:import androidx.compose.ui.test.*</ID>
+    <ID>ParameterListSpacing:ExtendedSpans.kt:(spans: ExtendedSpans, scrollOffset:Float)</ID>
+    <ID>ParameterListSpacing:MarginItems.kt:MarginItemsStateHolder$(lineNumber: Int, kind:String, text: String, icon: ImageVector, color: Color)</ID>
+    <ID>ParameterListSpacing:TextMarkerState.kt:TextMarkerDefault$( val position:Int, val length:Int, val style:SpanStyle, val decoration:TextDecorationStyle )</ID>
+    <ID>ParameterListWrapping:CodeEditor.kt:CodeEditorStateHolder$(viewFirstLine: Int, viewLastLine: Int, lineScrollOffset: Float, textLayoutResult: TextLayoutResult?)</ID>
+    <ID>ParameterListWrapping:CodeViewCore.kt:CodeViewCore$(viewFirstLine: Int, viewLastLine: Int, lineScrollOffset: Float, textLayoutResult: TextLayoutResult?)</ID>
+    <ID>ParameterListWrapping:CodeViewer.kt:CodeViewerStateHolder$(viewFirstLine: Int, viewLastLine: Int, lineScrollOffset: Float, textLayoutResult: TextLayoutResult?)</ID>
+    <ID>ParameterListWrapping:utils.kt:ComposeEditorUtils$(layoutLine: Int, viewFirstLine: Int, viewLastLine: Int, lineScrollOffset: Float, textLayoutResult: TextLayoutResult)</ID>
+    <ID>ReturnCount:CodeEditor.kt:CodeEditorStateHolder$private fun outdentLength: Int</ID>
+    <ID>ReturnCount:ExtendedSpanPainter.kt:ExtendedSpanPainter$protected fun TextLayoutResult.getBoundingBoxes: List&lt;Rect></ID>
+    <ID>ReturnCount:utils.kt:ComposeEditorUtils$internal fun textLineToLayoutLine: Int</ID>
+    <ID>SpacingAroundColon:ExtendedSpans.kt::</ID>
+    <ID>SpacingAroundColon:MarginItems.kt:MarginItemsStateHolder$:</ID>
+    <ID>SpacingAroundColon:TextMarkerState.kt:TextMarkerDefault$:</ID>
+    <ID>SpacingAroundComma:CodeEditorDemo.kt:CodeEditorDemo$,</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:test_EditorViewState.kt:test_EditorViewState$@Test fun line_styles_follow_wrapped_lines_when_scrolled</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:FindReplaceState.kt:FindReplaceStateCompose.Companion$/** Background colour for the current (focused) match. */</ID>
+    <ID>StatementWrapping:FindReplaceBar.kt:;</ID>
+    <ID>StatementWrapping:FindReplaceBar.kt:{ state.close(); true }</ID>
+    <ID>StatementWrapping:FindReplaceBar.kt:{ state.findNext(); true }</ID>
+    <ID>StatementWrapping:FindReplaceBar.kt:{ state.findPrevious(); true }</ID>
+    <ID>StatementWrapping:FindReplaceBar.kt:{ state.open(showReplace = false); true }</ID>
+    <ID>StatementWrapping:FindReplaceBar.kt:{ state.open(showReplace = true); true }</ID>
+    <ID>StatementWrapping:LineMetrics.kt:LineMetrics$;</ID>
+    <ID>StatementWrapping:test_Autocomplete.kt:test_Autocomplete$;</ID>
+    <ID>StatementWrapping:test_Autocomplete.kt:test_Autocomplete$pressKey(Key.DirectionDown); pressKey(Key.Enter)</ID>
+    <ID>StatementWrapping:test_Autocomplete.kt:test_Autocomplete$request = req; result.provide(items)</ID>
+    <ID>StatementWrapping:test_FindReplace.kt:test_FindReplace$;</ID>
+    <ID>StatementWrapping:test_FindReplace.kt:test_FindReplace.Fixture$;</ID>
+    <ID>StatementWrapping:test_FindReplace.kt:test_FindReplace.Fixture$replaceInTextCalls++; text.replace(s, e, r)</ID>
+    <ID>StatementWrapping:test_GhostText.kt:test_GhostText$;</ID>
+    <ID>StatementWrapping:test_GhostText.kt:test_GhostText$asked++; inline("!", cursor)</ID>
+    <ID>SwallowedException:utils.kt:ComposeEditorUtils$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:utils.kt:ComposeEditorUtils$e: Exception</ID>
+    <ID>TooManyFunctions:AutoCompleteMenu.kt:AutocompleteStateCompose : AutocompleteState</ID>
+    <ID>TooManyFunctions:CodeEditor.kt:CodeEditorStateHolder : ComposeCodeEditor</ID>
+    <ID>TooManyFunctions:CodeViewCore.kt:CodeViewCore</ID>
+    <ID>TooManyFunctions:CodeViewer.kt:CodeViewerStateHolder : ComposeCodeViewer</ID>
+    <ID>UnusedParameter:CodeEditor.kt:CodeEditorStateHolder$i: ScrollState</ID>
+    <ID>UnusedParameter:CodeViewer.kt:CodeViewerStateHolder$i: ScrollState</ID>
+    <ID>UnusedParameter:CodeViewer.kt:autocompleteModifier: Modifier = Modifier</ID>
+    <ID>VariableNaming:CodeEditor.kt:CodeEditorStateHolder$internal val _autocompleteState by mutableStateOf( AutocompleteStateCompose( //TODO: don't get 'value' of inputTextFieldState flow getText = { this._inputTextFieldState.value.text }, getCursorPosition = { this._inputTextFieldState.value.selection.min }, getMenuOffset = { cursorPos() }, insertText = { offset, txt -> val start = _inputTextFieldState.value.selection.min val end = _inputTextFieldState.value.selection.max // val s = minOf(start,end) // val e = maxOf(start,end) // offset is how many characters before the cursor the item replaces; it is kept inside the // text, so an offset larger than the cursor position replaces from the start of the text val replaceFrom = (start - offset.coerceAtLeast(0)).coerceIn(0, start) this._inputTextFieldState.value.edit { replace(replaceFrom, end, txt) } } ) )</ID>
+    <ID>VariableNaming:CodeEditor.kt:CodeEditorStateHolder$internal val _findReplaceState = FindReplaceStateCompose( getText = { this._inputTextFieldState.value.text }, replaceInText = { start, end, replacement -> this._inputTextFieldState.value.edit { this.replace(start, end, replacement) } }, replaceRangesInText = { ranges, replacement -> // one edit, so replace-all is a single undo step; reverse order keeps earlier offsets valid this._inputTextFieldState.value.edit { ranges.sortedByDescending { it.first }.forEach { range -> this.replace(range.first, range.last + 1, replacement) } } }, scrollToOffset = { offset -> _composableScope?.launch { val tlr = _lastTextLayoutResult if (null != tlr) { val line = tlr.getLineForOffset(offset.coerceIn(0, tlr.layoutInput.text.length)) val lineTop = tlr.getLineTop(line).roundToInt() _inputScrollState.animateScrollTo(lineTop) } } }, )</ID>
+    <ID>VariableNaming:CodeEditor.kt:CodeEditorStateHolder$internal var _composableScope: CoroutineScope? = null</ID>
+    <ID>VariableNaming:MarginItems.kt:MarginItemsStateHolder$val _mutableStateFlow = MutableStateFlow(emptyList&lt;MarginItem>())</ID>
+    <ID>WildcardImport:AutoCompleteMenu.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:AutoCompleteMenu.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:AutoCompleteMenu.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:AutoCompleteMenu.kt:import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>WildcardImport:CodeEditor.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:CodeEditor.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:CodeEditor.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CodeEditor.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>WildcardImport:CodeEditor.kt:import androidx.compose.ui.unit.*</ID>
+    <ID>WildcardImport:CodeEditor.kt:import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>WildcardImport:CodeEditorDemo.kt:import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>WildcardImport:CodeViewer.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:CodeViewer.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:CodeViewer.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CodeViewer.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>WildcardImport:CodeViewer.kt:import androidx.compose.ui.unit.*</ID>
+    <ID>WildcardImport:CodeViewer.kt:import net.akehurst.kotlin.compose.editor.api.*</ID>
+    <ID>WildcardImport:FindReplaceBar.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:FindReplaceBar.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:FindReplaceBar.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:FindReplaceBar.kt:import androidx.compose.ui.input.key.*</ID>
+    <ID>WildcardImport:MyDropDownMenuItem.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:MyDropDownMenuItem.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:test_Autocomplete.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:test_FindReplace.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:test_GhostText.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:test_Indent.kt:import androidx.compose.ui.test.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -9,6 +9,9 @@ vanniktech = "0.37.0"
 cyclonedx = "3.6.1"
 # Only on the build class path, via the CycloneDX plug-in: raised for GHSA-xxph-c9ww-hj94 (fixed in 33.7.2).
 guava = "33.8.0-jre"
+# Static analysis (KMP-14). 2.0.0-alpha.6 is the detekt release built on Kotlin 2.4.10; the same version as in
+# net.akehurst.kotlinx.
+detekt = "2.0.0-alpha.6"
 
 compose = "1.12.2"
 compose-material3 = "1.12.0-alpha03"
@@ -29,6 +32,9 @@ kotlin-atomicfu-runtime = { module = "org.jetbrains.kotlin:kotlinx-atomicfu-runt
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
+detekt-ktlint = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }
+detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
+detekt-test = { module = "dev.detekt:detekt-test", version.ref = "detekt" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params" }
@@ -48,3 +54,4 @@ compose = { id="org.jetbrains.compose", version.ref="compose" }
 kotlin-compose = { id="org.jetbrains.kotlin.plugin.compose", version.ref="kotlin" }
 vanniktech-maven-publish = { id="com.vanniktech.maven.publish", version.ref="vanniktech" }
 cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }

@@ -1,0 +1,151 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbsentOrWrongFileLicense:LayoutNode.kt:net.akehurst.kotlin.compose.layout.multipane.LayoutNode.kt</ID>
+    <ID>AbsentOrWrongFileLicense:MultiPaneLayout.kt:net.akehurst.kotlin.compose.layout.multipane.MultiPaneLayout.kt</ID>
+    <ID>AbsentOrWrongFileLicense:MultiPaneLayoutDemo.kt:net.akehurst.kotlin.compose.layout.multipane.MultiPaneLayoutDemo.kt</ID>
+    <ID>AbsentOrWrongFileLicense:layoutBuilder.kt:net.akehurst.kotlin.compose.layout.multipane.layoutBuilder.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_LayoutNode.kt:net.akehurst.kotlin.compose.layout.multipane.test_LayoutNode.kt</ID>
+    <ID>AbsentOrWrongFileLicense:test_MultiPaneLayoutUi.kt:net.akehurst.kotlin.compose.layout.multipane.test_MultiPaneLayoutUi.kt</ID>
+    <ID>BackingPropertyNaming:MultiPaneLayout.kt:MultiPaneLayoutIconsDefault$private var _Close: ImageVector? = null</ID>
+    <ID>ClassSignature:LayoutNode.kt:LayoutNode$Tabbed : LayoutNode</ID>
+    <ID>ClassSignature:LayoutNode.kt:Pane</ID>
+    <ID>ClassSignature:layoutBuilder.kt:SplitBuilder</ID>
+    <ID>CommentSpacing:MultiPaneLayout.kt://.border(width = Dp.Hairline, color = Color.Red)</ID>
+    <ID>CommentSpacing:MultiPaneLayout.kt://do nothing</ID>
+    <ID>CommentSpacing:MultiPaneLayout.kt:MultiPaneLayoutState$//if (draggedPaneId == pane.id) {</ID>
+    <ID>CommentSpacing:MultiPaneLayout.kt:MultiPaneLayoutState$//}</ID>
+    <ID>CommentSpacing:MultiPaneLayout.kt:MultiPaneLayoutState$//} else {</ID>
+    <ID>CommentSpacing:MultiPaneLayoutDemo.kt:MultiPaneLayoutDemo$//println(it.asString(""))</ID>
+    <ID>CommentSpacing:MultiPaneLayoutDemo.kt:MultiPaneLayoutDemo$//println(lay.asString(""))</ID>
+    <ID>CommentSpacing:test_LayoutNode.kt:test_LayoutNode$//then</ID>
+    <ID>ConstantFirstComparison:LayoutNode.kt:LayoutNode.Split$finalTotalWeight > 0</ID>
+    <ID>ConstantFirstComparison:LayoutNode.kt:LayoutNode.Split$it >= 0f</ID>
+    <ID>ConstantFirstComparison:LayoutNode.kt:LayoutNode.Split$weights.sum() > 0f</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:MultiPaneLayoutIconsDefault$_Close != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:MultiPaneLayoutState$foundPane != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:MultiPaneLayoutState$otherId == null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:MultiPaneLayoutState$removedPane != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:MultiPaneLayoutState$targetNodeId != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:MultiPaneLayoutState$updatedChild != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:dragState.value != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:ds != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:ds.draggedPaneId != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:dt != null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:tabCoords == null</ID>
+    <ID>ConstantFirstComparison:MultiPaneLayout.kt:weightedArea &lt;= 0f</ID>
+    <ID>CyclomaticComplexMethod:MultiPaneLayout.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun MultiPaneLayout</ID>
+    <ID>CyclomaticComplexMethod:MultiPaneLayout.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun LayoutNodeRenderer</ID>
+    <ID>CyclomaticComplexMethod:MultiPaneLayout.kt:MultiPaneLayoutState$internal fun calculateDropTargetSplit: DropTarget?</ID>
+    <ID>CyclomaticComplexMethod:MultiPaneLayout.kt:MultiPaneLayoutState$private fun removePaneFromLayout: Pair&lt;LayoutNode?, Pane?></ID>
+    <ID>EmptyFunctionBlock:LayoutNode.kt:LayoutNode.Empty${}</ID>
+    <ID>FinalNewline:layoutBuilder.kt:net.akehurst.kotlin.compose.layout.multipane.layoutBuilder.kt</ID>
+    <ID>FinalNewline:test_LayoutNode.kt:net.akehurst.kotlin.compose.layout.multipane.test_LayoutNode.kt</ID>
+    <ID>ForbiddenComment:LayoutNode.kt:Pane$// content must not be part of the identity: TODO: should title be part of it?</ID>
+    <ID>FunctionExpressionBody:LayoutNode.kt:LayoutNode${ return if (this is LayoutNode.Empty) { LayoutNode.Tabbed(children = listOf(newPane)) } else { // adds the pane as the last tab of the first tabbed container val firstTabbed = this.findTabbedOrNull { true } ?: error("There should be something found!") val dropTarget = DropTarget.Tabbed( rect = RectInWindow(Rect.Zero), type = DropTarget.Tabbed.Kind.AFTER, targetNodeId = firstTabbed.id, otherId = firstTabbed.children.last().id, ) insertPaneIntoLayout(newPane, dropTarget) } }</ID>
+    <ID>FunctionExpressionBody:LayoutNode.kt:LayoutNode${ return when (this) { is LayoutNode.Empty -> null is Tabbed -> this.children.firstNotNullOfOrNull { transform(parentSplit, this, it) } is Split -> this.children.firstNotNullOfOrNull { it.firstPaneOfOrNull(this, transform) } } }</ID>
+    <ID>FunctionExpressionBody:LayoutNode.kt:LayoutNode${ return when { this.id == dropTarget.targetNodeId -> this.insertPane(newPane, dropTarget) else -> insertPaneIntoLayoutIterate(newPane, dropTarget) } }</ID>
+    <ID>FunctionExpressionBody:LayoutNode.kt:LayoutNode.Empty${ return LayoutNode.Tabbed( children = listOf(newPane) ) }</ID>
+    <ID>FunctionExpressionBody:MultiPaneLayout.kt:MultiPaneLayoutState${ return when (root) { is LayoutNode.Empty -> error("Should not be possible") is LayoutNode.Split -> if (root.id == targetNodeId) { root // id is a split not a tabbed } else { val newChildren = root.children.map { layoutWithSelectedTab(it, targetNodeId, index) } root.copy(children = newChildren) } is LayoutNode.Tabbed -> if (root.id == targetNodeId) root.copy(selectedTabIndex = index) else root } }</ID>
+    <ID>FunctionExpressionBody:MultiPaneLayout.kt:MultiPaneLayoutState${ return when (root) { is LayoutNode.Empty -> error("Should not be possible") is LayoutNode.Split -> { if (root.id == splitIdToUpdate) { root.copy(weights = newWeights) } else { root.copy(children = root.children.map { updateSplitWeights(it, splitIdToUpdate, newWeights) }) } } is LayoutNode.Tabbed -> root } }</ID>
+    <ID>FunctionExpressionBody:layoutBuilder.kt:LayoutNodeBuilder${ return node }</ID>
+    <ID>FunctionExpressionBody:layoutBuilder.kt:TabbedBuilder${ return LayoutNode.Tabbed(nodeId, children) }</ID>
+    <ID>FunctionLiteral:MultiPaneLayout.kt:&lt;anonymous></ID>
+    <ID>FunctionSignature:LayoutNode.kt:LayoutNode.Empty$override fun insertPane: LayoutNode</ID>
+    <ID>FunctionSignature:LayoutNode.kt:LayoutNode.Empty$override fun insertPaneIntoLayoutIterate: LayoutNode</ID>
+    <ID>FunctionSignature:MultiPaneLayout.kt:MultiPaneLayoutState$internal fun calculateDropTarget: DropTarget?</ID>
+    <ID>FunctionSignature:MultiPaneLayout.kt:MultiPaneLayoutState$internal fun calculateDropTargetTabbed: DropTarget?</ID>
+    <ID>FunctionSignature:MultiPaneLayout.kt:MultiPaneLayoutState$internal fun updateSplitWeights: LayoutNode</ID>
+    <ID>FunctionSignature:MultiPaneLayout.kt:MultiPaneLayoutState$private fun removePaneFromLayout: Pair&lt;LayoutNode?, Pane?></ID>
+    <ID>FunctionSignature:layoutBuilder.kt:SplitBuilder$fun split</ID>
+    <ID>FunctionSignature:layoutBuilder.kt:SplitBuilder$fun tabbed</ID>
+    <ID>Indentation:MultiPaneLayout.kt: </ID>
+    <ID>Indentation:MultiPaneLayout.kt:MultiPaneLayoutState$ </ID>
+    <ID>Indentation:MultiPaneLayoutDemo.kt:MultiPaneLayoutDemo$ </ID>
+    <ID>Indentation:layoutBuilder.kt: </ID>
+    <ID>Kdoc:MultiPaneLayout.kt:/** * Copyright (C) 2025 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>Kdoc:test_MultiPaneLayoutUi.kt:/** * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net) * * Licensed under the Apache License, Version 2.0 (the "License"); * you may not use this file except in compliance with the License. * You may obtain a copy of the License at * * http://www.apache.org/licenses/LICENSE-2.0 * * Unless required by applicable law or agreed to in writing, software * distributed under the License is distributed on an "AS IS" BASIS, * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. * See the License for the specific language governing permissions and * limitations under the License. */</ID>
+    <ID>LongMethod:MultiPaneLayout.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun MultiPaneLayout</ID>
+    <ID>LongMethod:MultiPaneLayout.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun LayoutNodeRenderer</ID>
+    <ID>MagicNumber:LayoutNode.kt:LayoutNode.Split$0.5f</ID>
+    <ID>MagicNumber:LayoutNode.kt:LayoutNode.Tabbed$0.5f</ID>
+    <ID>MagicNumber:MultiPaneLayout.kt:0.01f</ID>
+    <ID>MagicNumber:MultiPaneLayout.kt:0.7f</ID>
+    <ID>MagicNumber:MultiPaneLayout.kt:1.05f</ID>
+    <ID>MagicNumber:MultiPaneLayout.kt:100f</ID>
+    <ID>MagicNumber:MultiPaneLayout.kt:99f</ID>
+    <ID>MagicNumber:MultiPaneLayout.kt:DropTarget.Tabbed$5</ID>
+    <ID>MaxLineLength:LayoutNode.kt:LayoutNode.Tabbed$DropTarget.Split.Kind.BOTTOM -> LayoutNode.Split(orientation = SplitOrientation.Vertical, children = listOf(this, newTabbed), weights = listOf(0.5f, 0.5f))</ID>
+    <ID>MaxLineLength:LayoutNode.kt:LayoutNode.Tabbed$DropTarget.Split.Kind.LEFT -> LayoutNode.Split(orientation = SplitOrientation.Horizontal, children = listOf(newTabbed, this), weights = listOf(0.5f, 0.5f))</ID>
+    <ID>MaxLineLength:LayoutNode.kt:LayoutNode.Tabbed$DropTarget.Split.Kind.RIGHT -> LayoutNode.Split(orientation = SplitOrientation.Horizontal, children = listOf(this, newTabbed), weights = listOf(0.5f, 0.5f))</ID>
+    <ID>MaxLineLength:LayoutNode.kt:LayoutNode.Tabbed$DropTarget.Split.Kind.TOP -> LayoutNode.Split(orientation = SplitOrientation.Vertical, children = listOf(newTabbed, this), weights = listOf(0.5f, 0.5f))</ID>
+    <ID>MaxLineLength:MultiPaneLayout.kt:MultiPaneLayoutState$(true == pane.contentBounds?.contains(currentDragPositionInWindow)) -> calculateDropTargetSplit(split, tabbed, pane, currentDragPositionInWindow)</ID>
+    <ID>MaximumLineLength:LayoutNode.kt:LayoutNode.Tabbed$)</ID>
+    <ID>MaximumLineLength:MultiPaneLayout.kt:MultiPaneLayoutState$)</ID>
+    <ID>NewLineAtEndOfFile:layoutBuilder.kt:net.akehurst.kotlin.compose.layout.multipane.layoutBuilder.kt</ID>
+    <ID>NewLineAtEndOfFile:test_LayoutNode.kt:net.akehurst.kotlin.compose.layout.multipane.test_LayoutNode.kt</ID>
+    <ID>NoBlankLineBeforeRbrace:MultiPaneLayout.kt:MultiPaneLayoutState$ </ID>
+    <ID>NoBlankLineBeforeRbrace:MultiPaneLayoutDemo.kt:MultiPaneLayoutDemo$ </ID>
+    <ID>NoBlankLineBeforeRbrace:test_LayoutNode.kt:test_LayoutNode$ </ID>
+    <ID>NoConsecutiveBlankLines:LayoutNode.kt: </ID>
+    <ID>NoConsecutiveBlankLines:MultiPaneLayout.kt: </ID>
+    <ID>NoConsecutiveBlankLines:MultiPaneLayout.kt:MultiPaneLayoutState$ </ID>
+    <ID>NoConsecutiveBlankLines:MultiPaneLayoutDemo.kt: </ID>
+    <ID>NoConsecutiveBlankLines:test_LayoutNode.kt:test_LayoutNode$ </ID>
+    <ID>NoEmptyFirstLineInMethodBlock:MultiPaneLayout.kt: </ID>
+    <ID>NoEmptyFirstLineInMethodBlock:MultiPaneLayoutDemo.kt:MultiPaneLayoutDemo$ </ID>
+    <ID>NoMultipleSpaces:MultiPaneLayout.kt: </ID>
+    <ID>NoMultipleSpaces:layoutBuilder.kt:TabbedBuilder$ </ID>
+    <ID>NoMultipleSpaces:test_LayoutNode.kt:test_LayoutNode$ </ID>
+    <ID>NoWildcardImports:MultiPaneLayout.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>NoWildcardImports:MultiPaneLayout.kt:import androidx.compose.material3.*</ID>
+    <ID>NoWildcardImports:MultiPaneLayout.kt:import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:MultiPaneLayout.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>NoWildcardImports:MultiPaneLayout.kt:import androidx.compose.ui.layout.*</ID>
+    <ID>NoWildcardImports:MultiPaneLayoutDemo.kt:import androidx.compose.material3.*</ID>
+    <ID>NoWildcardImports:test_MultiPaneLayoutUi.kt:import androidx.compose.ui.test.*</ID>
+    <ID>ParameterListSpacing:MultiPaneLayout.kt:( layoutState: MultiPaneLayoutState, topRow: @Composable ColumnScope.() -> Unit = {}, modifier: Modifier = Modifier, splitterThickness: Dp = 8.dp )</ID>
+    <ID>ParameterListSpacing:layoutBuilder.kt:SplitBuilder$(weight: Float, id: String = LayoutNode.idGenerator.generate("pane"), title: String, update:()->Unit = {}, content: @Composable () -> Unit)</ID>
+    <ID>ParameterListSpacing:layoutBuilder.kt:SplitBuilder$(weight: Float,id: String = LayoutNode.idGenerator.generate("split"), orientation: SplitOrientation, init: SplitBuilder.() -> Unit)</ID>
+    <ID>ParameterListSpacing:layoutBuilder.kt:SplitBuilder$(weight: Float,id: String = LayoutNode.idGenerator.generate("tabbed"), init: TabbedBuilder.() -> Unit)</ID>
+    <ID>ParameterListSpacing:layoutBuilder.kt:TabbedBuilder$(id: String = LayoutNode.idGenerator.generate("pane"), title: String, update:()->Unit = {}, content: @Composable () -> Unit)</ID>
+    <ID>ParameterListSpacing:test_LayoutNode.kt:test_LayoutNode$(t:Throwable)</ID>
+    <ID>PropertyName:MultiPaneLayout.kt:MultiPaneLayoutIcons$val Close: ImageVector</ID>
+    <ID>SpacingAroundColon:layoutBuilder.kt:SplitBuilder$:</ID>
+    <ID>SpacingAroundColon:layoutBuilder.kt:TabbedBuilder$:</ID>
+    <ID>SpacingAroundColon:test_LayoutNode.kt:test_LayoutNode$:</ID>
+    <ID>SpacingAroundComma:layoutBuilder.kt:SplitBuilder$,</ID>
+    <ID>SpacingAroundComma:test_LayoutNode.kt:test_LayoutNode$,</ID>
+    <ID>SpacingAroundKeyword:MultiPaneLayout.kt:MultiPaneLayoutState$when</ID>
+    <ID>SpacingAroundOperators:MultiPaneLayout.kt:MultiPaneLayoutState$=</ID>
+    <ID>SpacingAroundOperators:layoutBuilder.kt:SplitBuilder$-></ID>
+    <ID>SpacingAroundOperators:layoutBuilder.kt:SplitBuilder$=</ID>
+    <ID>SpacingAroundOperators:layoutBuilder.kt:TabbedBuilder$-></ID>
+    <ID>SpacingAroundOperators:layoutBuilder.kt:TabbedBuilder$=</ID>
+    <ID>SpacingAroundOperators:test_LayoutNode.kt:test_LayoutNode$=</ID>
+    <ID>SpacingAroundParens:test_LayoutNode.kt:test_LayoutNode$(</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LayoutNode.kt:LayoutNode.Empty$/** * only the root should ever be empty, otherwise layout nodes are collapsed away */</ID>
+    <ID>StringTemplate:LayoutNode.kt:LayoutNode.Split$${indent}</ID>
+    <ID>StringTemplate:LayoutNode.kt:LayoutNode.Split$${orientation}</ID>
+    <ID>StringTemplate:LayoutNode.kt:LayoutNode.Tabbed$${indent}</ID>
+    <ID>StringTemplate:MultiPaneLayout.kt:${potentialDropTarget}</ID>
+    <ID>TooGenericExceptionCaught:MultiPaneLayout.kt:e: Exception</ID>
+    <ID>TooManyFunctions:LayoutNode.kt:LayoutNode</ID>
+    <ID>TooManyFunctions:MultiPaneLayout.kt:MultiPaneLayoutState</ID>
+    <ID>UnusedParameter:MultiPaneLayout.kt:MultiPaneLayoutState$draggedPaneId: String</ID>
+    <ID>ValueParameterComment:MultiPaneLayout.kt:DropTarget.Reorder$// The ID of the pane/tabbed that is before/after</ID>
+    <ID>ValueParameterComment:MultiPaneLayout.kt:DropTarget.Split$// The ID of the pane/tabbed that is before/after</ID>
+    <ID>ValueParameterComment:MultiPaneLayout.kt:DropTarget.Tabbed$// The ID of the pane/tabbed that is before/after</ID>
+    <ID>VariableNaming:MultiPaneLayout.kt:MultiPaneLayoutIcons$val Close: ImageVector</ID>
+    <ID>WildcardImport:MultiPaneLayout.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:MultiPaneLayout.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:MultiPaneLayout.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:MultiPaneLayout.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:MultiPaneLayout.kt:import androidx.compose.ui.layout.*</ID>
+    <ID>WildcardImport:MultiPaneLayoutDemo.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:test_MultiPaneLayoutUi.kt:import androidx.compose.ui.test.*</ID>
+    <ID>Wrapping:MultiPaneLayout.kt:MultiPaneLayoutState$(</ID>
+    <ID>Wrapping:MultiPaneLayout.kt:MultiPaneLayoutState$(parent.copy( children = newChildren, selectedTabIndex = parent.selectedTabIndex.coerceIn(0, newChildren.size - 1) ), removedPane)</ID>
+  </CurrentIssues>
+</SmellBaseline>

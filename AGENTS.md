@@ -105,3 +105,7 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
 - Write code in `commonMain` where possible. Reach a platform API through `expect`/`actual`, and only
   where common code cannot do the job.
 - Do not add an annotation without asking the owner first.
+- detekt runs in `check` and in CI (KMP-14). Fix every new finding; do not add findings to a
+  `detekt-baseline.xml` or turn a rule off to make a change pass. To keep code that a rule flags on
+  purpose, ask the owner, then use `@Suppress` with a comment saying why. The owner's style choices are in
+  `config/detekt/detekt.yml`, the same as in net.akehurst.kotlinx; change them only with the owner's approval.
