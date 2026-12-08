@@ -236,6 +236,23 @@ class test_PortLabels {
     }
 
     @Test
+    fun a_labelled_port_stays_lined_up_with_the_node_it_connects_to() {
+        // B is straight below Host; the port on Host's bottom lines up with it, its label beside it, so the edge is straight.
+        listOf(BorderSide.BOTTOM, BorderSide.TOP).forEach { side ->
+            val root = GraphLayoutCompoundGraph("root")
+            root.nodes["Host"] = GraphLayoutCompoundNode("Host", widthHint = 240.0, heightHint = 60.0, ports = listOf(port("P", side)))
+            root.nodes["B"] = GraphLayoutCompoundNode("B", widthHint = 60.0, heightHint = 30.0)
+            root.edges["e"] = if (BorderSide.BOTTOM == side) GraphLayoutCompoundEdge("e", "P", "B") else GraphLayoutCompoundEdge("e", "B", "P")
+            val r = layout(root, mapOf("P" to label))
+            val p = r.nodeLayoutsById.getValue("P")
+            val b = r.nodeLayoutsById.getValue("B")
+            assertEquals(b.globalX + b.width / 2.0, p.globalX + p.width / 2.0, eps, "$side: P is lined up with B")
+            val route = r.edgeRoutesByEdgeId.getValue("e")
+            assertTrue(route.all { kotlin.math.abs(it.x - route.first().x) < eps }, "$side: the edge is straight: $route")
+        }
+    }
+
+    @Test
     fun layout_with_labels_is_deterministic() {
         val a = layout(fourSides(), fourLabels)
         val b = layout(fourSides(), fourLabels)

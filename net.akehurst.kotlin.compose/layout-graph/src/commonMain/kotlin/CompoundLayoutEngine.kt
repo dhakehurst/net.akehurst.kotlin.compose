@@ -957,18 +957,18 @@ class CompoundLayoutEngine(
                     item.node.id to labelBeforePort(endsAlong, item.ideal, before, after)
                 }
 
-                // Room taken along the side before the port: its label, when the label goes before it.
-                fun labelRoomBefore(item: Item) = labelAlong(item)?.takeIf { labelBefore.getValue(item.node.id) }
-                    ?.let { it + labelGaps(portAlong(item)).total } ?: 0.0
+                // Room taken along the side by the port's label, and before the port (when the label goes before it).
+                fun labelRoom(item: Item) = labelAlong(item)?.let { it + labelGaps(portAlong(item)).total } ?: 0.0
+                fun labelRoomBefore(item: Item) = if (labelBefore.getValue(item.node.id)) labelRoom(item) else 0.0
 
                 // Along the side, a port's own ports on its ends take room too, and so does its label.
                 fun length(item: Item): Double = portAlong(item) +
-                    footprint(item).let { if (horizontal) it[0] + it[2] else it[1] + it[3] } +
-                    (labelAlong(item)?.let { it + labelGaps(portAlong(item)).total } ?: 0.0)
+                    footprint(item).let { if (horizontal) it[0] + it[2] else it[1] + it[3] } + labelRoom(item)
                 // Start of each node along the side: as near its ideal centre as possible, without overlaps, within the side.
                 val starts = DoubleArray(sorted.size)
                 sorted.forEachIndexed { i, item ->
-                    val wanted = item.ideal - length(item) / 2.0
+                    // The port (with its own ports) is centred on its ideal, with its label beside it.
+                    val wanted = item.ideal - (length(item) - labelRoom(item)) / 2.0 - labelRoomBefore(item)
                     starts[i] = if (i == 0) max(lo, wanted) else max(wanted, starts[i - 1] + length(sorted[i - 1]) + borderNodeGap)
                 }
                 for (i in sorted.indices.reversed()) {
