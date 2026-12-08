@@ -224,6 +224,21 @@ Acceptance:
 - In region scenarios, tessellated regions fill available area and separators appear as single borders.
 - Region-crossing transitions avoid unnecessary boundary hops while preserving deterministic output.
 
+Status (2026-12-08):
+- The presets live in the demo only, not in the library API. The library presets are still the
+  `SugiyamaChildLayout` companion values (`DEFAULT`, `HIERARCHY_BIASED`, `ORTHOGONAL_BIASED`, `COMPACT`,
+  `CHANNEL_BIASED`). The demo (`DemoLayoutPresets.kt`) names them `genericCompound`, `hierarchyBiased`,
+  `orthogonalBiased`, `compact` and `channelBiased`, and adds `treeLike`, which uses `TreeChildLayout`
+  (in place of the planned `treeLikeSeriesParallel`). A preset that proves useful can be added to the library later.
+- Done: demo sidebar "Layout preset" selector (the scenario's own layout, one of the presets, and an edge
+  routing), and an A/B mode that shows two presets side by side on the same scenario.
+- Done: `test_DemoLayoutPresets` checks that every preset and routing lays out the scenario's nodes, that `treeLike`
+  differs from `genericCompound`, and that `compact` is smaller than `hierarchyBiased`. `test_RenderScenarios.render_presets`
+  renders three UML scenarios with every preset.
+- Done: tessellated regions fill the container (`test_CompoundTessellatedLayout`), and the view draws shared
+  seams as single divider lines.
+- Open: tuning of the preset values, and review notes on where readability wins over compactness.
+
 ### Region-based layout notes (captured from implementation)
 - Region containers should be selectable for tessellated layout explicitly via the container's child-layout setting; state-region mappings are the main motivating example.
 - Region tiling area follows measured child-host bounds from Compose container content.
