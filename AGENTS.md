@@ -98,6 +98,13 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
   assessment with its reason in `osv-scanner.toml` at the top of the repository (Gradle and npm).
   No expiry date: it is checked again when the dependency or the advisory changes (DEP-05).
 
+## Working with the owner
+
+- Do not guess. If a request is ambiguous, lacks context or could be implemented in more than one way,
+  stop and ask the owner before writing code. Do not assume file paths, library versions or intent. If you
+  are fairly sure, state your assumption and ask the owner to confirm it. Never write placeholder code for
+  logic you do not understand.
+
 ## Code style
 
 - Follow the Kotlin coding conventions, with one exception: put the constant before the variable in
@@ -109,3 +116,5 @@ See [README.md](README.md#building). The Gradle build is in `net.akehurst.kotlin
   `detekt-baseline.xml` or turn a rule off to make a change pass. To keep code that a rule flags on
   purpose, ask the owner, then use `@Suppress` with a comment saying why. The owner's style choices are in
   `config/detekt/detekt.yml`, the same as in net.akehurst.kotlinx; change them only with the owner's approval.
+- Write common tests with `kotlin.test`.
+- Document the public API with KDoc, for Dokka.
