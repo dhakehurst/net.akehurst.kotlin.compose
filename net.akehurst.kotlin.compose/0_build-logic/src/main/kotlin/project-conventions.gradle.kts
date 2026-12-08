@@ -188,6 +188,13 @@ tasks.withType<AbstractArchiveTask>().configureEach {
 // publication with an in-memory key, given as the Gradle properties signingInMemoryKey and
 // signingInMemoryKeyPassword: in CI from the secrets of the "release" environment (Release workflow), or a
 // throwaway key (release dry run). Never from a file in this repository (KMP-12, KMP-21).
+// A build that publishes only to the local Maven repository (publishToMavenLocal) does not sign, so it
+// needs no key; any publication to a repository (Maven Central, or the release directory of the release
+// workflow and its dry run) is signed.
+gradle.taskGraph.whenReady {
+    val publishesToRepository = allTasks.any { it is PublishToMavenRepository }
+    tasks.withType<Sign>().forEach { it.enabled = publishesToRepository }
+}
 
 mavenPublishing {
     signAllPublications()

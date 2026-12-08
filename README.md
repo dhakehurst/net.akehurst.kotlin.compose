@@ -99,9 +99,7 @@ version): it publishes everything to `.gradle-build/release-repo` only, checks t
 that every jar and klib carries `LICENSE.txt` and `NOTICE.txt` and that every library has its SBOM, and
 checks that a second clean build gives the same bytes.
 
-To publish to your own Maven local repository (`publishToMavenLocal`), give a signing key as the Gradle
-properties `signingInMemoryKey` and `signingInMemoryKeyPassword` in your own `~/.gradle/gradle.properties`
-or environment, never in a file in this repository.
+Publishing to your own Maven local repository (`publishToMavenLocal`) does not sign, so it needs no key.
 
 ## Demos
 
