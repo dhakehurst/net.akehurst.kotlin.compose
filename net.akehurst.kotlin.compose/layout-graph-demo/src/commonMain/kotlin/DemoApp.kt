@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import net.akehurst.kotlin.compose.layout.graph.CompoundGraphLayoutView
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine
+import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState
 import net.akehurst.kotlin.compose.layout.graph.collapsibleChildGraphs
@@ -46,8 +47,16 @@ fun DemoApp() {
     val selectedScenario = scenarios.first { it.id == selectedScenarioId }
     val selectedLadder = LadderDemoScenarios.all.firstOrNull { it.id == selectedLadderId }
 
+    // Layout presets (Implementation Plan step 6): A is the main view; B is shown beside it when comparing.
+    var presetA by remember { mutableStateOf(DemoLayoutPresets.scenario) }
+    var routingA by remember { mutableStateOf<EdgeRouting?>(null) }
+    var compare by remember { mutableStateOf(false) }
+    var presetB by remember { mutableStateOf(DemoLayoutPresets.compact) }
+    var routingB by remember { mutableStateOf<EdgeRouting?>(null) }
+
     // Compound state lives here so the sidebar can toggle collapse on it.
-    val compoundState = remember(selectedScenarioId) { selectedScenario.toCompoundGraphState() }
+    val compoundState = remember(selectedScenarioId, presetA, routingA) { selectedScenario.withPreset(presetA, routingA).toCompoundGraphState() }
+    val compoundStateB = remember(selectedScenarioId, presetB, routingB) { selectedScenario.withPreset(presetB, routingB).toCompoundGraphState() }
 
     Row(modifier = Modifier.fillMaxSize().background(Color(0xFFF6F6F6))) {
         Column(
@@ -80,6 +89,14 @@ fun DemoApp() {
                     )
                     Text(scenario.title)
                 }
+            }
+
+            Text("Layout preset", style = MaterialTheme.typography.titleMedium)
+            PresetChooser(presetA, routingA, { presetA = it }, { routingA = it })
+            DebugToggle("Compare with a second preset (A/B)", compare) { compare = it }
+            if (compare) {
+                Text("Preset B", style = MaterialTheme.typography.titleMedium)
+                PresetChooser(presetB, routingB, { presetB = it }, { routingB = it })
             }
 
             Text("Debug overlay", style = MaterialTheme.typography.titleMedium)
@@ -117,12 +134,58 @@ fun DemoApp() {
         ) {
             if (selectedLadder != null) {
                 LiveLadderCanvas(selectedLadder)
+            } else if (compare) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f).fillMaxSize()) {
+                        LiveLayoutCanvas(
+                            title = "A: ${presetA.title}, ${routingTitle(routingA)}",
+                            scenarioId = selectedScenario.id,
+                            compoundState = compoundState,
+                            overlay = overlay
+                        )
+                    }
+                    Box(Modifier.weight(1f).fillMaxSize()) {
+                        LiveLayoutCanvas(
+                            title = "B: ${presetB.title}, ${routingTitle(routingB)}",
+                            scenarioId = selectedScenario.id,
+                            compoundState = compoundStateB,
+                            overlay = overlay
+                        )
+                    }
+                }
             } else LiveLayoutCanvas(
                 title = selectedScenario.title,
                 scenarioId = selectedScenario.id,
                 compoundState = compoundState,
                 overlay = overlay
             )
+        }
+    }
+}
+
+private fun routingTitle(routing: EdgeRouting?) = routing?.name?.lowercase() ?: "scenario's routing"
+
+@Composable
+private fun PresetChooser(
+    preset: DemoLayoutPreset,
+    routing: EdgeRouting?,
+    onPreset: (DemoLayoutPreset) -> Unit,
+    onRouting: (EdgeRouting?) -> Unit
+) {
+    DemoLayoutPresets.all.forEach { p ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = p == preset, onClick = { onPreset(p) })
+            Column {
+                Text(p.title)
+                Text(p.description, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+    Text("Routing", style = MaterialTheme.typography.labelLarge)
+    demoRoutings.forEach { r ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = r == routing, onClick = { onRouting(r) })
+            Text(r?.name?.lowercase() ?: "scenario's own", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -142,7 +205,7 @@ private fun LiveLayoutCanvas(
     compoundState: GraphLayoutCompoundGraphState,
     overlay: DebugOverlaySettings
 ) {
-    var viewState by remember(scenarioId) { mutableStateOf(GraphLayoutViewState()) }
+    var viewState by remember(scenarioId, compoundState) { mutableStateOf(GraphLayoutViewState()) }
     compoundState.showContentOrigins.value = overlay.showContentOrigins
     compoundState.showDebugOverlay.value = overlay.showBounds
 

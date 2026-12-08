@@ -51,6 +51,40 @@ class test_RenderScenarios {
         renderAll(debug = true, density = 1f, size = 300 to 250, subDir = "small-view")
     }
 
+    /**
+     * Implementation Plan step 6: three UML scenarios with each demo layout preset, written to presets/, so the
+     * presets can be compared by eye.
+     */
+    @Test
+    fun render_presets() {
+        val dir = File(outDir, "presets").also { it.mkdirs() }
+        val scenarios = listOf(
+            DemoScenarios.umlClassAssociationsGeneralisation,
+            DemoScenarios.umlClassPackageCrossingRelations,
+            DemoScenarios.umlUseCaseDiagram
+        )
+        scenarios.forEach { scenario ->
+            DemoLayoutPresets.all.forEachIndexed { index, preset ->
+                runComposeUiTest {
+                    val state = scenario.withPreset(preset).toCompoundGraphState()
+                    setContent {
+                        Box(Modifier.size(1200.dp, 900.dp).background(Color.White).testTag("root")) {
+                            CompoundGraphLayoutView(
+                                state = state,
+                                viewState = GraphLayoutViewState(),
+                                updateView = { _, _ -> },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                    waitForGraphLayout()
+                    val image = onNodeWithTag("root").captureToImage()
+                    ImageIO.write(image.toAwtImage(), "png", File(dir, "%s_%d_%s.png".format(scenario.id, index, preset.id)))
+                }
+            }
+        }
+    }
+
     private fun renderAll(debug: Boolean, density: Float = 1f, size: Pair<Int, Int> = 1200 to 900, subDir: String? = null) {
         val dir = when {
             subDir != null -> File(outDir, subDir).also { it.mkdirs() }
