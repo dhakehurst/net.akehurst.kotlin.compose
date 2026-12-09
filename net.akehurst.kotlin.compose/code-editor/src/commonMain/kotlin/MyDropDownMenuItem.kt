@@ -22,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
+/** A Material 3 [DropdownMenuItem] with the same parameters and defaults; used by the autocomplete list. */
 @Composable
 fun MyDropdownMenuItem(
     text: @Composable () -> Unit,
@@ -47,6 +48,7 @@ fun MyDropdownMenuItem(
     )
 }
 
+/** Shows a [DropdownMenuItem]; [MyDropdownMenuItem] with no defaults. */
 @Composable
 fun MyDropdownMenuItemContent(
     text: @Composable () -> Unit,

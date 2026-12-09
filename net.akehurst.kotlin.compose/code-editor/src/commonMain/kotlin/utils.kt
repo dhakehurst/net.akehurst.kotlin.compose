@@ -32,9 +32,11 @@ import net.akehurst.kotlin.compose.editor.api.EditorSegmentStyle
 import net.akehurst.kotlin.compose.editor.api.TextDecorationStyle
 import net.akehurst.kotlin.compose.viewer.CodeViewerState
 
+/** Helpers that style the editor's text: line styles, text markers and ghost text. */
 object ComposeEditorUtils {
     // Lazy, so that nothing graphics related is built when this object is first loaded
     // (Compose Multiplatform 1.13 registers the graphics backend only when the window starts).
+    /** Draws the straight underline of [TextDecorationStyle.STRAIGHT]. */
     val STRAIGHT by lazy {
         SquigglyUnderlineSpanPainter(
             "STRAIGHT",
@@ -45,6 +47,7 @@ object ComposeEditorUtils {
             //animator = underlineAnimator
         )
     }
+    /** Draws the wavy underline of [TextDecorationStyle.SQUIGGLY]. */
     val SQUIGGLY by lazy {
         SquigglyUnderlineSpanPainter(
             "SQUIGGLY",
@@ -164,6 +167,10 @@ object ComposeEditorUtils {
         }
     }
 
+    /**
+     * [rawText] with the line styles of the text lines from [viewFirstLine] to [viewLastLine] (counted from 0) and all
+     * [markers] applied.
+     */
     fun annotateText(
         rawText: CharSequence,
         viewFirstLine: Int,
@@ -206,6 +213,11 @@ object ComposeEditorUtils {
             }
         }
 
+    /**
+     * Like [annotateText] for a [rawText] that holds ghost text of [ghostLength] characters at [ghostPosition] (or
+     * after the text, on a new line, when [replaceWholeText]); the ghost text is styled with [ghostTokens] and shown
+     * faded.
+     */
     fun annotateTextWithGhost(
         rawText: CharSequence,
         viewFirstLine: Int,

@@ -24,14 +24,25 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.utf16CodePoint
 
+/** Enter with Ctrl (or Cmd). */
 val KeyEvent.isCtrlEnter get() = (key == Key.Enter || utf16CodePoint == '\n'.code) && (isCtrlPressed || isMetaPressed)
+/** Space with Ctrl (or Cmd). */
 val KeyEvent.isCtrlSpace get() = (key == Key.Spacebar || utf16CodePoint == ' '.code) && (isCtrlPressed || isMetaPressed)
+/** Ctrl (or Cmd) + Z without Shift. */
 val KeyEvent.isUndo get() = (key == Key.Z || utf16CodePoint == 'z'.code) && (isCtrlPressed || isMetaPressed) && !isShiftPressed
+/** Ctrl (or Cmd) + Shift + Z. */
 val KeyEvent.isRedo get() = (key == Key.Z || utf16CodePoint == 'z'.code) && (isCtrlPressed || isMetaPressed) && isShiftPressed
+/** Ctrl (or Cmd) + F. */
 val KeyEvent.isCtrlF get() = key == Key.F && (isCtrlPressed || isMetaPressed)
+/** Ctrl (or Cmd) + R. */
 val KeyEvent.isCtrlR get() = key == Key.R && (isCtrlPressed || isMetaPressed)
+/** Escape. */
 val KeyEvent.isEscape get() = key == Key.Escape
+/** Enter without Shift, Ctrl or Cmd. */
 val KeyEvent.isEnter get() = key == Key.Enter && !isShiftPressed && !isCtrlPressed && !isMetaPressed
+/** Shift + Enter. */
 val KeyEvent.isShiftEnter get() = key == Key.Enter && isShiftPressed
+/** Tab without Shift or Ctrl. */
 val KeyEvent.isTab get() = key == Key.Tab && !isShiftPressed && !isCtrlPressed
+/** Shift + Tab without Ctrl. */
 val KeyEvent.isShiftTab get() = key == Key.Tab && isShiftPressed && !isCtrlPressed

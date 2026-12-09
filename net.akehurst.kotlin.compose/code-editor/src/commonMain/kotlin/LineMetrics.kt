@@ -25,6 +25,10 @@ class LineMetrics(
     initialText: CharSequence
 ) {
     companion object {
+        /**
+         * Matches a line end ('
+         * '). Not used by this class.
+         */
         val eol = Regex("\n")
 
         private fun eolPositions(text: CharSequence): IntArray {
@@ -50,10 +54,20 @@ class LineMetrics(
     /** Positions of the '\n' characters, in order. */
     private val lineEndsAt: IntArray = eolPositions(initialText)
 
+    /**
+     * The number of lines (one more than the number of '
+     * ').
+     */
     val lineCount get() = lineEndsAt.size + 1
+    /** The first position in the text, always 0. */
     val firstPosition = 0
+    /** The position after the last character of the text. */
     var lastPosition = initialText.length; private set
 
+    /**
+     * The line (counted from 0) that [position] is on; a '
+     * ' belongs to the line it ends.
+     */
     fun lineForPosition(position: Int): Int {
         // the number of line ends before position (a '\n' at position itself ends the line position is on)
         var lo = 0

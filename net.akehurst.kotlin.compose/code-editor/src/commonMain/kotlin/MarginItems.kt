@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import net.akehurst.kotlin.compose.editor.api.MarginItem
 
+/** The [MarginItem] that [MarginItemsStateHolder.addAnnotation] makes. */
 data class MarginItemDefault(
     override val lineNumber: Int,
     override val kind: String,
@@ -33,29 +34,44 @@ data class MarginItemDefault(
     override val color: Color
 ) : MarginItem
 
+/** The margin's width and its items, placed for the current view. */
 data class MarginItemListState(
+    /** The width of the margin. */
     val marginWidth: Dp,
+    /** The margin items with their places (at present all items, not only those in view). */
     val visibleItems: List<MarginItemState>
 )
 
+/** A margin item and where it is drawn. */
 data class MarginItemState(
+    /** The margin item. */
     val item: MarginItem,
+    /** The top of the item's line, in pixels from the top of the view. */
     val offsetFromTopOfViewport: Float,
+    /**
+     * The middle of the item's line, in pixels from the top of the view; where the item's detail (on hover) is placed.
+     */
     val detailOffsetFromTopOfViewport: Float,
 )
 
+/** The list of margin items, as a state flow. */
 @Stable
 class MarginItemsStateHolder {
 
+    /** The list, to change. */
     val _mutableStateFlow = MutableStateFlow(emptyList<MarginItem>())
+    /** The list, to read and collect. */
     val stateFlow = _mutableStateFlow.asStateFlow()
 
+    /** The current list. */
     val value get() = _mutableStateFlow.value
 
+    /** Removes all items. */
     fun clear() {
         _mutableStateFlow.update { emptyList() }
     }
 
+    /** Adds an item for [lineNumber] (counted from 0). */
     fun addAnnotation(lineNumber: Int, kind:String, text: String, icon: ImageVector, color: Color) {
         _mutableStateFlow.update {
             it + MarginItemDefault(lineNumber, kind, text, icon, color)
