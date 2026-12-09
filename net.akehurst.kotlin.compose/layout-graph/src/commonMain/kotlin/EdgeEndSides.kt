@@ -114,7 +114,8 @@ internal class EdgeEndSideRules(
  * front of, an end gets the one with the fewest ends (ends with fewer such sides choose first; on a tie, the side
  * the other end is furthest in front of); when the other end is in front of none, the side it is least behind.
  * The ends on one side of a node (incoming and outgoing together) are spread evenly along it, in
- * the order of the other ends along that side. [occupiedAlong] gives, by node id and side, where lines already
+ * the order of the other ends along that side; an end close to its other end's centre line moves onto it (see
+ * [snapToOtherEnds]). [occupiedAlong] gives, by node id and side, where lines already
  * meet that side (for example buses): they keep the slot nearest to them, and the ends take the others.
  */
 internal fun edgeEndAnchors(
@@ -123,7 +124,9 @@ internal fun edgeEndAnchors(
     nodeLayouts: Map<String, CompoundNodeLayout>,
     outlineById: Map<String, NodeOutline>,
     skipEdgeIds: Set<String> = emptySet(),
-    occupiedAlong: Map<Pair<String, BorderSide>, List<Double>> = emptyMap()
+    occupiedAlong: Map<Pair<String, BorderSide>, List<Double>> = emptyMap(),
+    /** Smallest distance kept between neighbouring ends on a side when an end moves onto its other end's centre line. */
+    minGap: Double = 0.0
 ): Map<String, EdgeEndAnchors> {
     val pending = mutableListOf<PendingEnd>()
     endpointsByEdgeId.keys.sorted().filter { it !in skipEdgeIds }.forEach { edgeId ->
@@ -138,7 +141,7 @@ internal fun edgeEndAnchors(
     val ends = chooseSides(pending)
     val anchorByEnd = mutableMapOf<Pair<String, Boolean>, EdgeEndAnchor>()
     ends.groupBy { it.nodeId to it.side }.entries.sortedBy { "${it.key.first}:${it.key.second}" }.forEach { (key, sideEnds) ->
-        spreadAlongSide(nodeLayouts.getValue(key.first), key.second, sideEnds, occupiedAlong[key].orEmpty(), outlineById[key.first])
+        spreadAlongSide(nodeLayouts.getValue(key.first), key.second, sideEnds, occupiedAlong[key].orEmpty(), outlineById[key.first], minGap)
             .forEach { (end, anchor) -> anchorByEnd[end.edgeId to end.isSource] = anchor }
     }
     return ends.map { it.edgeId }.distinct().sorted().associateWith { edgeId ->
@@ -176,7 +179,8 @@ private fun spreadAlongSide(
     side: BorderSide,
     sideEnds: List<RestrictedEnd>,
     occupied: List<Double>,
-    outline: NodeOutline?
+    outline: NodeOutline?,
+    minGap: Double
 ): List<Pair<RestrictedEnd, EdgeEndAnchor>> {
     val horizontal = BorderSide.TOP == side || BorderSide.BOTTOM == side
     val sorted = sideEnds.sortedWith(compareBy<RestrictedEnd>({ if (horizontal) it.other.x else it.other.y }, { it.edgeId }, { it.isSource }))
@@ -185,8 +189,17 @@ private fun spreadAlongSide(
     val count = sorted.size + occupied.size
     val slots = (0 until count).map { start + length * (it + 1) / (count + 1) }.toMutableList()
     occupied.sorted().forEach { along -> slots.minByOrNull { abs(it - along) }?.let { slots.remove(it) } }
+    val alongs = snapToOtherEnds(
+        slots = slots.take(sorted.size),
+        others = sorted.map { if (horizontal) it.other.x else it.other.y },
+        fixed = occupied,
+        reach = length / (count + 1) / 2.0,
+        minGap = minGap,
+        sideStart = start,
+        sideEnd = start + length
+    )
     return sorted.mapIndexed { i, end ->
-        val along = slots[i]
+        val along = alongs[i]
         val onBox = when (side) {
             BorderSide.TOP -> GraphPoint(along, n.globalY)
             BorderSide.BOTTOM -> GraphPoint(along, n.globalY + n.height)
@@ -246,60 +259,4 @@ internal fun occupiedAlong(
     }
     // Lines of one bus share a point (its trunk): it counts once.
     return result.mapValues { (_, v) -> v.sorted() }
-}
-
-/**
- * Points that take an edge from [anchor] out of its side of [n] (a stub [gap] out), round the end of that side
- * nearer to [faces], and past the far side of [n] when the line from there to [faces] would still cross [n].
- * For an anchor whose other end [faces] is not in front of its side.
- */
-internal fun aroundNode(n: CompoundNodeLayout, anchor: EdgeEndAnchor, faces: GraphPoint, gap: Double): List<GraphPoint> {
-    // Work as if the anchor were on the top side: u along the side, v down into the node.
-    val toFrame: (GraphPoint) -> GraphPoint = when (anchor.side) {
-        BorderSide.TOP -> { p -> p }
-        BorderSide.BOTTOM -> { p -> GraphPoint(p.x, -p.y) }
-        BorderSide.LEFT -> { p -> GraphPoint(p.y, p.x) }
-        BorderSide.RIGHT -> { p -> GraphPoint(p.y, -p.x) }
-    }
-    val fromFrame: (GraphPoint) -> GraphPoint = when (anchor.side) {
-        BorderSide.TOP -> { p -> p }
-        BorderSide.BOTTOM -> { p -> GraphPoint(p.x, -p.y) }
-        BorderSide.LEFT -> { p -> GraphPoint(p.y, p.x) }
-        BorderSide.RIGHT -> { p -> GraphPoint(-p.y, p.x) }
-    }
-    val c1 = toFrame(GraphPoint(n.globalX, n.globalY))
-    val c2 = toFrame(GraphPoint(n.globalX + n.width, n.globalY + n.height))
-    val left = minOf(c1.x, c2.x)
-    val right = maxOf(c1.x, c2.x)
-    val top = minOf(c1.y, c2.y)
-    val bottom = maxOf(c1.y, c2.y)
-    val a = toFrame(anchor.point)
-    val f = toFrame(faces)
-    val stub = GraphPoint(a.x, top - gap)
-    val aroundX = if (f.x < (left + right) / 2.0) left - gap else right + gap
-    val corner = GraphPoint(aroundX, top - gap)
-    val pastFar = GraphPoint(aroundX, bottom + gap)
-    val crosses = segmentCrossesRect(corner, f, left, top, right, bottom)
-    return (if (crosses) listOf(stub, corner, pastFar) else listOf(stub, corner)).map(fromFrame)
-}
-
-/** Whether the segment from [p] to [q] passes through the inside of the rectangle (touching its border does not count). */
-internal fun segmentCrossesRect(p: GraphPoint, q: GraphPoint, left: Double, top: Double, right: Double, bottom: Double): Boolean {
-    val eps = 1e-6
-    var t0 = 0.0
-    var t1 = 1.0
-    val dx = q.x - p.x
-    val dy = q.y - p.y
-    // Liang-Barsky clipping against the rectangle shrunk by eps.
-    val checks = listOf(-dx to p.x - (left + eps), dx to (right - eps) - p.x, -dy to p.y - (top + eps), dy to (bottom - eps) - p.y)
-    var inside = true
-    checks.forEach { (pk, qk) ->
-        if (abs(pk) < eps) {
-            if (0.0 > qk) inside = false
-        } else {
-            val r = qk / pk
-            if (0.0 > pk) t0 = maxOf(t0, r) else t1 = minOf(t1, r)
-        }
-    }
-    return inside && t0 < t1
 }
