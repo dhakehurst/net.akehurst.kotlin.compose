@@ -93,6 +93,14 @@ data class GraphLayoutEdgeSymbol(
 )
 
 /**
+ * How wide the symbol is across its edge, in dp: the extent of [GraphLayoutEdgeSymbol.pathPoints] across the forward
+ * direction, plus the stroke. The router keeps neighbouring edge ends apart by this (see
+ * [OrthogonalEdgeRouter.endSymbolGap]).
+ */
+internal fun GraphLayoutEdgeSymbol.widthAcross(): Double =
+    if (pathPoints.isEmpty()) 0.0 else (pathPoints.maxOf { it.y } - pathPoints.minOf { it.y } + strokeWidth).toDouble()
+
+/**
  * Text label rendered at a deterministic position along an edge.
  */
 data class GraphLayoutEdgeText(

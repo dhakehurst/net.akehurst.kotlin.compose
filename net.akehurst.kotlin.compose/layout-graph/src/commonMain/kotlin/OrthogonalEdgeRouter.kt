@@ -44,7 +44,11 @@ data class RouterEdge(
     /** When given, the route starts at this point and leaves the source straight out through its side. */
     val sourceAnchor: EdgeEndAnchor? = null,
     /** When given, the route ends at this point, coming straight in through its side of the target. */
-    val targetAnchor: EdgeEndAnchor? = null
+    val targetAnchor: EdgeEndAnchor? = null,
+    /** Width across the edge of the symbol drawn at the source end, in dp; 0 for none. See [OrthogonalEdgeRouter.endSymbolGap]. */
+    val sourceEndWidth: Double = 0.0,
+    /** Width across the edge of the symbol drawn at the target end, in dp; 0 for none. */
+    val targetEndWidth: Double = 0.0
 )
 
 /**
@@ -60,7 +64,13 @@ class OrthogonalEdgeRouter(
     val bendCost: Double = 40.0,
     /** Cost multiplier for running inside a container's border band or along its border. */
     val bandCostFactor: Double = 6.0,
-    val edgeSpacing: Double = 8.0
+    val edgeSpacing: Double = 8.0,
+    /**
+     * Smallest gap between the end symbols of neighbouring edge ends on one side of a node. Where an end has a symbol
+     * ([RouterEdge.sourceEndWidth], [RouterEdge.targetEndWidth]), it and its neighbour on that side are at least half of
+     * each symbol's width plus this gap apart, and at least [edgeSpacing].
+     */
+    val endSymbolGap: Double = 4.0
 ) {
 
     private val eps = 1e-6
@@ -70,12 +80,26 @@ class OrthogonalEdgeRouter(
         const val CORRIDOR_SLACK = 0.5
     }
 
-    private data class Rect(val left: Double, val top: Double, val right: Double, val bottom: Double) {
+    internal data class Rect(val left: Double, val top: Double, val right: Double, val bottom: Double) {
         val cx get() = (left + right) / 2.0
         val cy get() = (top + bottom) / 2.0
         fun inflate(d: Double) = Rect(left - d, top - d, right + d, bottom + d)
         fun containsStrict(x: Double, y: Double, e: Double) = x > left + e && x < right - e && y > top + e && y < bottom - e
+        fun containsClosed(p: GraphPoint, e: Double) = p.x >= left - e && p.x <= right + e && p.y >= top - e && p.y <= bottom + e
+
+        /** Whether the horizontal or vertical segment [a]-[b] runs through the inside of this rectangle. */
+        fun crossedBy(a: GraphPoint, b: GraphPoint, e: Double): Boolean = if (abs(a.y - b.y) < e) {
+            a.y > top + e && a.y < bottom - e && min(right, max(a.x, b.x)) - max(left, min(a.x, b.x)) > e
+        } else {
+            a.x > left + e && a.x < right - e && min(bottom, max(a.y, b.y)) - max(top, min(a.y, b.y)) > e
+        }
     }
+
+    /**
+     * Where an edge's route may not go when its segments are pushed apart: through [rects] (the nodes it went
+     * around, and its own source and target), with its ends off [source] and [target], or out of [confine].
+     */
+    internal class KeepOut(val rects: List<Rect>, val source: Rect, val target: Rect, val confine: Rect?)
 
     fun route(nodes: List<RouterNode>, edges: List<RouterEdge>): Map<String, List<GraphPoint>> {
         val nodesById = nodes.associateBy { it.id }
@@ -101,6 +125,7 @@ class OrthogonalEdgeRouter(
         }
 
         val routes = mutableMapOf<String, List<GraphPoint>>()
+        val keepOutById = mutableMapOf<String, KeepOut>()
         val scratch = SearchScratch()
         edges.sortedBy { it.id }.forEach { edge ->
             val source = rectById[edge.sourceId] ?: return@forEach
@@ -153,8 +178,16 @@ class OrthogonalEdgeRouter(
                 edge.sourceAnchor?.point, edge.targetAnchor?.point
             )
             routes[edge.id] = path
+            val nested = sourceNested.contains(edge.targetId) || targetNested.contains(edge.sourceId)
+            keepOutById[edge.id] = KeepOut(
+                rects = if (nested) obstacles else obstacles + source + target,
+                source = source,
+                target = target,
+                confine = confine
+            )
         }
-        return nudge(routes)
+        val spreader = RouteSpreader(edgeSpacing, endSymbolGap)
+        return spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, rectById, keepOutById)
     }
 
     /**
@@ -557,62 +590,6 @@ class OrthogonalEdgeRouter(
             abs(dx) > abs(dy) -> GraphPoint(if (dx > 0) r.right else r.left, inside.y)
             else -> GraphPoint(inside.x, if (dy > 0) r.bottom else r.top)
         }
-    }
-
-    /**
-     * Pushes apart segments of different edges that lie on the same line and overlap,
-     * so they can be told apart. End segments move their end point along the node border.
-     */
-    private fun nudge(routes: Map<String, List<GraphPoint>>): Map<String, List<GraphPoint>> {
-        val mutable = routes.entries.sortedBy { it.key }.associate { it.key to it.value.toMutableList() }
-        // Collect segments: (edgeId, index, horizontal, coordinate, from, to)
-        data class Seg(val edgeId: String, val index: Int, val horizontal: Boolean, val coord: Double, val lo: Double, val hi: Double)
-
-        fun segments(): List<Seg> = mutable.flatMap { (id, pts) ->
-            (0 until pts.size - 1).mapNotNull { i ->
-                val a = pts[i]; val b = pts[i + 1]
-                when {
-                    abs(a.y - b.y) < eps && abs(a.x - b.x) > eps ->
-                        Seg(id, i, true, a.y, min(a.x, b.x), max(a.x, b.x))
-                    abs(a.x - b.x) < eps && abs(a.y - b.y) > eps ->
-                        Seg(id, i, false, a.x, min(a.y, b.y), max(a.y, b.y))
-                    else -> null
-                }
-            }
-        }
-
-        val groups = segments()
-            .groupBy { (if (it.horizontal) "h" else "v") + ":" + ((it.coord * 1000).toLong()) }
-            .entries.sortedBy { it.key }.associate { it.key to it.value }
-        groups.values.forEach { segs ->
-            // Group overlapping segments of different edges into clusters.
-            val sorted = segs.sortedWith(compareBy({ it.lo }, { it.edgeId }))
-            val clusters = mutableListOf<MutableList<Seg>>()
-            sorted.forEach { s ->
-                val c = clusters.lastOrNull()
-                if (c != null && c.any { it.hi > s.lo + eps }) c.add(s) else clusters.add(mutableListOf(s))
-            }
-            clusters.filter { c -> c.map { it.edgeId }.distinct().size > 1 }.forEach { c ->
-                val byEdge = c.groupBy { it.edgeId }.entries.sortedBy { it.key }.associate { it.key to it.value }
-                val n = byEdge.size
-                byEdge.entries.forEachIndexed { k, (edgeId, list) ->
-                    val offset = (k - (n - 1) / 2.0) * edgeSpacing
-                    if (abs(offset) < eps) return@forEachIndexed
-                    val pts = mutable.getValue(edgeId)
-                    list.forEach { s ->
-                        val i = s.index
-                        if (s.horizontal) {
-                            pts[i] = GraphPoint(pts[i].x, pts[i].y + offset)
-                            pts[i + 1] = GraphPoint(pts[i + 1].x, pts[i + 1].y + offset)
-                        } else {
-                            pts[i] = GraphPoint(pts[i].x + offset, pts[i].y)
-                            pts[i + 1] = GraphPoint(pts[i + 1].x + offset, pts[i + 1].y)
-                        }
-                    }
-                }
-            }
-        }
-        return mutable.mapValues { it.value.toList() }
     }
 }
 
