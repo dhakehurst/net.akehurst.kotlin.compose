@@ -6,12 +6,14 @@ import net.akehurst.kotlin.compose.editor.api.AutocompleteItemContent
 import net.akehurst.kotlin.compose.editor.api.EditorSegmentStyle
 
 
+/** A plain [EditorSegmentStyle]. */
 data class EditorSegmentStyleSimple(
     override val start: Int,
     override val finish: Int,
     override val style: SpanStyle
 ) : EditorSegmentStyle
 
+/** A plain [AutocompleteItemContent]. [equalTo] compares all fields. */
 data class AutocompleteItemSimple(
     override val text: String,
     override val offset: Int,
