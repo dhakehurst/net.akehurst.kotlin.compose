@@ -112,19 +112,27 @@ class test_EdgeEndSides {
         assertTrue(back[back.size - 2].y < back.last().y, "from above: $back")
     }
 
-    @Test
-    fun direct_back_edge_gets_a_stub() {
-        val r = layout(forkGraph(LayerDirection.TOP_DOWN, EdgeRouting.DIRECT), EdgeRouting.DIRECT)
+    private fun checkDirectBackEdge(direction: LayerDirection) {
+        val r = layout(forkGraph(direction, EdgeRouting.DIRECT), EdgeRouting.DIRECT)
         val fork = r.nodeLayoutsById.getValue("Fork")
-        // D is below the fork, so the back edge comes in through a stub above the top side.
+        val upstream = FlowSide.UPSTREAM.toBorderSide(direction)
+        // D is downstream of the fork, so the back edge comes in through a stub in front of the upstream side.
         val back = r.edgeRoutesByEdgeId.getValue("e4")
         assertTrue(3 <= back.size, "has a stub: $back")
-        val stub = back[back.size - 2]
-        assertEquals(back.last().x, stub.x, eps)
-        assertTrue(stub.y < fork.globalY, "stub is above the bar: $back")
+        assertTrue(0.0 < beyondSide(fork, upstream, back[back.size - 2]), "stub is in front of the upstream side: $back")
+        back.zipWithNext().forEach { (p, q) ->
+            val crosses = segmentCrossesRect(p, q, fork.globalX, fork.globalY, fork.globalX + fork.width, fork.globalY + fork.height)
+            assertTrue(!crosses, "segment $p -> $q of the back edge crosses the fork: $back")
+        }
         // A forward edge stays a single straight line.
         assertEquals(2, r.edgeRoutesByEdgeId.getValue("e1").size)
     }
+
+    @Test
+    fun direct_back_edge_goes_round_the_bar_top_down() = checkDirectBackEdge(LayerDirection.TOP_DOWN)
+
+    @Test
+    fun direct_back_edge_goes_round_the_bar_left_right() = checkDirectBackEdge(LayerDirection.LEFT_RIGHT)
 
     @Test
     fun allowed_side_facing_the_other_end_is_chosen() {
@@ -180,18 +188,28 @@ class test_EdgeEndSides {
 
     @Test
     fun edges_not_at_a_restricted_node_are_unchanged() {
-        fun graph(restricted: Boolean): GraphLayoutCompoundGraph {
-            val root = GraphLayoutCompoundGraph("root", childLayout = SugiyamaChildLayout(edgeRouting = EdgeRouting.RECTILINEAR))
-            root.nodes["A"] = node("A")
-            root.nodes["B"] = node("B")
-            root.nodes["X"] = node("X", incoming = if (restricted) setOf(FlowSide.UPSTREAM) else null)
-            root.edges["ab"] = edge("ab", "A", "B")
+        // The fork graph plus edges that do not touch the fork, with and without the fork's side limits.
+        fun graph(routing: EdgeRouting, restricted: Boolean): GraphLayoutCompoundGraph {
+            val root = forkGraph(LayerDirection.TOP_DOWN, routing)
+            if (!restricted) root.nodes["Fork"] = root.nodes.getValue("Fork").copy(incomingSides = null, outgoingSides = null)
+            root.nodes["P"] = node("P")
+            root.nodes["Q"] = node("Q")
+            root.edges["u1"] = edge("u1", "P", "Q")
+            root.edges["u2"] = edge("u2", "Q", "B")
+            root.edges["u3"] = edge("u3", "A", "P")
+            root.edges["u4"] = edge("u4", "C", "D")
             return root
         }
-        val plain = layout(graph(false), EdgeRouting.RECTILINEAR)
-        val restricted = layout(graph(true), EdgeRouting.RECTILINEAR)
-        assertEquals(plain.edgeRoutesByEdgeId, restricted.edgeRoutesByEdgeId)
-        assertTrue(restricted.edgeEndAnchorsByEdgeId.isEmpty())
+        // RECTILINEAR is left out: the router spaces parallel segments of all edges together, so an unrelated edge
+        // keeps its path but can move by a lane next to an edge whose end moved.
+        listOf(EdgeRouting.DIRECT, EdgeRouting.BUS).forEach { routing ->
+            val plain = layout(graph(routing, false), routing)
+            val restricted = layout(graph(routing, true), routing)
+            listOf("u1", "u2", "u3", "u4").forEach { id ->
+                assertEquals(plain.edgeRoutesByEdgeId[id], restricted.edgeRoutesByEdgeId[id], "$routing $id")
+            }
+            assertTrue(restricted.edgeEndAnchorsByEdgeId.keys.none { it.startsWith("u") }, "$routing")
+        }
     }
 
     @Test

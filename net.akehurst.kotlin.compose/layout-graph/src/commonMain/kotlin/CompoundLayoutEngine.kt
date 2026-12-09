@@ -410,7 +410,8 @@ class CompoundLayoutEngine(
         fitRouteEndsToOutlines(edgeRoutesByEdgeId, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById, anchorsByEdgeId)
         if (EdgeRouting.BUS == state.routing && !sideRules.isEmpty) {
             // Where the bus routes meet the restricted nodes, after fitting their ends to the outlines.
-            anchorsByEdgeId.putAll(busEdgeEndAnchors(sideRules, edgeRoutesByEdgeId.filterKeys { it in edgeBuses.flatMap { b -> b.edgeIds } }))
+            val busEdgeIds = edgeBuses.flatMap { it.edgeIds }.toSet()
+            anchorsByEdgeId.putAll(busEdgeEndAnchors(sideRules, edgeRoutesByEdgeId.filterKeys { it in busEdgeIds }))
         }
 
         val resultByGraphId = buildResultsByGraphId(
@@ -1195,12 +1196,15 @@ class CompoundLayoutEngine(
         return collapseConsecutiveDuplicates(sourceEnd + inner + targetEnd).map(::normalizePoint)
     }
 
-    /** The anchor, and a stub out of its side when [faces] is not in front of that side. */
+    /**
+     * The anchor, and when [faces] is not in front of its side, a stub out of the side and the points that take the
+     * edge round the nearer end of the side (and past the far side when needed), so the edge does not cross the node.
+     */
     private fun anchoredEnd(node: CompoundNodeLayout, anchor: EdgeEndAnchor, faces: GraphPoint): List<GraphPoint> =
         if (boundaryEpsilon < beyondSide(node, anchor.side, faces)) {
             listOf(anchor.point)
         } else {
-            listOf(anchor.point, stubPoint(node, anchor, config.edgeRouter.margin))
+            listOf(anchor.point) + aroundNode(node, anchor, faces, config.edgeRouter.margin)
         }
 
     private fun centreOf(n: CompoundNodeLayout) = GraphPoint(n.globalX + n.width / 2.0, n.globalY + n.height / 2.0)
