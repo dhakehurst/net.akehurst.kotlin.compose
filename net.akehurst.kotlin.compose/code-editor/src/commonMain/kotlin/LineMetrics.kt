@@ -59,8 +59,10 @@ class LineMetrics(
      * ').
      */
     val lineCount get() = lineEndsAt.size + 1
+
     /** The first position in the text, always 0. */
     val firstPosition = 0
+
     /** The position after the last character of the text. */
     var lastPosition = initialText.length; private set
 

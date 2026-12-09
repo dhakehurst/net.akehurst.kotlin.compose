@@ -84,13 +84,16 @@ data class CursorDetails(
 ) {
     /** Whether the cursor is inside the visible part of the text. */
     var inView = true
+
     /** The cursor's position in the text. */
     var position = 0
+
     /** The cursor's drawn rectangle. */
     var rect = Rect.Zero
 
     //val top get() = rect.topCenter
     //val bot get() = Offset(top.x, top.y + rect.height)
+
     /** Sets [position] to [newPos] and [inView] to the given value. */
     fun updatePos(newPos: Int, inView: Boolean) {
         this.inView = inView
@@ -456,6 +459,7 @@ class CodeEditorStateHolder(
     }
 
     // useful helpers
+
     /** Replaces the whole text. */
     fun setNewText(text: String) = _core.setNewText(text)
 

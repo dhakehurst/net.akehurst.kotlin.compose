@@ -23,6 +23,7 @@ class Pane(
      * find drop targets.
      */
     var tabBounds: RectInWindow? = null
+
     /**
      * Where the pane's content was last drawn, in window coordinates; null until drawn. Set by [MultiPaneLayout], used
      * to find drop targets.

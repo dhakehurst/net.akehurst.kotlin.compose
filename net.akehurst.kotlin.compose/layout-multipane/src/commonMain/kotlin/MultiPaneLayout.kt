@@ -58,18 +58,25 @@ data class RectInWindow(val value: Rect) {
 
     /** y of the top edge. */
     val top get() = value.top
+
     /** x of the right edge. */
     val right get() = value.left + value.width
+
     /** y of the bottom edge. */
     val bottom get() = value.top + value.height
+
     /** x of the left edge. */
     val left get() = value.left
+
     /** Width. */
     val width get() = value.width
+
     /** Height. */
     val height get() = value.height
+
     /** The top left corner. */
     val topLeft get() = value.topLeft
+
     /** True when [offsetInWindow] is inside this rectangle. */
     fun contains(offsetInWindow: OffsetInWindow) = value.contains(offsetInWindow.value)
 }
@@ -78,6 +85,7 @@ data class RectInWindow(val value: Rect) {
 data class OffsetInWindow(val value: Offset) {
     /** x in the window. */
     val x get() = value.x
+
     /** y in the window. */
     val y get() = value.y
 }
@@ -86,8 +94,10 @@ data class OffsetInWindow(val value: Offset) {
 data class OffsetInScreen(val value: Offset) {
     /** x on the screen. */
     val x get() = value.x
+
     /** y on the screen. */
     val y get() = value.y
+
     /** This position in the coordinates of a window whose top left is at [windowTopLeft] on the screen. */
     fun offsetInWindow(windowTopLeft: OffsetInScreen): OffsetInWindow = OffsetInWindow(value - windowTopLeft.value)
 }
@@ -197,6 +207,7 @@ sealed class DropTarget {
 
     /** The area of the window the drop applies to (a tab or a pane's content). */
     abstract val rect: RectInWindow
+
     /** The id of the layout node the pane is dropped into. */
     abstract val targetNodeId: String?
 
@@ -393,9 +404,12 @@ fun MultiPaneLayout(
     }
 }
 
-/** Icons used by [MultiPaneLayout]. */
+/**
+ * Icons used by [MultiPaneLayout].
+ *
+ * @property Close the icon of the close button on each tab.
+ */
 interface MultiPaneLayoutIcons {
-    /** The icon of the close button on each tab. */
     val Close: ImageVector
 }
 
@@ -469,6 +483,7 @@ class MultiPaneLayoutState(
     var onLayoutChanged: (LayoutNode) -> Unit = {}
 ) {
     private var _rootLayout by mutableStateOf(initialLayout)
+
     /** The current tree of splits, tabbed nodes and panes. */
     val rootLayout: LayoutNode get() = _rootLayout
 

@@ -25,8 +25,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 
-//TODO: fix this
 /** State of a [TableView]: whether the body is lazy, and the column widths measured from the header. */
+//TODO: fix this
 @Stable
 class TableState(
     isLazy:Boolean = false,
@@ -36,6 +36,7 @@ class TableState(
      * False: every row is composed.
      */
     var isLazy by mutableStateOf(isLazy)
+
     /**
      * The width of each column, in pixels, by column index, measured from its header cell. Body cells of a column take
      * this width (50 px until measured).

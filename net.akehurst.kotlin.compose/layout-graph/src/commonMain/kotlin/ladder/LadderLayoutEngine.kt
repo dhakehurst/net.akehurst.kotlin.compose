@@ -18,10 +18,13 @@ data class LadderSize(val width: Double, val height: Double) {
 data class LadderRect(val left: Double, val top: Double, val right: Double, val bottom: Double) {
     /** right - left. */
     val width: Double get() = right - left
+
     /** bottom - top. */
     val height: Double get() = bottom - top
+
     /** This rectangle moved by [dx] and [dy]. */
     fun translated(dx: Double, dy: Double) = LadderRect(left + dx, top + dy, right + dx, bottom + dy)
+
     /** This rectangle with every coordinate multiplied by [f]. */
     fun scaledBy(f: Double) = LadderRect(left * f, top * f, right * f, bottom * f)
 }

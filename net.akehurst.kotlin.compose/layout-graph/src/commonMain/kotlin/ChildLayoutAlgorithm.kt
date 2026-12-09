@@ -124,12 +124,16 @@ data class SugiyamaChildLayout(
     companion object {
         /** Balanced spacing; the default child layout. */
         val DEFAULT = SugiyamaChildLayout(layerSpacing = 100.0, nodeSpacing = 100.0, edgeRouting = EdgeRouting.DIRECT)
+
         /** Wider layers, for diagrams with a strong top-down hierarchy. */
         val HIERARCHY_BIASED = SugiyamaChildLayout(layerSpacing = 130.0, nodeSpacing = 110.0, edgeRouting = EdgeRouting.DIRECT)
+
         /** Room for right-angled edges (its own edges routed [EdgeRouting.RECTILINEAR]). */
         val ORTHOGONAL_BIASED = SugiyamaChildLayout(layerSpacing = 110.0, nodeSpacing = 110.0, edgeRouting = EdgeRouting.RECTILINEAR)
+
         /** Smaller gaps, for a smaller diagram. */
         val COMPACT = SugiyamaChildLayout(layerSpacing = 70.0, nodeSpacing = 70.0, edgeRouting = EdgeRouting.DIRECT)
+
         /** Wider gaps between the nodes in a layer, for edges running in parallel channels. */
         val CHANNEL_BIASED = SugiyamaChildLayout(layerSpacing = 95.0, nodeSpacing = 130.0, edgeRouting = EdgeRouting.DIRECT)
     }

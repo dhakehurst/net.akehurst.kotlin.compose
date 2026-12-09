@@ -54,12 +54,16 @@ data class MarginItemState(
     val detailOffsetFromTopOfViewport: Float,
 )
 
-/** The list of margin items, as a state flow. */
+/**
+ * The list of margin items, as a state flow.
+ *
+ * @property _mutableStateFlow the list, to change.
+ */
 @Stable
 class MarginItemsStateHolder {
 
-    /** The list, to change. */
     val _mutableStateFlow = MutableStateFlow(emptyList<MarginItem>())
+
     /** The list, to read and collect. */
     val stateFlow = _mutableStateFlow.asStateFlow()
 

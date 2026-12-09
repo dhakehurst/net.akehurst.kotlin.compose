@@ -45,6 +45,7 @@ class FindReplaceStateCompose(
 
     /** The text of the search field. */
     val searchQueryState = TextFieldState("")
+
     /** The text of the replace field. */
     val replaceTextState = TextFieldState("")
 

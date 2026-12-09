@@ -26,6 +26,7 @@ import androidx.compose.ui.text.SpanStyle
  * and its text. For a caller that styles text line by line; the editor itself does not call it.
  */
 typealias LineTokensFunction = ((lineNumber: Int, lineStartPosition: Int, lineText: String) -> List<EditorSegmentStyle>)
+
 /**
  * Finds autocomplete suggestions for [AutocompleteRequestData] and passes them to [AutocompleteSuggestion.provide].
  * The editor calls it on a background coroutine (`Dispatchers.Default`); a newer request cancels the older one, and
@@ -43,15 +44,16 @@ data class AutocompleteRequestData(
     /** False when the user opens the suggestion list; true for a new request made while it is open. */
     val isOpen: Boolean,
     /** The index of the item selected in the list when the request is made, or -1. */
-    val currentIndex:Int,
+    val currentIndex: Int,
     /**
      * +1 or -1 when the user pressed Right or Left in the open list (to move to a next or previous proposal),
      * otherwise 0.
      */
-    val proposalPathDelta:Int,
+    val proposalPathDelta: Int,
     /** +1 when the user pressed Ctrl+Space again in the open list (to ask for more), otherwise 0. */
-    val depthDelta:Int
+    val depthDelta: Int
 )
+
 /** How a text marker underlines its text (see [ComposeCodeViewer.addTextMarker]). */
 enum class TextDecorationStyle {
     /** No underline. */
@@ -68,11 +70,13 @@ enum class TextDecorationStyle {
 interface ComposeCodeViewer {
     /** The text. Setting it replaces the text. */
     var rawText: String
+
     /**
      * The styled segments of each line, by line number (lines split at '
      * ', counted from 0). Lines without an entry are drawn unstyled.
      */
     var lineStyles: Map<Int,List<EditorSegmentStyle>>
+
     /**
      * The text with the line styles and text markers of the lines in view applied (without any ghost text). Setting it
      * replaces the text with its text; the styles shown still come from [lineStyles] and the markers.
@@ -86,13 +90,16 @@ interface ComposeCodeViewer {
 
     /** Removes all text markers. */
     fun clearTextMarkers()
+
     /**
      * Marks [length] characters from [position] with [style] and an underline [decoration], for example to show an
      * error.
      */
     fun addTextMarker(position:Int, length:Int, style: SpanStyle, decoration:TextDecorationStyle = TextDecorationStyle.NONE)
+
     /** Removes all margin items. */
     fun clearMarginItems()
+
     /**
      * Shows [icon] in [color] in the margin next to line [lineNumber] (counted from 0), with [text] shown when the
      * pointer is over it. [kind] is for the caller, for example "error".
@@ -106,10 +113,13 @@ interface ComposeCodeEditor : ComposeCodeViewer {
 
     /** Called with the text once for the initial text and then once for each change. */
     var onTextChange: (CharSequence) -> Unit
+
     /** The state of the autocomplete list. */
     val autocomplete: AutocompleteState
+
     /** Finds the suggestions when the user asks for them (Ctrl+Space). */
     var requestAutocompleteSuggestions: AutocompleteFunction
+
     /** The state of the find/replace bar. */
     val findReplace: FindReplaceState
 
@@ -121,37 +131,52 @@ interface ComposeCodeEditor : ComposeCodeViewer {
 interface FindReplaceState {
     /** True when the bar is shown. */
     val isVisible: Boolean
+
     /** True when the replace field is shown too. */
     val isReplaceVisible: Boolean
+
     /** The text or regular expression searched for. */
     val query: String
+
     /** The text that replaces a match. */
     val replacement: String
+
     /** How many matches there are in the text. */
     val matchCount: Int
+
     /** The index of the current match, or -1 when there is none. */
     val currentMatchIndex: Int
+
     /** True when the search tells upper from lower case. */
     val isCaseSensitive: Boolean
+
     /** True when [query] is a regular expression. */
     val isRegex: Boolean
+
     /** True when [query] is not a valid regular expression. */
     val isRegexError: Boolean
 
     /** Shows the bar, with the replace field when [showReplace] is true. */
     fun open(showReplace: Boolean = false)
+
     /** Hides the bar. */
     fun close()
+
     /** Moves to the next match, after the last back to the first. */
     fun findNext()
+
     /** Moves to the previous match, before the first to the last. */
     fun findPrevious()
+
     /** Switches [isCaseSensitive] and searches again. */
     fun toggleCaseSensitive()
+
     /** Switches [isRegex] and searches again. */
     fun toggleRegex()
+
     /** Replaces the current match with [replacement]. */
     fun replaceCurrent()
+
     /** Replaces every match with [replacement]. */
     fun replaceAll()
 }
@@ -160,6 +185,7 @@ interface FindReplaceState {
 interface AutocompleteState {
     /** True when the list is shown. */
     val isVisible: Boolean
+
     /** True while the suggestions for the list are being found. */
     val isLoading: Boolean
 
@@ -227,12 +253,16 @@ interface AutocompleteSuggestion {
 interface MarginItem {
     /** The line, counted from 0. */
     val lineNumber: Int
+
     /** A category for the caller, for example "error". Not used for drawing. */
     val kind: String
+
     /** Shown when the pointer is over the icon. */
     val text: String
+
     /** The icon shown in the margin. */
     val icon: ImageVector
+
     /** The icon's colour. */
     val color: Color
 }

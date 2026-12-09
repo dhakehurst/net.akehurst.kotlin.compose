@@ -111,6 +111,7 @@ class CodeViewerStateHolder(
         _core.collectVisibleMarginItemsAsState(viewFirstLine, viewLastLine, lineScrollOffset, textLayoutResult)
 
     // useful helpers
+
     /** Replaces the whole text. */
     fun setNewText(text: String) = _core.setNewText(text)
 

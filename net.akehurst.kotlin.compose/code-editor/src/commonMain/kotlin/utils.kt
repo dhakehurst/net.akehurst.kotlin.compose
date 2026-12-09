@@ -47,6 +47,7 @@ object ComposeEditorUtils {
             //animator = underlineAnimator
         )
     }
+
     /** Draws the wavy underline of [TextDecorationStyle.SQUIGGLY]. */
     val SQUIGGLY by lazy {
         SquigglyUnderlineSpanPainter(

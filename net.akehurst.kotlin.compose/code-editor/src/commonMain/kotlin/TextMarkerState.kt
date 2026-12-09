@@ -24,13 +24,13 @@ import net.akehurst.kotlin.compose.editor.api.TextDecorationStyle
 /** A text marker: a style and an optional underline on a range of the text. */
 data class TextMarkerDefault(
     /** The position of the first marked character. */
-    val position:Int,
+    val position: Int,
     /** The number of marked characters. */
-    val length:Int,
+    val length: Int,
     /** The style of the marked text. */
-    val style:SpanStyle,
+    val style: SpanStyle,
     /** The underline of the marked text. */
-    val decoration:TextDecorationStyle
+    val decoration: TextDecorationStyle
 )
 
 /** The text markers of a view. */

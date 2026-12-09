@@ -9,8 +9,8 @@ import kotlin.math.min
 //data class Edge(val source: Node, val target: Node)
 //data class Graph(val nodes: List<Node>, val edges: List<Edge>)
 
-//data class Point(val x: Double, val y: Double)
 /** The result of [SugiyamaLayout.layoutGraph], in dp. */
+//data class Point(val x: Double, val y: Double)
 data class SugiyamaLayoutData<NT : Any>(
     /** Width of the area the layout takes. */
     val totalWidth: Double = 100.0,
@@ -27,6 +27,7 @@ data class SugiyamaLayoutData<NT : Any>(
 enum class EdgeRouting {
     /** A straight line from one node to the other. */
     DIRECT,
+
     /** Horizontal and vertical segments only, going around nodes that are not its ends ([OrthogonalEdgeRouter]). */
     RECTILINEAR,
     /**
@@ -41,8 +42,10 @@ enum class EdgeRouting {
 enum class EdgePriority {
     /** Fewest edge crossings. */
     FEWEST_CROSSINGS,
+
     /** Shortest edges. */
     SHORTEST_EDGES,
+
     /** Edges in the order given. */
     FIRST_COME_FIRST_SERVED
 }
@@ -54,6 +57,7 @@ enum class EdgePriority {
 enum class PortStrategy {
     /** Edges going in similar directions may share a connection point. */
     SHARED,
+
     /** Each edge gets its own connection point. */
     UNIQUE
 }
@@ -61,11 +65,11 @@ enum class PortStrategy {
 /** An edge for [SugiyamaLayout], between two of the caller's node objects. */
 data class SugiyamaEdge<NT>(
     /** The edge's id. */
-    val id:String,
+    val id: String,
     /** The node the edge starts at. */
-    val start:NT,
+    val start: NT,
     /** The node the edge ends at. */
-    val finish:NT
+    val finish: NT
 )
 
 private enum class ConnectionSide { TOP, BOTTOM, LEFT, RIGHT }

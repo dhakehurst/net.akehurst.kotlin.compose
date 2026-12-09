@@ -212,18 +212,24 @@ class AutocompleteStateCompose(
 
     /** Longest item text shown, in characters, longer ones end with an ellipsis; -1 for no limit. */
     var itemTextLength by mutableStateOf(-1)
+
     /** Longest item label shown, in characters, longer ones end with an ellipsis; -1 for no limit. */
     var itemLabelLength by mutableStateOf(-1)
+
     /** Not used by the list at present; it scrolls with [scrollState]. */
     val lazyListState = LazyListState()
+
     /** The list's scroll position. */
     val scrollState = ScrollState(0)
+
     /** The measured height of each item of the list, in pixels, used to scroll to the selected item. */
     val dropdownItemHeight = mutableListOf<Int>()
     override var isVisible by mutableStateOf(false)
     override var isLoading by mutableStateOf(true)
+
     /** The index of the selected item, or -1. */
     var selectedIndex by mutableStateOf<Int>(-1)
+
     /** The items of the list. */
     var items = mutableStateListOf<AutocompleteItem>()
 

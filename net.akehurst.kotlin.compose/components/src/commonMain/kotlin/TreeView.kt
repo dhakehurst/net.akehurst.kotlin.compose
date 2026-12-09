@@ -55,18 +55,22 @@ class TreeViewNode(
 ) {
     /** What the node's row shows. Default: its [id] as text. */
     var content: @Composable () -> Unit = { Text(text = id, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+
     /**
      * True when the node can be expanded (shows the expand icon). Its children come from [children] or
      * [fetchChildren].
      */
     var hasChildren: Boolean = false
+
     /**
      * Fetches the children when the node is expanded, for example lazily from a model. Null: [children] is used as it
      * is.
      */
     var fetchChildren: (suspend () -> List<TreeViewNode>)? = null
+
     /** The node's children. [fetchChildren] fills it when set. */
     var children = mutableStateFlowHolderOf<List<TreeViewNode>>(emptyList())
+
     /** True when the node's children are shown. Compose state. */
     var expanded by mutableStateOf(false)
 
@@ -114,8 +118,10 @@ class TreeViewStateHolder(
 
     /** The top level nodes. */
     var items = mutableStateFlowHolderOf(listOf(TreeViewNode("<no content>")))
+
     /** The scroll state of the tree's list. */
     val lazyListState = LazyListState()
+
     /** The selected node, or null. Compose state. */
     var selectedItem by mutableStateOf<TreeViewNode?>(null)
 

@@ -83,6 +83,7 @@ class MutableStateFlowHolder<T : Any?>(initialValue: T): MutableStateFlowHolderC
 
     /** The value as a `StateFlow`. */
     val stateFlow = _mutableStateFlow.asStateFlow()
+
     /** The current value. */
     val value get() = _mutableStateFlow.value
     override val contentFlow get() = stateFlow.flatMapLatest { fel -> eventsFor(fel) }
@@ -133,6 +134,7 @@ class MutableStateFlowHolder<T : Any?>(initialValue: T): MutableStateFlowHolderC
 
 /** A [MutableStateFlowHolderList] holding [initialValue]. */
 fun <E : Any?> mutableStateFlowHolderListOf(initialValue: List<E>) = MutableStateFlowHolderList<E>(initialValue)
+
 /**
  * Holds a list, each element in a holder of its own, and reports each change of an element with its index as the path.
  */
@@ -144,6 +146,7 @@ class MutableStateFlowHolderList<E : Any?>(initialValue: List<E>) : MutableState
 
     /** The current elements. */
     val value get() = _listFlow.value.map { v -> v.value }
+
     /** The element holders as a `StateFlow`; it changes when elements are added or removed. */
     val listStateFlow = _listFlow.stateFlow
     override val contentFlow: Flow<CompositeEvent>
@@ -234,6 +237,7 @@ class MutableStateFlowHolderList<E : Any?>(initialValue: List<E>) : MutableState
 
 /** A [MutableStateFlowHolderMap] holding [initialValue]. */
 fun <K : Any, V> mutableStateFlowHolderMapOf(initialValue: Map<K, V>) = MutableStateFlowHolderMap<K, V>(initialValue)
+
 /** Holds a map, each value in a holder of its own, and reports each change of a value with its key as the path. */
 class MutableStateFlowHolderMap<K : Any, V>(initialValue: Map<K, V>) : MutableStateFlowHolderComposite {
 
@@ -243,6 +247,7 @@ class MutableStateFlowHolderMap<K : Any, V>(initialValue: Map<K, V>) : MutableSt
 
     /** The current entries. */
     val value get() = _mapStateFlow.value.entries.associate { (k, v) -> Pair(k, v.value) }
+
     /** The value holders by key as a `StateFlow`; it changes when keys are added or removed. */
     val mapStateFlow = _mapStateFlow.stateFlow
     override val contentFlow: Flow<CompositeEvent>

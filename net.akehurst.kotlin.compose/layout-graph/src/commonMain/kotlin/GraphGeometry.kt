@@ -4,6 +4,7 @@ package net.akehurst.kotlin.compose.layout.graph
 data class GraphPoint(val x: Double, val y: Double) {
     /** This point moved by [other]. */
     operator fun plus(other: GraphPoint): GraphPoint = GraphPoint(x + other.x, y + other.y)
+
     /** This point moved back by [other]. */
     operator fun minus(other: GraphPoint): GraphPoint = GraphPoint(x - other.x, y - other.y)
 

@@ -46,10 +46,13 @@ data class GraphLayoutGraphState(
 ) {
     /** The nodes, by id. */
     val nodesById = mutableStateMapOf<String, GraphLayoutNode>()
+
     /** The edges, by id. */
     val edgesById = mutableStateMapOf<String, GraphLayoutEdge>()
+
     /** The nodes, as a list. */
     val nodes get() = nodesById.values.toList()
+
     /** The edges, as a list. */
     val edges get() = edgesById.values.toList()
 
@@ -103,6 +106,7 @@ data class GraphLayoutEdge(
 object GraphLayoutIcons {
 
     private var _Rectilinear: ImageVector? = null
+
     /** Icon for [EdgeRouting.RECTILINEAR]. */
     val Rectilinear: ImageVector
         get() {
@@ -170,6 +174,7 @@ object GraphLayoutIcons {
         }
 
     private var _Direct: ImageVector? = null
+
     /** Icon for [EdgeRouting.DIRECT]. */
     val Direct: ImageVector
         get() {
