@@ -44,7 +44,11 @@ data class BusRouterEdge(
     val sourceId: String,
     val targetId: String,
     val sourceKey: Any? = null,
-    val targetKey: Any? = null
+    val targetKey: Any? = null,
+    /** The sides of the source the edge may leave through (on a bus or not); null: any. */
+    val sourceSides: Set<BorderSide>? = null,
+    /** The sides of the target the edge may arrive at (on a bus or not); null: any. */
+    val targetSides: Set<BorderSide>? = null
 )
 
 data class BusRoutingResult(
@@ -165,11 +169,27 @@ class BusEdgeRouter(
         // Candidate buses: a node, a side, and the key of the edges' ends at that node.
         val candidates = mutableListOf<Candidate>()
         val candidateMembers = mutableMapOf<Triple<String, BorderSide, Any?>, Pair<MutableMap<String, String>, MutableSet<String>>>()
+
+        // The side of [otherId] a branch from a bus on [side] of [nodeId] arrives at.
+        fun arrivalSide(nodeId: String, otherId: String, side: BorderSide, hint: BusHint?): BorderSide = if (hint?.busAlongTrunk == true) {
+            val f = Frame(side)
+            val o = f.box(rectById.getValue(otherId))
+            sideOf(side, toLarger = o[2] > trunkV(f.box(rectById.getValue(nodeId)), hint), across = true)
+        } else {
+            opposite(side)
+        }
         eligible.forEach { e ->
-            listOf(Triple(e.sourceId, e.targetId, e.sourceKey), Triple(e.targetId, e.sourceId, e.targetKey)).forEach { (nodeId, otherId, key) ->
+            listOf(
+                Triple(e.sourceId, e.targetId, e.sourceKey) to (e.sourceSides to e.targetSides),
+                Triple(e.targetId, e.sourceId, e.targetKey) to (e.targetSides to e.sourceSides)
+            ).forEach { (end, allowed) ->
+                val (nodeId, otherId, key) = end
+                val (ownSides, otherSides) = allowed
                 val hint = hintsByNodeId[nodeId]
-                val sides = hint?.let { listOf(it.side) } ?: BorderSide.entries
-                sides.filter { admissible(nodeId, otherId, it, hint) }.forEach { side ->
+                val sides = (hint?.let { listOf(it.side) } ?: BorderSide.entries).filter { null == ownSides || it in ownSides }
+                sides.filter {
+                    admissible(nodeId, otherId, it, hint) && (null == otherSides || arrivalSide(nodeId, otherId, it, hint) in otherSides)
+                }.forEach { side ->
                     val entry = candidateMembers.getOrPut(Triple(nodeId, side, key)) { mutableMapOf<String, String>() to mutableSetOf() }
                     // Parallel edges to the same other node would draw on top of each other: keep the first.
                     if (otherId !in entry.first.values) {

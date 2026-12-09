@@ -40,7 +40,11 @@ data class RouterNode(
 data class RouterEdge(
     val id: String,
     val sourceId: String,
-    val targetId: String
+    val targetId: String,
+    /** When given, the route starts at this point and leaves the source straight out through its side. */
+    val sourceAnchor: EdgeEndAnchor? = null,
+    /** When given, the route ends at this point, coming straight in through its side of the target. */
+    val targetAnchor: EdgeEndAnchor? = null
 )
 
 /**
@@ -91,12 +95,7 @@ class OrthogonalEdgeRouter(
         fun exitDirection(id: String, otherId: String): Int? {
             val n = nodesById[id] ?: return null
             val host = n.borderHostId ?: return null
-            val outward = when (n.borderSide ?: return null) {
-                BorderSide.RIGHT -> 0
-                BorderSide.BOTTOM -> 1
-                BorderSide.LEFT -> 2
-                BorderSide.TOP -> 3
-            }
+            val outward = dirOf(n.borderSide ?: return null)
             val inward = otherId == host || host in ancestors(otherId)
             return if (inward) (outward + 2) % 4 else outward
         }
@@ -147,9 +146,11 @@ class OrthogonalEdgeRouter(
             val path = findPath(
                 source, target, obstacles, bands,
                 sourceNested.contains(edge.targetId) || targetNested.contains(edge.sourceId),
-                exitDirection(edge.sourceId, edge.targetId), exitDirection(edge.targetId, edge.sourceId),
+                edge.sourceAnchor?.let { dirOf(it.side) } ?: exitDirection(edge.sourceId, edge.targetId),
+                edge.targetAnchor?.let { dirOf(it.side) } ?: exitDirection(edge.targetId, edge.sourceId),
                 confine,
-                scratch
+                scratch,
+                edge.sourceAnchor?.point, edge.targetAnchor?.point
             )
             routes[edge.id] = path
         }
@@ -248,17 +249,25 @@ class OrthogonalEdgeRouter(
     private val dxs = intArrayOf(1, 0, -1, 0)
     private val dys = intArrayOf(0, 1, 0, -1)
 
-    /** The middle of the side of [r] that faces [dir]. */
-    private fun sideMiddle(r: Rect, dir: Int): GraphPoint = when (dir) {
-        0 -> GraphPoint(r.right, r.cy)
-        1 -> GraphPoint(r.cx, r.bottom)
-        2 -> GraphPoint(r.left, r.cy)
-        else -> GraphPoint(r.cx, r.top)
+    /** The direction going out of [side]. */
+    private fun dirOf(side: BorderSide): Int = when (side) {
+        BorderSide.RIGHT -> 0
+        BorderSide.BOTTOM -> 1
+        BorderSide.LEFT -> 2
+        BorderSide.TOP -> 3
     }
 
-    /** A point [distance] beyond the side of [r] that faces [dir]. */
-    private fun stub(r: Rect, dir: Int, distance: Double): GraphPoint =
-        sideMiddle(r, dir).let { (x, y) -> GraphPoint(x + dxs[dir] * distance, y + dys[dir] * distance) }
+    /** The middle of the side of [r] that faces [dir], or the point of that side in front of [at] when given. */
+    private fun sideMiddle(r: Rect, dir: Int, at: GraphPoint? = null): GraphPoint = when (dir) {
+        0 -> GraphPoint(r.right, at?.y ?: r.cy)
+        1 -> GraphPoint(at?.x ?: r.cx, r.bottom)
+        2 -> GraphPoint(r.left, at?.y ?: r.cy)
+        else -> GraphPoint(at?.x ?: r.cx, r.top)
+    }
+
+    /** A point [distance] beyond the side of [r] that faces [dir] (in front of [at] when given). */
+    private fun stub(r: Rect, dir: Int, distance: Double, at: GraphPoint? = null): GraphPoint =
+        sideMiddle(r, dir, at).let { (x, y) -> GraphPoint(x + dxs[dir] * distance, y + dys[dir] * distance) }
 
     /**
      * [sourceDir] and [targetDir], when given, fix the direction the route leaves the source in and
@@ -266,11 +275,20 @@ class OrthogonalEdgeRouter(
      * and ends with a straight piece out of that side.
      */
     private fun findPath(
-        source: Rect, target: Rect, obstacles: List<Rect>, bands: List<Pair<Rect, Rect>>, nested: Boolean,
-        sourceDir: Int? = null, targetDir: Int? = null,
+        source: Rect,
+        target: Rect,
+        obstacles: List<Rect>,
+        bands: List<Pair<Rect, Rect>>,
+        nested: Boolean,
+        sourceDir: Int? = null,
+        targetDir: Int? = null,
         /** When given, the route may not leave this rectangle. */
         confine: Rect? = null,
-        scratch: SearchScratch = SearchScratch()
+        scratch: SearchScratch = SearchScratch(),
+        /** With [sourceDir]: the route starts here instead of the middle of the side. */
+        sourceAt: GraphPoint? = null,
+        /** With [targetDir]: the route ends here instead of the middle of the side. */
+        targetAt: GraphPoint? = null
     ): List<GraphPoint> {
         val inflated = obstacles.map { it.inflate(margin) }
         val xs = mutableSetOf<Double>()
@@ -280,9 +298,11 @@ class OrthogonalEdgeRouter(
             xs.add(r.left - margin); xs.add(r.right + margin)
             ys.add(r.top - margin); ys.add(r.bottom + margin)
         }
-        val startPoint = sourceDir?.let { stub(source, it, margin) } ?: GraphPoint(source.cx, source.cy)
-        val endPoint = targetDir?.let { stub(target, it, margin) } ?: GraphPoint(target.cx, target.cy)
-        listOfNotNull(sourceDir?.let { stub(source, it, 2 * margin) }, targetDir?.let { stub(target, it, 2 * margin) }, startPoint, endPoint)
+        val startPoint = sourceDir?.let { stub(source, it, margin, sourceAt) } ?: GraphPoint(source.cx, source.cy)
+        val endPoint = targetDir?.let { stub(target, it, margin, targetAt) } ?: GraphPoint(target.cx, target.cy)
+        val sourceStub = sourceDir?.let { stub(source, it, 2 * margin, sourceAt) }
+        val targetStub = targetDir?.let { stub(target, it, 2 * margin, targetAt) }
+        listOfNotNull(sourceStub, targetStub, startPoint, endPoint)
             .forEach { (x, y) -> xs.add(x); ys.add(y) }
         inflated.forEach { r -> xs.add(r.left); xs.add(r.right); ys.add(r.top); ys.add(r.bottom) }
         bands.forEach { (outer, inner) ->
@@ -407,7 +427,7 @@ class OrthogonalEdgeRouter(
         if (end < 0) {
             // No free path: fall back to a single bend.
             val fallback = listOf(startPoint, GraphPoint(endPoint.x, startPoint.y), endPoint)
-            return clipEnds(fallback, source, target, sourceDir, targetDir)
+            return clipEnds(fallback, source, target, sourceDir, targetDir, sourceAt, targetAt)
         }
         val points = mutableListOf<GraphPoint>()
         var cur = end
@@ -416,7 +436,7 @@ class OrthogonalEdgeRouter(
             cur = prev(cur)
         }
         points.reverse()
-        return clipEnds(simplify(points), source, target, sourceDir, targetDir)
+        return clipEnds(simplify(points), source, target, sourceDir, targetDir, sourceAt, targetAt)
     }
 
     /**
@@ -507,19 +527,25 @@ class OrthogonalEdgeRouter(
 
     /**
      * Moves the first and last point from the node centres to the node borders. An end with a fixed
-     * direction already starts outside the node, so the middle of that side is added in front of it.
+     * direction already starts outside the node, so the middle of that side (or the given end point) is added
+     * in front of it.
      */
     private fun clipEnds(
-        points: List<GraphPoint>, source: Rect, target: Rect,
-        sourceDir: Int? = null, targetDir: Int? = null
+        points: List<GraphPoint>,
+        source: Rect,
+        target: Rect,
+        sourceDir: Int? = null,
+        targetDir: Int? = null,
+        sourceAt: GraphPoint? = null,
+        targetAt: GraphPoint? = null
     ): List<GraphPoint> {
         if (points.size < 2) return points
         val result = points.toMutableList()
-        if (sourceDir == null) result[0] = exitPoint(points[0], points[1], source) else result.add(0, sideMiddle(source, sourceDir))
+        if (sourceDir == null) result[0] = exitPoint(points[0], points[1], source) else result.add(0, sourceAt ?: sideMiddle(source, sourceDir))
         if (targetDir == null) {
             result[result.lastIndex] = exitPoint(points[points.lastIndex], points[points.lastIndex - 1], target)
         } else {
-            result.add(sideMiddle(target, targetDir))
+            result.add(targetAt ?: sideMiddle(target, targetDir))
         }
         return simplify(result)
     }

@@ -62,6 +62,13 @@ data class ChildLayoutResult(
  */
 fun interface ChildLayoutAlgorithm {
     fun layout(input: ChildLayoutInput): ChildLayoutResult
+
+    /**
+     * Which way the graph level flows, for the [FlowSide]s of its nodes
+     * ([GraphLayoutCompoundNode.incomingSides], [GraphLayoutCompoundNode.outgoingSides]) and for
+     * [LocalLayerDirection]. Layouts without a direction count as [LayerDirection.TOP_DOWN].
+     */
+    val layerDirection: LayerDirection get() = LayerDirection.TOP_DOWN
 }
 
 /** Which way the layers of a [SugiyamaChildLayout] follow each other. */
@@ -86,6 +93,8 @@ data class SugiyamaChildLayout(
      */
     val direction: LayerDirection = LayerDirection.TOP_DOWN
 ) : ChildLayoutAlgorithm {
+
+    override val layerDirection: LayerDirection get() = direction
 
     companion object {
         val DEFAULT = SugiyamaChildLayout(layerSpacing = 100.0, nodeSpacing = 100.0, edgeRouting = EdgeRouting.DIRECT)

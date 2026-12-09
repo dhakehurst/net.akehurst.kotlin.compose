@@ -249,13 +249,74 @@ data class GraphLayoutCompoundNode(
      */
     val ports: List<GraphLayoutCompoundPort> = emptyList(),
     /** The node's outline inside its bounding box: edge ends stop at it and its ports sit on it. */
-    val outline: NodeOutline = NodeOutline.Rectangle
+    val outline: NodeOutline = NodeOutline.Rectangle,
+
+    /**
+     * The sides of this node that the ends of edges targeting it may attach to, relative to the layer direction
+     * of the graph level the node is in (see [FlowSide]). Null: any side, as the router chooses.
+     * Several ends on one side are spread along it. It does not apply to edges to the node's ports.
+     */
+    val incomingSides: Set<FlowSide>? = null,
+
+    /** As [incomingSides], for the ends of edges whose source is this node. */
+    val outgoingSides: Set<FlowSide>? = null,
+
+    /**
+     * True: [widthHint] and [heightHint] are given for [LayerDirection.TOP_DOWN] and are swapped when the graph
+     * level the node is in is [LayerDirection.LEFT_RIGHT] (for example a fork bar, wide across a downward flow).
+     * Content can also follow the direction itself with [LocalLayerDirection].
+     */
+    val hintsFollowFlow: Boolean = false
 ) {
     val metadata: MutableMap<String, String> = mutableMapOf()
 }
 
 /** A side of a node's border. */
 enum class BorderSide { TOP, RIGHT, BOTTOM, LEFT }
+
+/**
+ * A side of a node relative to the [LayerDirection] of the graph level the node is in
+ * ([ChildLayoutAlgorithm.layerDirection]).
+ *
+ * | FlowSide        | TOP_DOWN | LEFT_RIGHT |
+ * |-----------------|----------|------------|
+ * | UPSTREAM        | TOP      | LEFT       |
+ * | DOWNSTREAM      | BOTTOM   | RIGHT      |
+ * | LEFT_OF_FLOW    | LEFT     | TOP        |
+ * | RIGHT_OF_FLOW   | RIGHT    | BOTTOM     |
+ *
+ * LEFT_RIGHT is TOP_DOWN with x and y swapped, so the sides across the flow keep the order of the nodes
+ * in a layer: the side where a TOP_DOWN layer starts (LEFT) becomes the side where a LEFT_RIGHT layer starts (TOP).
+ */
+enum class FlowSide {
+    /** The side the flow comes from. */
+    UPSTREAM,
+
+    /** The side the flow goes to. */
+    DOWNSTREAM,
+
+    /** The side across the flow where the nodes of a layer start. */
+    LEFT_OF_FLOW,
+
+    /** The side across the flow where the nodes of a layer end. */
+    RIGHT_OF_FLOW;
+
+    /** The side of the node's border this is, for [direction]. */
+    fun toBorderSide(direction: LayerDirection): BorderSide = when (direction) {
+        LayerDirection.TOP_DOWN -> when (this) {
+            UPSTREAM -> BorderSide.TOP
+            DOWNSTREAM -> BorderSide.BOTTOM
+            LEFT_OF_FLOW -> BorderSide.LEFT
+            RIGHT_OF_FLOW -> BorderSide.RIGHT
+        }
+        LayerDirection.LEFT_RIGHT -> when (this) {
+            UPSTREAM -> BorderSide.LEFT
+            DOWNSTREAM -> BorderSide.RIGHT
+            LEFT_OF_FLOW -> BorderSide.TOP
+            RIGHT_OF_FLOW -> BorderSide.BOTTOM
+        }
+    }
+}
 
 /** Where a border node sits relative to its host's border line. */
 enum class BorderPlacement {

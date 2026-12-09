@@ -46,6 +46,13 @@ data class NodePortReach(
  */
 val LocalNodePortReach = compositionLocalOf { NodePortReach.NONE }
 
+/**
+ * The [LayerDirection] of the graph level the node whose content is being composed is in
+ * ([ChildLayoutAlgorithm.layerDirection]), for example so a fork or join bar can draw itself across the flow.
+ * [CompoundGraphLayoutView] provides it to each node's content; elsewhere it is [LayerDirection.TOP_DOWN].
+ */
+val LocalLayerDirection = compositionLocalOf { LayerDirection.TOP_DOWN }
+
 /** The ports of each node in [layoutResult], keyed by the id of the node they are on. */
 internal fun portsByHostId(layoutResult: CompoundLayoutResult): Map<String, List<CompoundNodeLayout>> =
     layoutResult.nodeLayoutsById.values.filter { null != it.borderHostId }.groupBy { it.borderHostId!! }
@@ -229,6 +236,7 @@ internal fun NodeContent(
         val reach = portReachInside(node, ports, layoutResult.portLabelBoundsById).map { with(density) { it.toFloat().toDp() } }
         NodePortReach(top = reach[0], right = reach[1], bottom = reach[2], left = reach[3])
     }
+    val layerDirection = layoutResult.graphLayoutsById[node.ownerGraphId]?.childLayout?.layerDirection ?: LayerDirection.TOP_DOWN
     val alpha = nodeAlpha[node.nodeId] ?: 1f
     val alphaModifier = if (alpha < 1f) Modifier.graphicsLayer(alpha = alpha) else Modifier
     if (node.isContainer) {
@@ -324,7 +332,7 @@ internal fun NodeContent(
                     nodeCoordinatesById[node.nodeId] = coordinates
                 }
         ) {
-            CompositionLocalProvider(LocalNodePortReach provides portReach) {
+            CompositionLocalProvider(LocalNodePortReach provides portReach, LocalLayerDirection provides layerDirection) {
                 if (content != null) content(children) else MissingNodeContent(node.nodeId)
             }
         }
@@ -337,7 +345,7 @@ internal fun NodeContent(
                     nodeCoordinatesById[node.nodeId] = coordinates
                 }
         ) {
-            CompositionLocalProvider(LocalNodePortReach provides portReach) {
+            CompositionLocalProvider(LocalNodePortReach provides portReach, LocalLayerDirection provides layerDirection) {
                 if (content != null) content {} else MissingNodeContent(node.nodeId)
             }
         }
