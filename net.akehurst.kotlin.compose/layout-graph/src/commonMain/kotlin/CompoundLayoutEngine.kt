@@ -105,7 +105,8 @@ data class CompoundLayoutResult(
     val edgeEndpointsByEdgeId: Map<String, Pair<String, String>> = emptyMap(),
     /**
      * Where the ends of edges at nodes that limit their sides ([GraphLayoutCompoundNode.incomingSides],
-     * [GraphLayoutCompoundNode.outgoingSides]) attach, by edge id. Edges without such an end are not in it.
+     * [GraphLayoutCompoundNode.outgoingSides]) attach, by edge id, after routing (the router can move an end along
+     * its side, see [OrthogonalEdgeRouter.endSymbolGap]). Edges without such an end are not in it.
      */
     val edgeEndAnchorsByEdgeId: Map<String, EdgeEndAnchors> = emptyMap(),
     /** For [EdgeRouting.BUS]: the edges drawn with a shared trunk and bus. */

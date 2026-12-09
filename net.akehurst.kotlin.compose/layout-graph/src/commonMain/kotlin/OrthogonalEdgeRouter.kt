@@ -57,7 +57,9 @@ data class RouterEdge(
  *
  * The search runs over a sparse grid made of the obstacle borders (plus [margin]) and the
  * node centre lines, and minimises length plus a cost per bend. Edges that share a segment
- * are then pushed apart by [edgeSpacing]. The result is deterministic for identical input.
+ * are then pushed apart by [edgeSpacing], in an order that avoids crossings where they part, and never into a
+ * node; ends with end symbols on one side of a node are spaced by the symbols' widths ([endSymbolGap]).
+ * The result is deterministic for identical input.
  */
 class OrthogonalEdgeRouter(
     val margin: Double = 12.0,

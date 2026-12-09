@@ -333,10 +333,19 @@ View options of `CompoundGraphLayoutView` (all default to the earlier look and b
   `CENTRE` (zoom 1, centred), or `FIT_AND_CENTRE` (zoomed out so the graph fits, never zoomed in beyond 1,
   and not below `minZoom`, then centred). The view calls `updateView` with the placement
   until the user pans or zooms.
-- `options.avoidLabelOverlap: Boolean = true` — an edge label that would overlap an earlier edge label slides along
-  its own edge to the nearest place where it overlaps no label and no leaf node. Labels that do not overlap
+- `options.avoidLabelOverlap: Boolean = true` — an edge label on its line that would overlap an earlier edge label slides along
+  its own edge to the nearest place where it overlaps no label and no leaf node (a label beside its line moves as
+  described under `endLabelPlacement`). Labels that do not overlap
   are not moved. The layout does not reserve space for labels, so in a tight layout a moved label can still
   cover part of another edge's line.
+- `options.endLabelPlacement: EdgeLabelPlacement = BESIDE_LINE` (since 2.4.10) — where `START` and `END` labels go.
+  `BESIDE_LINE` puts each beside its line near its end, as UML draws association end texts (role names, multiplicities):
+  the label starts a small gap (4 dp) along the line from the end, keeps half the end symbol's width plus the gap
+  from the line, and goes above a horizontal line or right of a vertical one, else on the other side, else further out
+  or further along, wherever it crosses no edge segment (its own included), node or earlier label. `ON_LINE` keeps the
+  earlier placement: on the line, 18 dp from the end.
+- `options.middleLabelPlacement: EdgeLabelPlacement = ON_LINE` (since 2.4.10) — where `MIDDLE` labels go: on the line
+  at its middle (sliding with `avoidLabelOverlap`), or `BESIDE_LINE`, beside the middle by the same rules as end labels.
 - `options.directEdgeEndGap: Dp = 2.dp` — for `EdgeRouting.DIRECT`, the gap between each edge end and the drawn node border.
 
 Since 2.4.10:
@@ -514,6 +523,11 @@ To keep endpoint clipping deterministic across JVM/JS/Wasm, use the following ru
 - **Rectilinear default anchor**: choose the closest border side center to the first/last orthogonal segment direction.
 - **Rectilinear ties**: if equal distance/score, break ties by side priority `RIGHT, BOTTOM, LEFT, TOP`, then by stable node ID.
 - **Parallel-edge separation**: apply deterministic slot offsets indexed by stable edge ID ordering to avoid stacked endpoints.
+
+`RECTILINEAR` spacing of shared segments and edge ends (`OrthogonalEdgeRouter`, since 2.4.10):
+- Segments of different edges that lie on one line and overlap are spread `edgeSpacing` (8 dp) apart around the line. They are ordered so that the edges do not cross where they turn off the line: an edge that turns to the left (or up) goes on that side, the sooner it turns the further out; then by edge id.
+- Spreading never moves a segment, or the segments it joins, into a node (an obstacle of the edge, or its own source or target), off its end node, or out of the container it is routed in. The group is then shifted along the line, one `edgeSpacing` at a time, to the nearest place where nothing enters a node; for a group of up to 5 edges, other orders are tried next. Where nothing works, only the segments that can move do.
+- Edge ends with an end symbol that share a side of a node are at least half of each symbol's width (across the edge, stroke included) plus `endSymbolGap` (4 dp) apart, and at least `edgeSpacing`; pairs of ends without symbols keep their spacing. The ends move as little as possible along the side, in their order, and stay on it; an end whose move would take its route into a node, or along another edge's route, stays where it is. The engine passes the symbol widths from `GraphLayoutEdgeContent.startSymbol`/`endSymbol`, and `CompoundLayoutResult.edgeEndAnchorsByEdgeId` gives where anchored ends finally are.
 - **Output normalization**: snap values with absolute magnitude `< epsilon` to `0.0` to reduce floating-point drift in snapshots.
 
 ### 7.5 Routing preferences by `SugiyamaChildLayout` preset

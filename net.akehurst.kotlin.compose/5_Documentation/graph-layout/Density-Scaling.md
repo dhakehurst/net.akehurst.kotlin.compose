@@ -32,7 +32,7 @@ At 1x density nothing changed: every demo render is pixel-identical to before.
 |---|---|---|
 | `SugiyamaChildLayout` (`ChildLayoutAlgorithm.kt`) | `layerSpacing`, `nodeSpacing` | 100 / 100 (`DEFAULT`); the presets use 70 to 130 |
 | `SugiyamaLayout` (`SugiyamaLayout.kt`) | `layerSpacing`, `nodeSpacing` | 100 / 100 |
-| `OrthogonalEdgeRouter` (`OrthogonalEdgeRouter.kt`) | `margin`, `edgeSpacing` | 12 / 8 |
+| `OrthogonalEdgeRouter` (`OrthogonalEdgeRouter.kt`) | `margin`, `edgeSpacing`, `endSymbolGap` | 12 / 8 / 4 |
 | `CompoundLayoutConfig` (`CompoundLayoutEngine.kt`) | `defaultNodeWidth`, `defaultNodeHeight` | 100 / 56 |
 | `CompoundLayoutConfig` | `defaultPortWidth`, `defaultPortHeight` | 20 / 20 |
 | `CompoundLayoutConfig` | `defaultContainerChildHostMetrics` (fallback insets) | 12, 24, 12, 12 |
