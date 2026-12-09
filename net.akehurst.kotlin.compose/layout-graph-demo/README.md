@@ -5,8 +5,8 @@ Compose Desktop demo of the compound graph layout in `layout-graph`. Not publish
 ## Features
 
 - Scenario picker with fixed scenario IDs: flat and nested graphs, collapsed containers, UML-like and state-like
-  diagrams, ports (also on ports), dashed edges, bus routing, node outlines, port labels, fork and join bars. The
-  list is in `DemoScenarios.all`; the Implementation Plan's "Scenario corpus" describes each one.
+  diagrams, ports (also on ports), dashed edges, bus routing, node outlines, port labels, fork and join bars,
+  edges on edges. The list is in `DemoScenarios.all`; the Implementation Plan's "Scenario corpus" describes each one.
 - Ladder diagram scenarios (`LadderDemoScenarios`), drawn with `LadderLayoutView`.
 - Live layout using `CompoundGraphLayoutView`.
 - Layout preset selector (`DemoLayoutPresets.kt`: the scenario's own layout or one of the presets, and an edge

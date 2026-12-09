@@ -61,7 +61,7 @@
 | 6.4 Collapse/expand behavior | Default policy + runtime state + hidden descendant handling | Step 5 |
 | 6.5 Cross-container edges | Boundary-attached, readable cross-container routing | Step 4 |
 | 7 Routing and ports | Routing modes, boundary ports, multi-edge separation | Step 4, Step 6 |
-| 7.6 Ports, 7.7 Edge end sides | Ports, outlines, port labels, restricted edge end sides | Added after the plan (2.4.10), no step |
+| 7.6 Ports, 7.7 Edge end sides, 7.8 Edges on edges | Ports, outlines, port labels, restricted edge end sides, edges that end on other edges | Added after the plan (2.4.10), no step |
 | 8 Layout quality criteria | Readability, hierarchy clarity, crossing/bend reduction | Step 3, Step 4, Step 6 |
 | 9 Phase 6 refinement | Presets + spacing/alignment tuning | Step 6 |
 | 9 Phase 7 hardening | Determinism, incremental recompute, perf/memory baselines | Step 7 |
@@ -311,6 +311,8 @@ The scenarios as implemented in `layout-graph-demo` (`DemoScenarios.all`, number
 24. `port_labels`: port labels inside and outside.
 25. `fork_join_top_down`: edge end sides on fork and join bars.
 26. `fork_join_left_right`: the same, left to right.
+27. `edges_on_edges`: edges that end on other edges (association class, comment, {xor}).
+28. `edges_on_edges_direct`: the same with `EdgeRouting.DIRECT`.
 
 Ladder diagrams have their own scenarios (`LadderDemoScenarios`). The draft scenarios `package_like_dependencies`, `series_parallel_subregion` and `multi_edge_channel` were not made.
 
