@@ -20,7 +20,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -91,18 +90,43 @@ internal fun segmentCrossesBox(a: Offset, b: Offset, r: Rect): Boolean {
     val top = r.top + 0.5f
     val right = r.right - 0.5f
     val bottom = r.bottom - 0.5f
-    // Liang-Barsky clipping of the segment to the box.
-    var t0 = 0f
-    var t1 = 1f
-    var outside = left >= right || top >= bottom
     val dx = b.x - a.x
     val dy = b.y - a.y
-    listOf(-dx to a.x - left, dx to right - a.x, -dy to a.y - top, dy to bottom - a.y).forEach { (p, q) ->
-        when {
-            0f == p -> outside = outside || 0f > q
-            0f > p -> t0 = max(t0, q / p)
-            else -> t1 = min(t1, q / p)
-        }
+    // Liang-Barsky clipping: the part of the segment, from t0 to t1, between each pair of sides.
+    var t0 = 0f
+    var t1 = 1f
+    var inside = left < right && top < bottom
+    if (0f == dx) {
+        inside = inside && a.x in left..right
+    } else {
+        val ta = (left - a.x) / dx
+        val tb = (right - a.x) / dx
+        t0 = maxOf(t0, minOf(ta, tb))
+        t1 = minOf(t1, maxOf(ta, tb))
     }
-    return !outside && t0 < t1
+    if (0f == dy) {
+        inside = inside && a.y in top..bottom
+    } else {
+        val ta = (top - a.y) / dy
+        val tb = (bottom - a.y) / dy
+        t0 = maxOf(t0, minOf(ta, tb))
+        t1 = minOf(t1, maxOf(ta, tb))
+    }
+    return inside && t0 < t1
+}
+
+/**
+ * The [segments] that a label beside [l]'s route can reach: those near the route's bounding box, by the label's size,
+ * its clearance and how far out it may go ([step] at a time).
+ */
+internal fun segmentsNear(l: EdgeLabelToPlace, segments: List<Pair<Offset, Offset>>, step: Float): List<Pair<Offset, Offset>> {
+    if (l.route.isEmpty()) return emptyList()
+    val reach = l.width + l.height + l.clearance + (BESIDE_OUT_STEPS + 1) * step
+    val left = l.route.minOf { it.x }.toFloat() - reach
+    val right = l.route.maxOf { it.x }.toFloat() + reach
+    val top = l.route.minOf { it.y }.toFloat() - reach
+    val bottom = l.route.maxOf { it.y }.toFloat() + reach
+    return segments.filter { (a, b) ->
+        minOf(a.x, b.x) <= right && maxOf(a.x, b.x) >= left && minOf(a.y, b.y) <= bottom && maxOf(a.y, b.y) >= top
+    }
 }

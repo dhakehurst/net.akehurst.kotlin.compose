@@ -158,10 +158,12 @@ internal fun placeEdgeLabels(
     val gap = step.coerceAtLeast(1f)
     return labels.map { l ->
         if (EdgeLabelPlacement.BESIDE_LINE == l.placement) {
+            val near = segmentsNear(l, segments, gap)
+
             // Free of labels, nodes and edges at level 0; of labels and nodes at 1; of labels at 2.
             fun fitsBeside(b: Rect, level: Int) = placed.none { it.hits(b) } &&
                 (2 <= level || obstacles.none { it.hits(b) }) &&
-                (1 <= level || segments.none { (a, z) -> segmentCrossesBox(a, z, b.inflate(gap / 2f)) })
+                (1 <= level || near.none { (a, z) -> segmentCrossesBox(a, z, b.inflate(gap / 2f)) })
             val centre = (0..2).firstNotNullOfOrNull { level ->
                 besideCandidates(l, step, gap).firstOrNull { fitsBeside(box(it, l), level) }
             } ?: l.defaultCentre

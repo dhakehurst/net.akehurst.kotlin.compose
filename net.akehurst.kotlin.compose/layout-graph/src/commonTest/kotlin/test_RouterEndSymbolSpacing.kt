@@ -16,6 +16,7 @@
 
 package net.akehurst.kotlin.compose.layout.graph
 
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -67,5 +68,41 @@ class test_RouterEndSymbolSpacing {
     fun ends_without_symbols_keep_the_edge_spacing() {
         val xs = listOf("Car.g", "Owns", "Bicycle.g").map { route(0.0).getValue(it).last().x }
         assertEquals(listOf(142.0, 150.0, 158.0), xs)
+    }
+
+    @Test
+    fun a_straight_edge_moved_at_one_end_keeps_the_spacing_at_its_other_end() {
+        // A straight edge e from A down to B, with a symbol at each end. g leaves A's bottom just left of e and f
+        // arrives at B's top just right of e, both with symbols, so both sides need spreading and moving e at one
+        // side also moves its other end.
+        val rect = { x: Double, y: Double, w: Double, h: Double -> OrthogonalEdgeRouter.Rect(x, y, x + w, y + h) }
+        val rects = mapOf(
+            "A" to rect(0.0, 0.0, 100.0, 40.0),
+            "B" to rect(0.0, 200.0, 100.0, 40.0),
+            "C" to rect(200.0, 100.0, 40.0, 40.0),
+            "D" to rect(300.0, 300.0, 40.0, 40.0),
+        )
+        val routes = mapOf(
+            "e" to listOf(GraphPoint(50.0, 40.0), GraphPoint(50.0, 200.0)),
+            "f" to listOf(GraphPoint(200.0, 120.0), GraphPoint(55.0, 120.0), GraphPoint(55.0, 200.0)),
+            "g" to listOf(GraphPoint(45.0, 40.0), GraphPoint(45.0, 80.0), GraphPoint(320.0, 80.0), GraphPoint(320.0, 300.0)),
+        )
+        val edges = listOf(
+            RouterEdge("e", "A", "B", sourceEndWidth = triangle, targetEndWidth = triangle),
+            RouterEdge("f", "C", "B", targetEndWidth = triangle),
+            RouterEdge("g", "A", "D", sourceEndWidth = triangle),
+        )
+        val keepOut = edges.associate { e ->
+            e.id to OrthogonalEdgeRouter.KeepOut(
+                rects.filterKeys { it != e.sourceId && it != e.targetId }.values.toList() + rects.getValue(e.sourceId) + rects.getValue(e.targetId),
+                rects.getValue(e.sourceId), rects.getValue(e.targetId), null
+            )
+        }
+        val result = RouteSpreader(8.0, 4.0).spreadEnds(routes, edges, rects, keepOut)
+        val wanted = triangle + 4.0
+        val atA = abs(result.getValue("e").first().x - result.getValue("g").first().x)
+        val atB = abs(result.getValue("e").last().x - result.getValue("f").last().x)
+        assertTrue(atA >= wanted - 1e-6, "ends at A's bottom are $atA apart: $result")
+        assertTrue(atB >= wanted - 1e-6, "ends at B's top are $atB apart: $result")
     }
 }

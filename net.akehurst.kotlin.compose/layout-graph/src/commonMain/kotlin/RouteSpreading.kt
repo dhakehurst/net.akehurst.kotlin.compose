@@ -29,6 +29,9 @@ private const val EPS = 1e-6
 /** Larger than any coordinate, so that which way an edge turns counts before where it turns. */
 private const val SIDE_SCORE_RANGE = 1e7
 
+/** At most this many passes over the node sides when spreading edge ends. */
+private const val MAX_END_PASSES = 4
+
 /** Groups of shared segments up to this size may be put in another order to keep them out of nodes. */
 private const val MAX_REORDERED_GROUP = 5
 
@@ -58,11 +61,23 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
     ): Map<String, List<GraphPoint>> {
         if (edges.none { 0.0 < it.sourceEndWidth || 0.0 < it.targetEndWidth }) return routes
         val mutable = routes.toMutableMap()
-        endsBySide(routes, edges, rectById, keepOutById).entries.sortedBy { "${it.key.first}:${it.key.second}" }.forEach { (key, ends) ->
-            if (2 <= ends.size && ends.any { 0.0 < it.width }) {
-                val horizontal = BorderSide.TOP == key.second || BorderSide.BOTTOM == key.second
-                spreadSide(mutable, rectById.getValue(key.first), horizontal, ends, keepOutById)
+        val keys = endsBySide(routes, edges, rectById, keepOutById)
+            .filterValues { ends -> 2 <= ends.size && ends.any { 0.0 < it.width } }
+            .keys.sortedBy { "${it.first}:${it.second}" }
+        // A straight route moves at both ends, so spreading one side can change another: the ends are read afresh
+        // for each side, and the sides are spread again until nothing moves (a few passes at most).
+        var pass = 0
+        var changed = true
+        while (changed && MAX_END_PASSES > pass) {
+            changed = false
+            keys.forEach { key ->
+                val ends = endsBySide(mutable, edges, rectById, keepOutById)[key].orEmpty()
+                if (2 <= ends.size) {
+                    val horizontal = BorderSide.TOP == key.second || BorderSide.BOTTOM == key.second
+                    changed = spreadSide(mutable, rectById.getValue(key.first), horizontal, ends, keepOutById) || changed
+                }
             }
+            pass++
         }
         return mutable
     }
@@ -92,19 +107,26 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         return result
     }
 
-    /** Spreads the [ends] on one side of [r] (along x when [horizontal]), changing [routes]. */
+    /** Spreads the [ends] on one side of [r] (along x when [horizontal]), changing [routes]; whether any end moved. */
     private fun spreadSide(
         routes: MutableMap<String, List<GraphPoint>>,
         r: Rect,
         horizontal: Boolean,
         ends: List<RouteEnd>,
         keepOutById: Map<String, KeepOut>
-    ) {
+    ): Boolean {
+        var changed = false
         val sorted = ends.sortedWith(compareBy<RouteEnd>({ it.along }, { it.edgeId }, { it.isSource }))
         val gaps = sorted.zipWithNext { a, b ->
             if (0.0 == a.width && 0.0 == b.width) 0.0 else max(edgeSpacing, (a.width + b.width) / 2.0 + endSymbolGap)
         }
-        val wanted = spreadKeepingOrder(sorted.map { it.along }, gaps, if (horizontal) r.left else r.top, if (horizontal) r.right else r.bottom)
+        // Inside the side, keeping the first and last symbol on it where there is room.
+        val lo = if (horizontal) r.left else r.top
+        val hi = if (horizontal) r.right else r.bottom
+        val insetLo = lo + sorted.first().width / 2.0
+        val insetHi = hi - sorted.last().width / 2.0
+        val fitsInset = gaps.sum() <= insetHi - insetLo
+        val wanted = spreadKeepingOrder(sorted.map { it.along }, gaps, if (fitsInset) insetLo else lo, if (fitsInset) insetHi else hi)
         sorted.forEachIndexed { i, end ->
             val delta = wanted[i] - end.along
             val before = routes.getValue(end.edgeId)
@@ -120,8 +142,10 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
             val noNewSharing = sharedLength(after, from, to, others) <= sharedLength(before, from, to, others) + EPS
             if (EPS <= abs(delta) && noNewSharing && keepsOut(keepOutById.getValue(end.edgeId), before, after, from, to)) {
                 routes[end.edgeId] = after
+                changed = true
             }
         }
+        return changed
     }
 
     /**
@@ -167,7 +191,11 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
             .map { it.key to it.value }
         val n = byEdge.size
         fun offset(slot: Int, shift: Int) = (slot - (n - 1) / 2.0 + shift) * edgeSpacing
-        fun fits(order: List<Int>, shift: Int) = order.withIndex().all { (slot, k) -> canMove(byEdge[k].first, byEdge[k].second, offset(slot, shift)) }
+        // Whether edge k can move to a slot depends only on the slot plus the shift: worked out once each.
+        val canMoveTo = mutableMapOf<Pair<Int, Int>, Boolean>()
+        fun fits(order: List<Int>, shift: Int) = order.withIndex().all { (slot, k) ->
+            canMoveTo.getOrPut(k to slot + shift) { canMove(byEdge[k].first, byEdge[k].second, offset(slot, shift)) }
+        }
         val shifts = (0..n).flatMap { if (0 == it) listOf(0) else listOf(-it, it) }
         // The usual order first, at the nearest shift; then other orders, for a short group.
         val orders = sequenceOf(byEdge.indices.toList()) +
@@ -200,16 +228,16 @@ private fun permutations(n: Int): Sequence<List<Int>> = sequence {
 
 /**
  * Whether [after], a changed copy of the route [before] whose segments [from] to [to] (clamped) changed, stays out
- * of the nodes of [keepOut] (compared with [before], so a route that already goes through one, such as the
- * fallback, can still change), keeps its ends on its nodes and stays in its confining container.
+ * of the nodes of [keepOut] (it may still cross a node that [before] crosses there, such as the fallback route does,
+ * but no other), keeps its ends on its nodes and stays in its confining container.
  */
 private fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>, from: Int, to: Int): Boolean {
     val first = max(0, from)
     val last = min(after.size - 2, to)
-    fun crossings(pts: List<GraphPoint>) = (first..last).sumOf { j -> keepOut.rects.count { it.crossedBy(pts[j], pts[j + 1], EPS) } }
+    fun crossed(pts: List<GraphPoint>) = (first..last).flatMap { j -> keepOut.rects.filter { it.crossedBy(pts[j], pts[j + 1], EPS) } }.toSet()
     fun endsOn(pts: List<GraphPoint>) = keepOut.source.containsClosed(pts.first(), EPS) && keepOut.target.containsClosed(pts.last(), EPS)
     fun confined(pts: List<GraphPoint>) = keepOut.confine?.let { c -> (first..last + 1).all { c.containsClosed(pts[it], EPS) } } ?: true
-    return crossings(after) <= crossings(before) &&
+    return crossed(before).containsAll(crossed(after)) &&
         (endsOn(after) || !endsOn(before)) &&
         (confined(after) || !confined(before))
 }
