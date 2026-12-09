@@ -103,6 +103,11 @@ data class CompoundLayoutResult(
     val graphLayoutsById: Map<String, CompoundGraphLayout>,
     val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,
     val edgeEndpointsByEdgeId: Map<String, Pair<String, String>> = emptyMap(),
+    /**
+     * Where the ends of edges at nodes that limit their sides ([GraphLayoutCompoundNode.incomingSides],
+     * [GraphLayoutCompoundNode.outgoingSides]) attach, by edge id. Edges without such an end are not in it.
+     */
+    val edgeEndAnchorsByEdgeId: Map<String, EdgeEndAnchors> = emptyMap(),
     /** For [EdgeRouting.BUS]: the edges drawn with a shared trunk and bus. */
     val edgeBuses: List<EdgeBus> = emptyList(),
     /** Where the label of each port that has one is, in global coordinates, keyed by port id. */
@@ -162,7 +167,9 @@ private data class CompoundGraphIndex(
     val borderHostByNodeId: Map<String, String> = emptyMap(),
     val portsById: Map<String, GraphLayoutCompoundPort> = emptyMap(),
     /** The outline of every node and port that is not a plain rectangle. */
-    val outlineById: Map<String, NodeOutline> = emptyMap()
+    val outlineById: Map<String, NodeOutline> = emptyMap(),
+    /** Every node (not port) of the graph, by id. */
+    val modelNodesById: Map<String, GraphLayoutCompoundNode> = emptyMap()
 )
 
 class CompoundLayoutEngine(
@@ -299,29 +306,43 @@ class CompoundLayoutEngine(
             portLabelBounds = portLabelBounds
         )
         val resolvedEdgeEndpointsById = mutableMapOf<String, Pair<String, String>>()
-
-        val routerEdges = mutableListOf<RouterEdge>()
         edgeDescriptorsById.keys.sorted().forEach { edgeId ->
             val descriptor = edgeDescriptorsById.getValue(edgeId)
             val sourceId = collapsedRedirectMap[descriptor.sourceId] ?: descriptor.sourceId
             val targetId = collapsedRedirectMap[descriptor.targetId] ?: descriptor.targetId
-            if (sourceId == targetId) return@forEach
-            val source = nodeLayouts[sourceId]
-            val target = nodeLayouts[targetId]
-            if (source != null && target != null) {
+            if (sourceId != targetId && null != nodeLayouts[sourceId] && null != nodeLayouts[targetId]) {
                 resolvedEdgeEndpointsById[edgeId] = sourceId to targetId
-                if (state.routing == EdgeRouting.RECTILINEAR || state.routing == EdgeRouting.BUS) {
-                    // All edges are routed together below, around unrelated nodes.
-                    routerEdges.add(RouterEdge(edgeId, sourceId, targetId))
-                    return@forEach
-                }
-                val isCrossBoundary =
-                    source.ownerGraphId != descriptor.ownerGraphId ||
-                        target.ownerGraphId != descriptor.ownerGraphId
+            }
+        }
+        val sideRules = EdgeEndSideRules(resolvedEdgeEndpointsById, nodeLayouts, graphLayouts, index.modelNodesById)
+        // With BUS routing the anchors are worked out after the buses, for the edges not on one.
+        val anchorsByEdgeId = if (EdgeRouting.BUS == state.routing) {
+            mutableMapOf()
+        } else {
+            edgeEndAnchors(sideRules, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById).toMutableMap()
+        }
 
-                if (isCrossBoundary || edgeId !in edgeRoutesByEdgeId) {
-                    edgeRoutesByEdgeId[edgeId] = routeDirectEdge(sourceNode = source, targetNode = target)
-                }
+        val routerEdges = mutableListOf<RouterEdge>()
+        resolvedEdgeEndpointsById.keys.sorted().forEach { edgeId ->
+            val descriptor = edgeDescriptorsById.getValue(edgeId)
+            val (sourceId, targetId) = resolvedEdgeEndpointsById.getValue(edgeId)
+            val source = nodeLayouts.getValue(sourceId)
+            val target = nodeLayouts.getValue(targetId)
+            val anchors = anchorsByEdgeId[edgeId]
+            if (state.routing == EdgeRouting.RECTILINEAR || state.routing == EdgeRouting.BUS) {
+                // All edges are routed together below, around unrelated nodes.
+                routerEdges.add(RouterEdge(edgeId, sourceId, targetId, anchors?.source, anchors?.target))
+                return@forEach
+            }
+            val isCrossBoundary =
+                source.ownerGraphId != descriptor.ownerGraphId ||
+                    target.ownerGraphId != descriptor.ownerGraphId
+
+            if (isCrossBoundary || edgeId !in edgeRoutesByEdgeId) {
+                edgeRoutesByEdgeId[edgeId] = routeDirectEdge(sourceNode = source, targetNode = target)
+            }
+            if (null != anchors) {
+                edgeRoutesByEdgeId[edgeId] = anchoredDirectRoute(edgeRoutesByEdgeId.getValue(edgeId), source, target, anchors)
             }
         }
 
@@ -356,21 +377,41 @@ class CompoundLayoutEngine(
                         val group = edgesById[e.id]?.busGroup
                         val content = state.edgeContentById[e.id]
                         // Edges share a bus at a node only when they look the same there.
-                        BusRouterEdge(e.id, e.sourceId, e.targetId, sourceKey = group to content?.startSymbol, targetKey = group to content?.endSymbol)
+                        BusRouterEdge(
+                            e.id, e.sourceId, e.targetId, sourceKey = group to content?.startSymbol, targetKey = group to content?.endSymbol,
+                            sourceSides = sideRules.allowedSides(e.id, true)?.toSet(),
+                            targetSides = sideRules.allowedSides(e.id, false)?.toSet()
+                        )
                     },
                     hintsByNodeId = collectBusHints(rootPlan)
                 )
                 edgeRoutesByEdgeId.putAll(busResult.routesByEdgeId)
                 edgeBuses = busResult.buses
                 val unrouted = busResult.unroutedEdgeIds.toSet()
-                orthogonalEdges = routerEdges.filter { it.id in unrouted }
+                if (!sideRules.isEmpty) {
+                    val busAnchors = busEdgeEndAnchors(sideRules, busResult.routesByEdgeId)
+                    anchorsByEdgeId.putAll(
+                        edgeEndAnchors(
+                            sideRules, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById,
+                            skipEdgeIds = busResult.routesByEdgeId.keys,
+                            occupiedAlong = occupiedAlong(busAnchors, resolvedEdgeEndpointsById)
+                        )
+                    )
+                }
+                orthogonalEdges = routerEdges.filter { it.id in unrouted }.map { e ->
+                    anchorsByEdgeId[e.id]?.let { e.copy(sourceAnchor = it.source, targetAnchor = it.target) } ?: e
+                }
             }
             if (orthogonalEdges.isNotEmpty()) {
                 edgeRoutesByEdgeId.putAll(config.edgeRouter.route(routerNodes, orthogonalEdges))
             }
         }
 
-        fitRouteEndsToOutlines(edgeRoutesByEdgeId, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById)
+        fitRouteEndsToOutlines(edgeRoutesByEdgeId, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById, anchorsByEdgeId)
+        if (EdgeRouting.BUS == state.routing && !sideRules.isEmpty) {
+            // Where the bus routes meet the restricted nodes, after fitting their ends to the outlines.
+            anchorsByEdgeId.putAll(busEdgeEndAnchors(sideRules, edgeRoutesByEdgeId.filterKeys { it in edgeBuses.flatMap { b -> b.edgeIds } }))
+        }
 
         val resultByGraphId = buildResultsByGraphId(
             graph = state.root,
@@ -387,6 +428,7 @@ class CompoundLayoutEngine(
             graphLayoutsById = graphLayouts,
             edgeRoutesByEdgeId = edgeRoutesByEdgeId,
             edgeEndpointsByEdgeId = resolvedEdgeEndpointsById,
+            edgeEndAnchorsByEdgeId = anchorsByEdgeId,
             edgeBuses = edgeBuses,
             portLabelBoundsById = portLabelBounds
         )
@@ -427,7 +469,9 @@ class CompoundLayoutEngine(
         routes: MutableMap<String, List<GraphPoint>>,
         endpointsByEdgeId: Map<String, Pair<String, String>>,
         nodeLayouts: Map<String, CompoundNodeLayout>,
-        outlineById: Map<String, NodeOutline>
+        outlineById: Map<String, NodeOutline>,
+        /** Ends with an anchor are already on the outline. */
+        anchorsByEdgeId: Map<String, EdgeEndAnchors>
     ) {
         if (outlineById.isEmpty()) return
         fun fitted(end: GraphPoint, next: GraphPoint, nodeId: String): GraphPoint {
@@ -443,8 +487,9 @@ class CompoundLayoutEngine(
             if (2 > route.size) return@forEach
             val (sourceId, targetId) = endpointsByEdgeId.getValue(edgeId)
             val result = route.toMutableList()
-            result[0] = fitted(route[0], route[1], sourceId)
-            result[result.lastIndex] = fitted(route[route.lastIndex], route[route.lastIndex - 1], targetId)
+            val anchors = anchorsByEdgeId[edgeId]
+            if (null == anchors?.source) result[0] = fitted(route[0], route[1], sourceId)
+            if (null == anchors?.target) result[result.lastIndex] = fitted(route[route.lastIndex], route[route.lastIndex - 1], targetId)
             routes[edgeId] = result
         }
     }
@@ -524,8 +569,12 @@ class CompoundLayoutEngine(
             // A measured node takes its content size, never smaller than its hints; an expanded container
             // is also large enough for its children. Until it is measured the default size is used when there is no hint.
             val measured = leafSizesByNodeId[node.id]
-            val widthHint = if (measured != null) max(node.widthHint ?: 0.0, measured.width) else (node.widthHint ?: config.defaultNodeWidth)
-            val heightHint = if (measured != null) max(node.heightHint ?: 0.0, measured.height) else (node.heightHint ?: config.defaultNodeHeight)
+            // Hints written for TOP_DOWN are swapped on a LEFT_RIGHT level when the node asks for it.
+            val swapHints = node.hintsFollowFlow && LayerDirection.LEFT_RIGHT == effectiveChildLayout.layerDirection
+            val nodeWidthHint = if (swapHints) node.heightHint else node.widthHint
+            val nodeHeightHint = if (swapHints) node.widthHint else node.heightHint
+            val widthHint = if (measured != null) max(nodeWidthHint ?: 0.0, measured.width) else (nodeWidthHint ?: config.defaultNodeWidth)
+            val heightHint = if (measured != null) max(nodeHeightHint ?: 0.0, measured.height) else (nodeHeightHint ?: config.defaultNodeHeight)
             val width = max(
                 widthHint,
                 (childPlan?.contentWidth ?: 0.0) + metrics.originX + metrics.insetRight
@@ -1122,6 +1171,42 @@ class CompoundLayoutEngine(
         return collapseConsecutiveDuplicates(listOf(sourceEndpoint, targetEndpoint)).map(::normalizePoint)
     }
 
+    /**
+     * A DIRECT route with its anchored ends moved to their anchors. An anchored end whose neighbouring point is
+     * not in front of its side first leaves the side at a right angle, for the router's margin, so the edge does
+     * not cross the node. The other end is clipped again towards its new neighbour.
+     */
+    private fun anchoredDirectRoute(
+        route: List<GraphPoint>,
+        sourceNode: CompoundNodeLayout,
+        targetNode: CompoundNodeLayout,
+        anchors: EdgeEndAnchors
+    ): List<GraphPoint> {
+        val inner = if (2 < route.size) route.subList(1, route.size - 1) else emptyList()
+        // The point each end faces: the first (last) inner point, else the other end's anchor or centre.
+        val sourceFaces = inner.firstOrNull() ?: anchors.target?.point ?: centreOf(targetNode)
+        val targetFaces = inner.lastOrNull() ?: anchors.source?.point ?: centreOf(sourceNode)
+        val sourcePart = anchors.source?.let { anchoredEnd(sourceNode, it, sourceFaces) }
+        val targetPart = anchors.target?.let { anchoredEnd(targetNode, it, targetFaces).reversed() }
+        val sourceToward = inner.firstOrNull() ?: targetPart?.first() ?: sourceFaces
+        val sourceEnd = sourcePart ?: listOf(clipRayToRectBoundary(centreOf(sourceNode), sourceToward, rectOf(sourceNode)))
+        val targetToward = inner.lastOrNull() ?: sourceEnd.last()
+        val targetEnd = targetPart ?: listOf(clipRayToRectBoundary(centreOf(targetNode), targetToward, rectOf(targetNode)))
+        return collapseConsecutiveDuplicates(sourceEnd + inner + targetEnd).map(::normalizePoint)
+    }
+
+    /** The anchor, and a stub out of its side when [faces] is not in front of that side. */
+    private fun anchoredEnd(node: CompoundNodeLayout, anchor: EdgeEndAnchor, faces: GraphPoint): List<GraphPoint> =
+        if (boundaryEpsilon < beyondSide(node, anchor.side, faces)) {
+            listOf(anchor.point)
+        } else {
+            listOf(anchor.point, stubPoint(node, anchor, config.edgeRouter.margin))
+        }
+
+    private fun centreOf(n: CompoundNodeLayout) = GraphPoint(n.globalX + n.width / 2.0, n.globalY + n.height / 2.0)
+
+    private fun rectOf(n: CompoundNodeLayout) = RectBounds(n.globalX, n.globalY, n.width, n.height)
+
     private fun buildResultsByGraphId(
         graph: GraphLayoutCompoundGraph,
         graphLayouts: Map<String, CompoundGraphLayout>,
@@ -1342,11 +1427,13 @@ class CompoundLayoutEngine(
         val borderHostByNodeId = mutableMapOf<String, String>()
         val portsById = mutableMapOf<String, GraphLayoutCompoundPort>()
         val outlineById = mutableMapOf<String, NodeOutline>()
+        val modelNodesById = mutableMapOf<String, GraphLayoutCompoundNode>()
 
         fun walk(graph: GraphLayoutCompoundGraph, parentGraphId: String?) {
             parentGraphByGraphId[graph.id] = parentGraphId
             graph.nodes.values.forEach { node ->
                 nodeOwnerByNodeId[node.id] = graph.id
+                modelNodesById[node.id] = node
                 if (NodeOutline.Rectangle != node.outline) outlineById[node.id] = node.outline
                 fun addPorts(hostId: String, ports: List<GraphLayoutCompoundPort>) {
                     ports.forEach { port ->
@@ -1371,7 +1458,8 @@ class CompoundLayoutEngine(
             parentGraphByGraphId = parentGraphByGraphId,
             borderHostByNodeId = borderHostByNodeId,
             portsById = portsById,
-            outlineById = outlineById
+            outlineById = outlineById,
+            modelNodesById = modelNodesById
         )
     }
 

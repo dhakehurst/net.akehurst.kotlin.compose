@@ -542,6 +542,28 @@ A node owns its ports: nodes placed on its border, for example UML/SysML ports, 
 
 The layout never adds boundary points to containers on its own (§13, Q2): a diagram that needs them uses explicit ports.
 
+### 7.7 Edge end sides (fork and join bars, decisions)
+
+A node can limit which sides of its border edge ends attach to: `GraphLayoutCompoundNode.incomingSides` for the ends of edges whose target is the node, `outgoingSides` for edges whose source is the node. Null (the default) allows any side, as before. For example a UML/SysML fork bar sets `incomingSides = setOf(FlowSide.UPSTREAM)` and `outgoingSides = setOf(FlowSide.DOWNSTREAM)`.
+
+- **Sides are relative to the flow** of the graph level the node is in (`ChildLayoutAlgorithm.layerDirection`; `SugiyamaChildLayout` returns its `direction`, other layouts count as `TOP_DOWN`). `FlowSide.toBorderSide(direction)`:
+
+  | FlowSide | TOP_DOWN | LEFT_RIGHT |
+  |---|---|---|
+  | UPSTREAM | TOP | LEFT |
+  | DOWNSTREAM | BOTTOM | RIGHT |
+  | LEFT_OF_FLOW | LEFT | TOP |
+  | RIGHT_OF_FLOW | RIGHT | BOTTOM |
+
+  LEFT_RIGHT is TOP_DOWN with x and y swapped, so the sides across the flow keep the order of the nodes in a layer.
+- **Choosing a side**: of the allowed sides that the node at the other end is in front of, an end takes the one with the fewest ends so far (ends with fewer such sides choose first; on a tie, the side the other end is furthest in front of). When the other end is in front of none, the end takes the side it is least behind.
+- **Spreading**: the ends on one side (incoming and outgoing together) are spread evenly along it, ordered by where their other ends are along that side, never merged into one point. On a node with an `outline`, the points are on the outline.
+- **Routing**: `RECTILINEAR` edges leave and arrive at a right angle to the side. `DIRECT` edges go straight from the attach point; when the other end lies behind the side, the edge first leaves the side at a right angle for a short stub (the router margin), so it does not cross the node. With `BUS`, a restricted node can still get a bus, but only on one of its allowed sides, and a branch only arrives at a restricted node on an allowed side; ends not on a bus are spread between the bus points.
+- **Not restricted**: self loops, edges between a container and a node inside it, and edges to the node's ports.
+- **Result**: `CompoundLayoutResult.edgeEndAnchorsByEdgeId` gives the point and side of each restricted end. `CompoundGraphLayoutView` keeps these ends where the layout put them (it does not clip them again to the drawn node).
+- **Content**: `LocalLayerDirection` gives node content the direction of its graph level, so a bar can draw itself across the flow and be measured at that size. Alternatively `hintsFollowFlow = true` takes `widthHint` and `heightHint` as given for TOP_DOWN and swaps them on a LEFT_RIGHT level.
+- Edges that do not touch such a node are routed exactly as before. The demo scenarios `fork_join_top_down` and `fork_join_left_right` show it.
+
 ## 8. Layout quality criteria
 
 The result should make it easy to see:

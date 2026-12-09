@@ -1,0 +1,209 @@
+/*
+ * Copyright (C) 2026 Dr. David H. Akehurst (http://dr.david.h.akehurst.net)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package net.akehurst.kotlin.compose.layout.graph
+
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class test_EdgeEndSides {
+
+    private val eps = 1e-6
+
+    private fun node(id: String, w: Double = 100.0, h: Double = 50.0, incoming: Set<FlowSide>? = null, outgoing: Set<FlowSide>? = null) =
+        GraphLayoutCompoundNode(id = id, widthHint = w, heightHint = h, incomingSides = incoming, outgoingSides = outgoing)
+
+    private fun edge(id: String, s: String, t: String) = GraphLayoutCompoundEdge(id, s, t)
+
+    private fun layout(root: GraphLayoutCompoundGraph, routing: EdgeRouting) =
+        CompoundLayoutEngine().layout(GraphLayoutCompoundGraphState(id = "s", routing = routing, root = root))
+
+    /**
+     * A fork bar: A -> Fork -> B, C, D, plus a back edge D -> Fork that must still enter from upstream.
+     * The bar is wide and thin across the flow.
+     */
+    private fun forkGraph(direction: LayerDirection, routing: EdgeRouting): GraphLayoutCompoundGraph {
+        val across = LayerDirection.TOP_DOWN == direction
+        val root = GraphLayoutCompoundGraph("root", childLayout = SugiyamaChildLayout(edgeRouting = routing, direction = direction))
+        root.nodes["A"] = node("A")
+        root.nodes["Fork"] = node(
+            "Fork", w = if (across) 300.0 else 8.0, h = if (across) 8.0 else 300.0,
+            incoming = setOf(FlowSide.UPSTREAM), outgoing = setOf(FlowSide.DOWNSTREAM)
+        )
+        root.nodes["B"] = node("B")
+        root.nodes["C"] = node("C")
+        root.nodes["D"] = node("D")
+        root.edges["e0"] = edge("e0", "A", "Fork")
+        root.edges["e1"] = edge("e1", "Fork", "B")
+        root.edges["e2"] = edge("e2", "Fork", "C")
+        root.edges["e3"] = edge("e3", "Fork", "D")
+        root.edges["e4"] = edge("e4", "D", "Fork")
+        return root
+    }
+
+    private fun onSide(n: CompoundNodeLayout, side: BorderSide, p: GraphPoint): Boolean = when (side) {
+        BorderSide.TOP -> abs(p.y - n.globalY) < eps && p.x > n.globalX - eps && p.x < n.globalX + n.width + eps
+        BorderSide.BOTTOM -> abs(p.y - (n.globalY + n.height)) < eps && p.x > n.globalX - eps && p.x < n.globalX + n.width + eps
+        BorderSide.LEFT -> abs(p.x - n.globalX) < eps && p.y > n.globalY - eps && p.y < n.globalY + n.height + eps
+        BorderSide.RIGHT -> abs(p.x - (n.globalX + n.width)) < eps && p.y > n.globalY - eps && p.y < n.globalY + n.height + eps
+    }
+
+    private fun checkFork(direction: LayerDirection, routing: EdgeRouting) {
+        val r = layout(forkGraph(direction, routing), routing)
+        val fork = assertNotNull(r.nodeLayoutsById["Fork"])
+        val upstream = FlowSide.UPSTREAM.toBorderSide(direction)
+        val downstream = FlowSide.DOWNSTREAM.toBorderSide(direction)
+        listOf("e0", "e4").forEach { id ->
+            val route = assertNotNull(r.edgeRoutesByEdgeId[id])
+            assertTrue(onSide(fork, upstream, route.last()), "$id ends on the upstream side: $route")
+            assertEquals(upstream, r.edgeEndAnchorsByEdgeId[id]?.target?.side)
+        }
+        val outEnds = listOf("e1", "e2", "e3").map { id ->
+            val route = assertNotNull(r.edgeRoutesByEdgeId[id])
+            assertTrue(onSide(fork, downstream, route.first()), "$id starts on the downstream side: $route")
+            assertEquals(downstream, r.edgeEndAnchorsByEdgeId[id]?.source?.side)
+            route.first()
+        }
+        // Spread, not merged.
+        assertEquals(3, outEnds.distinct().size, "outgoing ends are spread: $outEnds")
+        // Edges not at the fork have no anchors.
+        assertNull(r.edgeEndAnchorsByEdgeId["none"])
+    }
+
+    @Test
+    fun rectilinear_fork_top_down() = checkFork(LayerDirection.TOP_DOWN, EdgeRouting.RECTILINEAR)
+
+    @Test
+    fun rectilinear_fork_left_right() = checkFork(LayerDirection.LEFT_RIGHT, EdgeRouting.RECTILINEAR)
+
+    @Test
+    fun direct_fork_top_down() = checkFork(LayerDirection.TOP_DOWN, EdgeRouting.DIRECT)
+
+    @Test
+    fun direct_fork_left_right() = checkFork(LayerDirection.LEFT_RIGHT, EdgeRouting.DIRECT)
+
+    @Test
+    fun rectilinear_route_leaves_at_a_right_angle() {
+        val r = layout(forkGraph(LayerDirection.TOP_DOWN, EdgeRouting.RECTILINEAR), EdgeRouting.RECTILINEAR)
+        listOf("e1", "e2", "e3").forEach { id ->
+            val route = r.edgeRoutesByEdgeId.getValue(id)
+            assertEquals(route[0].x, route[1].x, eps, "$id leaves the bottom straight down: $route")
+            assertTrue(route[1].y > route[0].y, "$id goes down first: $route")
+        }
+        val back = r.edgeRoutesByEdgeId.getValue("e4")
+        assertEquals(back.last().x, back[back.size - 2].x, eps, "back edge comes into the top straight down: $back")
+        assertTrue(back[back.size - 2].y < back.last().y, "from above: $back")
+    }
+
+    @Test
+    fun direct_back_edge_gets_a_stub() {
+        val r = layout(forkGraph(LayerDirection.TOP_DOWN, EdgeRouting.DIRECT), EdgeRouting.DIRECT)
+        val fork = r.nodeLayoutsById.getValue("Fork")
+        // D is below the fork, so the back edge comes in through a stub above the top side.
+        val back = r.edgeRoutesByEdgeId.getValue("e4")
+        assertTrue(3 <= back.size, "has a stub: $back")
+        val stub = back[back.size - 2]
+        assertEquals(back.last().x, stub.x, eps)
+        assertTrue(stub.y < fork.globalY, "stub is above the bar: $back")
+        // A forward edge stays a single straight line.
+        assertEquals(2, r.edgeRoutesByEdgeId.getValue("e1").size)
+    }
+
+    @Test
+    fun allowed_side_facing_the_other_end_is_chosen() {
+        val root = GraphLayoutCompoundGraph("root", childLayout = SugiyamaChildLayout(edgeRouting = EdgeRouting.RECTILINEAR))
+        root.nodes["A"] = node("A", incoming = setOf(FlowSide.LEFT_OF_FLOW, FlowSide.RIGHT_OF_FLOW, FlowSide.DOWNSTREAM))
+        root.nodes["B"] = node("B")
+        root.edges["e"] = edge("e", "B", "A")
+        val r = layout(root, EdgeRouting.RECTILINEAR)
+        val a = r.nodeLayoutsById.getValue("A")
+        val b = r.nodeLayoutsById.getValue("B")
+        val side = assertNotNull(r.edgeEndAnchorsByEdgeId["e"]?.target?.side)
+        // B is above A (UPSTREAM is not allowed), so the end goes on the side nearest to facing B.
+        assertTrue(b.globalY < a.globalY)
+        assertTrue(side in setOf(BorderSide.LEFT, BorderSide.RIGHT, BorderSide.BOTTOM))
+        assertTrue(onSide(a, side, r.edgeRoutesByEdgeId.getValue("e").last()))
+    }
+
+    @Test
+    fun flow_sides_map_to_border_sides() {
+        assertEquals(BorderSide.TOP, FlowSide.UPSTREAM.toBorderSide(LayerDirection.TOP_DOWN))
+        assertEquals(BorderSide.BOTTOM, FlowSide.DOWNSTREAM.toBorderSide(LayerDirection.TOP_DOWN))
+        assertEquals(BorderSide.LEFT, FlowSide.LEFT_OF_FLOW.toBorderSide(LayerDirection.TOP_DOWN))
+        assertEquals(BorderSide.RIGHT, FlowSide.RIGHT_OF_FLOW.toBorderSide(LayerDirection.TOP_DOWN))
+        assertEquals(BorderSide.LEFT, FlowSide.UPSTREAM.toBorderSide(LayerDirection.LEFT_RIGHT))
+        assertEquals(BorderSide.RIGHT, FlowSide.DOWNSTREAM.toBorderSide(LayerDirection.LEFT_RIGHT))
+        assertEquals(BorderSide.TOP, FlowSide.LEFT_OF_FLOW.toBorderSide(LayerDirection.LEFT_RIGHT))
+        assertEquals(BorderSide.BOTTOM, FlowSide.RIGHT_OF_FLOW.toBorderSide(LayerDirection.LEFT_RIGHT))
+    }
+
+    @Test
+    fun layouts_without_a_direction_count_as_top_down() {
+        assertEquals(LayerDirection.TOP_DOWN, TessellateChildLayout.layerDirection)
+        assertEquals(LayerDirection.TOP_DOWN, TreeChildLayout().layerDirection)
+        assertEquals(LayerDirection.LEFT_RIGHT, SugiyamaChildLayout(direction = LayerDirection.LEFT_RIGHT).layerDirection)
+    }
+
+    @Test
+    fun bus_at_a_restricted_node_uses_an_allowed_side_only() {
+        // Fork with three targets below it: they may share a bus on the downstream side only.
+        val r = layout(forkGraph(LayerDirection.TOP_DOWN, EdgeRouting.BUS), EdgeRouting.BUS)
+        val fork = r.nodeLayoutsById.getValue("Fork")
+        r.edgeBuses.filter { "Fork" == it.nodeId }.forEach { bus ->
+            val allowed = if (bus.edgeIds.all { "Fork" == r.edgeEndpointsByEdgeId.getValue(it).first }) BorderSide.BOTTOM else BorderSide.TOP
+            assertEquals(allowed, bus.side, "bus $bus")
+        }
+        listOf("e0", "e4").forEach { id ->
+            assertTrue(onSide(fork, BorderSide.TOP, r.edgeRoutesByEdgeId.getValue(id).last()), "$id ends on the top")
+        }
+        listOf("e1", "e2", "e3").forEach { id ->
+            assertTrue(onSide(fork, BorderSide.BOTTOM, r.edgeRoutesByEdgeId.getValue(id).first()), "$id starts on the bottom")
+        }
+    }
+
+    @Test
+    fun edges_not_at_a_restricted_node_are_unchanged() {
+        fun graph(restricted: Boolean): GraphLayoutCompoundGraph {
+            val root = GraphLayoutCompoundGraph("root", childLayout = SugiyamaChildLayout(edgeRouting = EdgeRouting.RECTILINEAR))
+            root.nodes["A"] = node("A")
+            root.nodes["B"] = node("B")
+            root.nodes["X"] = node("X", incoming = if (restricted) setOf(FlowSide.UPSTREAM) else null)
+            root.edges["ab"] = edge("ab", "A", "B")
+            return root
+        }
+        val plain = layout(graph(false), EdgeRouting.RECTILINEAR)
+        val restricted = layout(graph(true), EdgeRouting.RECTILINEAR)
+        assertEquals(plain.edgeRoutesByEdgeId, restricted.edgeRoutesByEdgeId)
+        assertTrue(restricted.edgeEndAnchorsByEdgeId.isEmpty())
+    }
+
+    @Test
+    fun hints_follow_flow_are_swapped_left_right() {
+        fun size(direction: LayerDirection, follow: Boolean): Pair<Double, Double> {
+            val root = GraphLayoutCompoundGraph("root", childLayout = SugiyamaChildLayout(direction = direction))
+            root.nodes["Bar"] = GraphLayoutCompoundNode("Bar", widthHint = 160.0, heightHint = 6.0, hintsFollowFlow = follow)
+            val n = layout(root, EdgeRouting.DIRECT).nodeLayoutsById.getValue("Bar")
+            return n.width to n.height
+        }
+        assertEquals(160.0 to 6.0, size(LayerDirection.TOP_DOWN, true))
+        assertEquals(6.0 to 160.0, size(LayerDirection.LEFT_RIGHT, true))
+        assertEquals(160.0 to 6.0, size(LayerDirection.LEFT_RIGHT, false))
+    }
+}

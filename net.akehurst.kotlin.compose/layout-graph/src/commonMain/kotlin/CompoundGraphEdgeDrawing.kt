@@ -204,19 +204,29 @@ internal fun DrawScope.drawGraphEdges(
                         val srcCenter = GraphPoint((srcLeft + srcRight) / 2.0, (srcTop + srcBottom) / 2.0)
                         val dstCenter = GraphPoint((dstLeft + dstRight) / 2.0, (dstTop + dstBottom) / 2.0)
 
+                        // Ends at a node that limits its sides stay where the layout put them.
+                        val anchors = layoutResult.edgeEndAnchorsByEdgeId[edgeId]
                         // Direction for start: from source center toward first waypoint (or target)
-                        val startToward = if (route.size > 2) route[1] else dstCenter
+                        val startToward = when {
+                            route.size > 2 -> route[1]
+                            null != anchors?.target -> route.last()
+                            else -> dstCenter
+                        }
                         // Direction for end: from target center toward last waypoint (or source)
-                        val endToward = if (route.size > 2) route[route.size - 2] else srcCenter
+                        val endToward = when {
+                            route.size > 2 -> route[route.size - 2]
+                            null != anchors?.source -> route.first()
+                            else -> srcCenter
+                        }
 
-                        val adjustedStart = outlineExitPoint(
+                        val adjustedStart = anchors?.source?.let { route.first() } ?: outlineExitPoint(
                             outlineById[sourceNodeId], srcCenter, startToward, OutlineBox(srcLeft, srcTop, srcRight - srcLeft, srcBottom - srcTop)
                         ) ?: rectExitPoint(
                             center = srcCenter, toward = startToward,
                             rectLeft = srcLeft, rectTop = srcTop,
                             rectRight = srcRight, rectBottom = srcBottom
                         )
-                        val adjustedEnd = outlineExitPoint(
+                        val adjustedEnd = anchors?.target?.let { route.last() } ?: outlineExitPoint(
                             outlineById[targetNodeId], dstCenter, endToward, OutlineBox(dstLeft, dstTop, dstRight - dstLeft, dstBottom - dstTop)
                         ) ?: rectExitPoint(
                             center = dstCenter, toward = endToward,

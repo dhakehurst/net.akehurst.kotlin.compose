@@ -5,6 +5,7 @@ import net.akehurst.kotlin.compose.layout.graph.BorderPlacement
 import net.akehurst.kotlin.compose.layout.graph.BorderSide
 import net.akehurst.kotlin.compose.layout.graph.ChildLayoutAlgorithm
 import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
+import net.akehurst.kotlin.compose.layout.graph.FlowSide
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
 import net.akehurst.kotlin.compose.layout.graph.NodeOutline
 import net.akehurst.kotlin.compose.layout.graph.PaddingHint
@@ -39,6 +40,10 @@ data class DemoNode(
     val ports: List<DemoPort> = emptyList(),
     /** The node's outline; its content should draw the same shape. */
     val outline: NodeOutline = NodeOutline.Rectangle,
+    /** Sides the ends of incoming edges may attach to; null: any. */
+    val incomingSides: Set<FlowSide>? = null,
+    /** Sides the ends of outgoing edges may attach to; null: any. */
+    val outgoingSides: Set<FlowSide>? = null,
     val content: (@Composable (@Composable () -> Unit) -> Unit)
 )
 

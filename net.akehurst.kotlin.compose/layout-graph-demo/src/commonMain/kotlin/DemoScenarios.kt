@@ -30,16 +30,19 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import net.akehurst.kotlin.compose.layout.graph.BorderPlacement
 import net.akehurst.kotlin.compose.layout.graph.BorderSide
 import net.akehurst.kotlin.compose.layout.graph.ChildLayoutAlgorithm
 import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition
 import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
+import net.akehurst.kotlin.compose.layout.graph.FlowSide
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeSymbol
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeText
 import net.akehurst.kotlin.compose.layout.graph.LayerDirection
+import net.akehurst.kotlin.compose.layout.graph.LocalLayerDirection
 import net.akehurst.kotlin.compose.layout.graph.LocalNodePortReach
 import net.akehurst.kotlin.compose.layout.graph.NodeOutline
 import net.akehurst.kotlin.compose.layout.graph.PaddingHint
@@ -724,6 +727,67 @@ object DemoScenarios {
     @Composable
     fun RoundPort() = Box(Modifier.size(14.dp).background(umlFill, EllipseShape).border(1.5.dp, umlStroke, EllipseShape))
 
+    private const val ACTION_CORNER_RADIUS = 10.0
+    private val actionOutline = NodeOutline.RoundedRectangle(ACTION_CORNER_RADIUS)
+
+    /**
+     * An activity with fork and join bars, whose edges attach only to their long sides, spread along them, and a
+     * decision whose edges come in upstream and leave on the other sides. The bars read the layer direction to
+     * draw themselves across the flow.
+     */
+    private fun forkAndJoin(id: String, title: String, direction: LayerDirection) = DemoScenario(
+        id = id,
+        title = title,
+        rootLayout = SugiyamaChildLayout(edgeRouting = EdgeRouting.RECTILINEAR, direction = direction),
+        nodes = listOf(
+            DemoNode("Start", outline = NodeOutline.Ellipse, content = { InitialNode() }),
+            DemoNode("Receive", outline = actionOutline, content = { Action("Receive order") }),
+            DemoNode("Fork", incomingSides = setOf(FlowSide.UPSTREAM), outgoingSides = setOf(FlowSide.DOWNSTREAM), content = { Bar() }),
+            DemoNode("Pack", outline = actionOutline, content = { Action("Pack") }),
+            DemoNode("Invoice", outline = actionOutline, content = { Action("Invoice") }),
+            DemoNode("Notify", outline = actionOutline, content = { Action("Notify") }),
+            DemoNode("Join", incomingSides = setOf(FlowSide.UPSTREAM), outgoingSides = setOf(FlowSide.DOWNSTREAM), content = { Bar() }),
+            DemoNode(
+                "Check", outline = NodeOutline.Polygon.DIAMOND,
+                incomingSides = setOf(FlowSide.UPSTREAM),
+                outgoingSides = setOf(FlowSide.DOWNSTREAM, FlowSide.LEFT_OF_FLOW, FlowSide.RIGHT_OF_FLOW),
+                content = { Decision() }
+            ),
+            DemoNode("Ship", outline = actionOutline, content = { Action("Ship") }),
+            DemoNode("Hold", outline = actionOutline, content = { Action("Hold") }),
+            DemoNode("Cancel", outline = actionOutline, content = { Action("Cancel") }),
+            DemoNode("End", outline = NodeOutline.Ellipse, content = { FinalNode() }),
+        ),
+        edges = listOf(
+            flow("e_fj_1", "Start", "Receive"),
+            flow("e_fj_2", "Receive", "Fork"),
+            flow("e_fj_3", "Fork", "Pack"),
+            flow("e_fj_4", "Fork", "Invoice"),
+            flow("e_fj_5", "Fork", "Notify"),
+            flow("e_fj_6", "Pack", "Join"),
+            flow("e_fj_7", "Invoice", "Join"),
+            flow("e_fj_8", "Notify", "Join"),
+            flow("e_fj_9", "Join", "Check"),
+            flow("e_fj_10", "Check", "Ship", "[complete]"),
+            flow("e_fj_11", "Check", "Hold", "[partial]"),
+            flow("e_fj_12", "Check", "Cancel", "[failed]"),
+            flow("e_fj_13", "Ship", "End"),
+            flow("e_fj_14", "Hold", "End"),
+            flow("e_fj_15", "Cancel", "End"),
+        )
+    )
+
+    val forkAndJoinTopDown = forkAndJoin("fork_join_top_down", "Fork and join bars, top down", LayerDirection.TOP_DOWN)
+    val forkAndJoinLeftRight = forkAndJoin("fork_join_left_right", "Fork and join bars, left to right", LayerDirection.LEFT_RIGHT)
+
+    /** A fork or join bar, drawn across the flow of its graph level ([LocalLayerDirection]). */
+    @Composable
+    fun Bar() = Box(
+        Modifier
+            .size(if (LayerDirection.TOP_DOWN == LocalLayerDirection.current) DpSize(160.dp, 6.dp) else DpSize(6.dp, 160.dp))
+            .background(umlStroke)
+    )
+
     val busTreeTrunkFromBottom = busHierarchy("bus_tree_trunk_from_bottom", "Bus edges: indented tree, trunk from bottom", TreeChildLayout(trunkSide = TreeTrunkSide.BOTTOM), withAssociations = false)
 
     val all: List<DemoScenario> = listOf(
@@ -750,7 +814,9 @@ object DemoScenarios {
         busTreeTrunkFromSide,
         busTreeTrunkFromBottom,
         nodeOutlines,
-        portLabels
+        portLabels,
+        forkAndJoinTopDown,
+        forkAndJoinLeftRight
     )
 
     /**
