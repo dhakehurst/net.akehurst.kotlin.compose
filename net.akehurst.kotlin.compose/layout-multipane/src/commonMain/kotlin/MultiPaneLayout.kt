@@ -599,7 +599,10 @@ class MultiPaneLayoutState(
 
 
 
-    /** The first split (depth first) that matches [predicate], or null. */
+    /**
+     * The first split that matches [predicate], or null. Only splits that directly hold a tabbed node with panes are
+     * tested, in pane order.
+     */
     fun findSplitOrNull(predicate: (LayoutNode.Split) -> Boolean): LayoutNode.Split? = rootLayout.firstPaneOfOrNull { split, tabbed, pane ->
         if (null != split && predicate.invoke(split)) split else null
     }

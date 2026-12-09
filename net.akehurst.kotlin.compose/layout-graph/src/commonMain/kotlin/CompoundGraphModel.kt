@@ -603,8 +603,9 @@ fun GraphLayoutCompoundGraphState.containerSummary(containerNodeId: String): Con
 
 /**
  * Checks that the graph can be laid out: graph ids are unique and the containment tree has no cycles, every node is in
- * one graph only, node and port ids are unique, and every edge end exists. [CompoundLayoutEngine.layout] calls it and
- * fails on an invalid graph; [CompoundGraphLayoutView] then shows its `layoutErrorContent`.
+ * one graph only, node and port ids are unique, every edge end exists, and edges that end on edges are valid (spec
+ * §7.8). [CompoundLayoutEngine.layout] calls it and fails on an invalid graph; [CompoundGraphLayoutView] then shows its
+ * `layoutErrorContent`.
  */
 fun GraphLayoutCompoundGraphState.validateInvariants(): CompoundGraphValidationResult {
     val errors = mutableListOf<String>()

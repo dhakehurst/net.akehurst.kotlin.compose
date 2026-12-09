@@ -382,7 +382,7 @@ sealed class LayoutNode {
         if (predicate.invoke(pane)) pane else null
     }
 
-    /** The first tabbed node that matches [predicate], or null. */
+    /** The first tabbed node with panes that matches [predicate], or null; tabbed nodes are tested in pane order. */
     fun findTabbedOrNull(predicate: (LayoutNode.Tabbed) -> Boolean): LayoutNode.Tabbed? = this.firstPaneOfOrNull { split, tabbed, pane ->
         if (predicate.invoke(tabbed)) tabbed else null
     }

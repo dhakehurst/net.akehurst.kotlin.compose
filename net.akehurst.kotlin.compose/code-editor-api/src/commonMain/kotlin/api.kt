@@ -72,8 +72,8 @@ interface ComposeCodeViewer {
     var rawText: String
 
     /**
-     * The styled segments of each line, by line number (lines split at '
-     * ', counted from 0). Lines without an entry are drawn unstyled.
+     * The styled segments of each line, by line number (lines split at `'\n'`,
+     * counted from 0). Lines without an entry are drawn unstyled.
      */
     var lineStyles: Map<Int,List<EditorSegmentStyle>>
 
