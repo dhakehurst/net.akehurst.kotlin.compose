@@ -32,10 +32,11 @@ val DEFAULT_DIRECT_EDGE_END_GAP: Dp = 2.dp
 
 /**
  * Moves the first point of [route] towards the second, and the last point towards the one before it,
- * by [gap] each, so the route stops short of the nodes at its ends.
+ * by [gap] each, so the route stops short of the nodes at its ends. [atStart] and [atEnd] false leave that end
+ * where it is (an end on another edge touches it).
  * An end segment is shortened by at most a third of its length, so short segments keep their direction.
  */
-internal fun withEndGaps(route: List<GraphPoint>, gap: Double): List<GraphPoint> {
+internal fun withEndGaps(route: List<GraphPoint>, gap: Double, atStart: Boolean = true, atEnd: Boolean = true): List<GraphPoint> {
     if (route.size < 2 || gap <= 0.0) return route
     fun moveToward(from: GraphPoint, to: GraphPoint): GraphPoint {
         val dx = to.x - from.x
@@ -46,8 +47,8 @@ internal fun withEndGaps(route: List<GraphPoint>, gap: Double): List<GraphPoint>
         return GraphPoint(from.x + dx / length * d, from.y + dy / length * d)
     }
     val result = route.toMutableList()
-    result[0] = moveToward(route[0], route[1])
-    result[result.lastIndex] = moveToward(route[route.lastIndex], route[route.lastIndex - 1])
+    if (atStart) result[0] = moveToward(route[0], route[1])
+    if (atEnd) result[result.lastIndex] = moveToward(route[route.lastIndex], route[route.lastIndex - 1])
     return result
 }
 
@@ -170,12 +171,33 @@ internal fun DrawScope.drawGraphEdges(
         val endpoints = layoutResult.edgeEndpointsByEdgeId[edgeId]
         // Orthogonal routes already end on the node borders; moving their end points
         // to the rendered bounds would add diagonal segments.
+        val onEdges = layoutResult.edgeEndsOnEdgesByEdgeId[edgeId]
         val clippedRoute = if (state.routing == EdgeRouting.DIRECT && endpoints != null && graphLayerCoordinates != null) {
             val (sourceNodeId, targetNodeId) = endpoints
             val sourceCoords = nodeCoordinatesById[sourceNodeId]
             val targetCoords = nodeCoordinatesById[targetNodeId]
 
-            if (sourceCoords != null && targetCoords != null) {
+            if (null != onEdges) {
+                // An edge on an edge: the ends on edges stay on them, an end at a node goes to its drawn border.
+                fun atNode(coords: LayoutCoordinates?, nodeId: String, toward: GraphPoint, layoutEnd: GraphPoint): GraphPoint {
+                    val b = nodeBoundsInLayer(graphLayerCoordinates, coords) ?: return layoutEnd
+                    val left = b.left - globalToViewportOffsetX
+                    val top = b.top - globalToViewportOffsetY
+                    val right = b.right - globalToViewportOffsetX
+                    val bottom = b.bottom - globalToViewportOffsetY
+                    val centre = GraphPoint((left + right) / 2.0, (top + bottom) / 2.0)
+                    return outlineExitPoint(outlineById[nodeId], centre, toward, OutlineBox(left, top, right - left, bottom - top))
+                        ?: rectExitPoint(center = centre, toward = toward, rectLeft = left, rectTop = top, rectRight = right, rectBottom = bottom)
+                }
+                if (route.size < 2) {
+                    route
+                } else {
+                    val result = route.toMutableList()
+                    if (null == onEdges.source) result[0] = atNode(sourceCoords, sourceNodeId, route[1], route[0])
+                    if (null == onEdges.target) result[result.lastIndex] = atNode(targetCoords, targetNodeId, route[route.lastIndex - 1], route.last())
+                    result
+                }
+            } else if (sourceCoords != null && targetCoords != null) {
                 // nodeBoundsInLayer returns bounds in canvas/viewport space.
                 // Route points are in layout global space.
                 // viewport = global + globalToViewportOffset  =>  global = viewport - globalToViewportOffset
@@ -249,7 +271,7 @@ internal fun DrawScope.drawGraphEdges(
         }
 
         val drawRoute = if (state.routing == EdgeRouting.DIRECT) {
-            withEndGaps(clippedRoute, directEdgeEndGap.toPx().toDouble())
+            withEndGaps(clippedRoute, directEdgeEndGap.toPx().toDouble(), atStart = null == onEdges?.source, atEnd = null == onEdges?.target)
         } else {
             clippedRoute
         }

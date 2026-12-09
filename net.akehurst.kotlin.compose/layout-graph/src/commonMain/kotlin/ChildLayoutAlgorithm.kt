@@ -15,6 +15,13 @@ data class ChildLayoutEdge(
 )
 
 /**
+ * An edge of one graph level that ends on another edge of the level (see [GraphLayoutCompoundEdge]): its other end
+ * is node [nodeId] (projected onto this level, like the ends of [ChildLayoutEdge]), and it ends on edge [hostEdgeId]
+ * at [along] of that edge's length. A layout may place the node beside that point.
+ */
+data class ChildLayoutEdgeAttachment(val edgeId: String, val nodeId: String, val hostEdgeId: String, val along: Double = 0.5)
+
+/**
  * The nodes and edges of one graph level, with the size each node needs.
  */
 data class ChildLayoutInput(
@@ -32,7 +39,13 @@ data class ChildLayoutInput(
      * and localY), for the nodes that were there. Empty when the layout starts from scratch. Algorithms may use
      * it to keep the layout close to the previous one, or ignore it.
      */
-    val previousBoundsById: Map<String, CompoundRect> = emptyMap()
+    val previousBoundsById: Map<String, CompoundRect> = emptyMap(),
+    /**
+     * The edges of this level that end on another of its [edges], with the node at their other end. They are not in
+     * [edges]; the engine routes them after the edges they end on. Algorithms may place each node near its edge, or
+     * ignore them.
+     */
+    val edgeAttachments: List<ChildLayoutEdgeAttachment> = emptyList()
 )
 
 /**
@@ -133,6 +146,12 @@ data class SugiyamaChildLayout(
             val target = nodesById[edge.targetId]
             if (source != null && target != null) SugiyamaEdge(edge.id, source, target) else null
         }
+        val edgesById = edges.associateBy { it.id }
+        val attachments = input.edgeAttachments.mapNotNull { a ->
+            val node = nodesById[a.nodeId]
+            val host = edgesById[a.hostEdgeId]
+            if (null != node && null != host) SugiyamaEdgeAttachment(node, host) else null
+        }
 
         val layoutData: SugiyamaLayoutData<GraphLayoutCompoundNode> = if (nodes.isEmpty()) {
             SugiyamaLayoutData()
@@ -145,7 +164,7 @@ data class SugiyamaChildLayout(
                 edgeRouting = edgeRouting,
                 horizontalPull = { node -> input.horizontalPullById[node.id] ?: 0.0 },
                 previousBounds = { node -> input.previousBoundsById[node.id] }
-            ).layoutGraph(nodes = nodes, edges = edges)
+            ).layoutGraph(nodes = nodes, edges = edges, attachments = attachments)
         }
 
         val nodeTopLeftById = nodes.associate { node ->

@@ -46,6 +46,12 @@ data class SugiyamaEdge<NT>(
     val finish:NT
 )
 
+/**
+ * A node to place beside an edge, for an edge that ends on that edge (see [GraphLayoutCompoundEdge]):
+ * [SugiyamaLayout] puts [node] in a layer that [edge] crosses, next to it.
+ */
+data class SugiyamaEdgeAttachment<NT>(val node: NT, val edge: SugiyamaEdge<NT>)
+
 private enum class ConnectionSide { TOP, BOTTOM, LEFT, RIGHT }
 
 /**
@@ -148,7 +154,16 @@ class SugiyamaLayout<NT : Any>(
     /**
      * Computes the layout for the given graph.
      */
-    fun layoutGraph(nodes: List<NT>, edges: List<SugiyamaEdge<NT>>): SugiyamaLayoutData<NT> {
+    fun layoutGraph(
+        nodes: List<NT>,
+        edges: List<SugiyamaEdge<NT>>,
+        /**
+         * Nodes to place beside an edge. The edge then spans at least two layers, and the node goes in a layer
+         * between its ends, next to the edge and closer to it than [nodeSpacing]. An attachment whose node is an
+         * end of its edge, or that would make the layering cyclic, is ignored.
+         */
+        attachments: List<SugiyamaEdgeAttachment<NT>> = emptyList()
+    ): SugiyamaLayoutData<NT> {
         dummyIdCounter = 0
 
         if (nodes.isEmpty()) {
@@ -161,12 +176,15 @@ class SugiyamaLayout<NT : Any>(
         // 1. Cycle Removal
         val (newEdges, reversedEdges) = makeAcyclic(nodes, regularEdges)
 
-        // 2. Layer Assignment
+        // 2. Layer Assignment. An attached node is layered as if its edge went through it.
+        val (layeringEdges, attachedHosts) = layeringWithAttachments(nodes, newEdges, attachments)
         val previous = nodes.mapNotNull { node -> previousBounds(node)?.let { node to it } }.toMap()
-        val layers = if (previous.isEmpty()) assignLayers(nodes, newEdges) else assignLayersKeepingPrevious(nodes, newEdges, previous)
+        val layers = if (previous.isEmpty()) assignLayers(nodes, layeringEdges) else assignLayersKeepingPrevious(nodes, layeringEdges, previous)
 
         // 3. Add dummy nodes for long edges
         val (layeredNodes, layeredEdges) = createLayeredGraph(nodes, newEdges, layers)
+        // Each attached node and the dummy node of its edge in the node's layer.
+        val anchorOf = anchorDummies(layeredNodes, layeredEdges, attachedHosts)
 
         // 4. Crossing Reduction (improved with multiple heuristics)
         if (previous.isEmpty()) reduceCrossingsImproved(layeredNodes, layeredEdges) else reduceCrossingsFromPrevious(layeredNodes, layeredEdges, previous)
@@ -183,8 +201,77 @@ class SugiyamaLayout<NT : Any>(
             }
         }
 
+        // 4c. An attached node goes next to the dummy node of its edge, on the side where it already was.
+        anchorOf.entries.sortedBy { it.key.id }.forEach { (attached, anchor) ->
+            val layer = layeredNodes[attached.layer]
+            val wasBefore = layer.indexOf(attached) < layer.indexOf(anchor)
+            layer.remove(attached)
+            val at = layer.indexOf(anchor)
+            layer.add(if (wasBefore) at else at + 1, attached)
+            layer.forEachIndexed { index, node -> node.posInLayer = index }
+        }
+
         // 5. Coordinate Assignment with port assignment
-        return assignCoordinates(layeredNodes, layeredEdges, nodes, newEdges, reversedEdges, edges, selfLoops, multiEdges)
+        return assignCoordinates(layeredNodes, layeredEdges, nodes, newEdges, reversedEdges, edges, selfLoops, multiEdges, anchorOf)
+    }
+
+    /**
+     * The edges to layer with: [edges] plus, for each usable attachment, an edge from its edge's start to the node
+     * and one from the node to its edge's finish (so the node lands in a layer between them). Also the acyclic edge
+     * of each usable attachment's node.
+     */
+    private fun layeringWithAttachments(
+        nodes: List<NT>,
+        edges: List<SugiyamaEdge<NT>>,
+        attachments: List<SugiyamaEdgeAttachment<NT>>
+    ): Pair<List<SugiyamaEdge<NT>>, Map<NT, SugiyamaEdge<NT>>> {
+        if (attachments.isEmpty()) return edges to emptyMap()
+        val nodeSet = nodes.toSet()
+        val acyclicById = mutableMapOf<String, SugiyamaEdge<NT>>()
+        edges.forEach { acyclicById.getOrPut(it.id) { it } }
+        val layering = edges.toMutableList()
+        val hosts = mutableMapOf<NT, SugiyamaEdge<NT>>()
+        attachments.forEach { attachment ->
+            val host = acyclicById[attachment.edge.id]
+            val node = attachment.node
+            val usable = null != host && node in nodeSet && node !in hosts && node != host.start && node != host.finish &&
+                !reaches(layering, node, host.start) && !reaches(layering, host.finish, node)
+            if (usable) {
+                layering.add(SugiyamaEdge("${host.id}#before", host.start, node))
+                layering.add(SugiyamaEdge("${host.id}#after", node, host.finish))
+                hosts[node] = host
+            }
+        }
+        return layering to hosts
+    }
+
+    /** Whether [to] can be reached from [from] along [edges]. */
+    private fun reaches(edges: List<SugiyamaEdge<NT>>, from: NT, to: NT): Boolean {
+        val out = edges.groupBy { it.start }
+        val seen = mutableSetOf(from)
+        val queue = ArrayDeque(listOf(from))
+        var found = false
+        while (!found && queue.isNotEmpty()) {
+            val u = queue.removeFirst()
+            found = u == to
+            out[u].orEmpty().forEach { if (seen.add(it.finish)) queue.add(it.finish) }
+        }
+        return found
+    }
+
+    /** For each attached node, the dummy node of its edge in the node's layer (if the edge has one there). */
+    private fun anchorDummies(
+        layeredNodes: List<MutableList<SNode<NT>>>,
+        layeredEdges: List<SEdge<NT>>,
+        attachedHosts: Map<NT, SugiyamaEdge<NT>>
+    ): Map<SNode<NT>, SNode<NT>> {
+        if (attachedHosts.isEmpty()) return emptyMap()
+        val sNodeOf = layeredNodes.flatten().filterNot { it.isDummy }.associateBy { it.originalNode }
+        return attachedHosts.mapNotNull { (node, host) ->
+            val attached = sNodeOf[node] ?: return@mapNotNull null
+            val dummy = layeredEdges.firstOrNull { it.originalEdge == host && it.to.isDummy && it.to.layer == attached.layer }?.to
+            dummy?.let { attached to it }
+        }.toMap()
     }
 
     /**
@@ -1125,9 +1212,18 @@ class SugiyamaLayout<NT : Any>(
         layeredNodes: List<MutableList<SNode<NT>>>,
         layeredEdges: List<SEdge<NT>>,
         layerWidths: List<Double>,
-        maxWidth: Double
+        maxWidth: Double,
+        /** Attached nodes, each with the dummy node it goes next to. */
+        anchorOf: Map<SNode<NT>, SNode<NT>>
     ): Map<SNode<NT>, Double> {
         fun width(n: SNode<NT>) = n.originalNode?.let(nodeWidth) ?: 0.0
+
+        // An attached node keeps closer to its edge (and to the other nodes attached at the same place).
+        fun spacing(a: SNode<NT>, b: SNode<NT>): Double {
+            val anchorA = anchorOf[a] ?: a
+            val anchorB = anchorOf[b] ?: b
+            return if (a != b && anchorA == anchorB) nodeSpacing * nodeClearance else nodeSpacing
+        }
         val centre = mutableMapOf<SNode<NT>, Double>()
         // Start from the packed, centred placement.
         layeredNodes.forEachIndexed { layerIndex, layer ->
@@ -1149,11 +1245,21 @@ class SugiyamaLayout<NT : Any>(
 
         fun place(layer: List<SNode<NT>>, neighbours: Map<SNode<NT>, List<SNode<NT>>>) {
             if (layer.isEmpty()) return
-            fun gap(i: Int) = width(layer[i - 1]) / 2.0 + nodeSpacing + width(layer[i]) / 2.0
+            fun gap(i: Int) = width(layer[i - 1]) / 2.0 + spacing(layer[i - 1], layer[i]) + width(layer[i]) / 2.0
             // A node with neighbours wants the barycentre of its neighbours.
-            val wanted: List<Double?> = layer.map { n ->
+            val wanted: MutableList<Double?> = layer.map { n ->
                 val ns = neighbours[n].orEmpty()
                 if (ns.isEmpty()) null else ns.sumOf { centre.getValue(it) } / ns.size
+            }.toMutableList()
+            // An attached node wants to be next to its dummy node, at the spacing between them.
+            layer.forEachIndexed { i, n ->
+                val anchorIndex = anchorOf[n]?.let { layer.indexOf(it) } ?: return@forEachIndexed
+                val anchorWanted = wanted[anchorIndex] ?: return@forEachIndexed
+                wanted[i] = if (i < anchorIndex) {
+                    anchorWanted - (i + 1..anchorIndex).sumOf { gap(it) }
+                } else {
+                    anchorWanted + (anchorIndex + 1..i).sumOf { gap(it) }
+                }
             }
             // A node without neighbours wants to sit next to its neighbour in the layer (the one to its left,
             // or for those before the first connected node, the one to its right), so it travels with the layer.
@@ -1192,7 +1298,8 @@ class SugiyamaLayout<NT : Any>(
         reversedEdges: List<SugiyamaEdge<NT>>,
         originalEdges: List<SugiyamaEdge<NT>>,
         selfLoops: List<SugiyamaEdge<NT>>,
-        multiEdges: Map<SugiyamaEdge<NT>, Int>
+        multiEdges: Map<SugiyamaEdge<NT>, Int>,
+        anchorOf: Map<SNode<NT>, SNode<NT>>
     ): SugiyamaLayoutData<NT> {
         val nodePositions = mutableMapOf<NT, GraphPoint>()
         val dummyPositions = mutableMapOf<SNode<NT>, GraphPoint>()
@@ -1209,12 +1316,15 @@ class SugiyamaLayout<NT : Any>(
 
         // Position nodes: each node is pulled towards the centres of its neighbours in the
         // adjacent layers (down and up sweeps), keeping the order and at least nodeSpacing between nodes.
-        val centreX = computeCentreXs(layeredNodes, layeredEdges, layerWidths, maxWidth)
+        val centreX = computeCentreXs(layeredNodes, layeredEdges, layerWidths, maxWidth, anchorOf)
+        val anchorDummies = anchorOf.values.toSet()
         layeredNodes.forEachIndexed { layerIndex, layer ->
             val currentLayerTop = layerTops[layerIndex]
             layer.forEach { sNode ->
                 val nodeW = sNode.originalNode?.let(nodeWidth) ?: 0.0
-                val pos = GraphPoint(centreX.getValue(sNode) - nodeW / 2.0, currentLayerTop) // this is top-left
+                // The dummy node beside an attached node is at the middle of the layer, level with the attached node.
+                val top = if (sNode in anchorDummies) currentLayerTop + layerHeights[layerIndex] / 2.0 else currentLayerTop
+                val pos = GraphPoint(centreX.getValue(sNode) - nodeW / 2.0, top) // this is top-left
                 if (sNode.isDummy) {
                     dummyPositions[sNode] = pos
                 } else {
