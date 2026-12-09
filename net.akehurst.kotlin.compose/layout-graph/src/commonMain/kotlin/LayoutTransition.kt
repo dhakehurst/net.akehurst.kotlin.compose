@@ -179,34 +179,12 @@ internal fun interpolateLayouts(
         routes[id] = snapped
     }
 
-    // An end on another edge stays on that edge as drawn, at the same place along it (edges on edges after the
-    // edges they are on).
-    val endsOnEdges = (from.edgeEndsOnEdgesByEdgeId + to.edgeEndsOnEdgesByEdgeId).toMutableMap()
-    val toPlace = endsOnEdges.keys.filter { it in routes }.sorted().toMutableList()
-    var progress = true
-    while (progress && toPlace.isNotEmpty()) {
-        progress = false
-        toPlace.toList().forEach { id ->
-            val ends = endsOnEdges.getValue(id)
-            val hosts = listOfNotNull(ends.source?.edgeId, ends.target?.edgeId)
-            if (hosts.any { it in toPlace && it != id }) return@forEach
-            toPlace.remove(id)
-            progress = true
-            fun moved(end: EdgeEndOnEdge?): EdgeEndOnEdge? {
-                val host = end?.let { routes[it.edgeId] }?.takeIf { 2 <= it.size } ?: return end
-                return end.copy(point = pointAlongRoute(host, end.along * routeLength(host)).first)
-            }
-            val source = moved(ends.source)
-            val target = moved(ends.target)
-            val route = routes.getValue(id).toMutableList()
-            if (2 <= route.size) {
-                source?.let { route[0] = it.point }
-                target?.let { route[route.lastIndex] = it.point }
-                routes[id] = route
-            }
-            endsOnEdges[id] = EdgeEndsOnEdges(source, target)
-        }
-    }
+    // An end on another edge stays on that edge as drawn, at the same place along it. An edge in the new layout takes
+    // its ends from it; a fading-out edge from the old one.
+    val endsOnEdges = placeEndsOnDrawnEdges(
+        routes,
+        to.edgeEndsOnEdgesByEdgeId + from.edgeEndsOnEdgesByEdgeId.filterKeys { it !in to.edgeRoutesByEdgeId }
+    )
 
     val buses = to.edgeBuses + from.edgeBuses.filter { bus -> bus.edgeIds.none { it in to.edgeRoutesByEdgeId } }
 

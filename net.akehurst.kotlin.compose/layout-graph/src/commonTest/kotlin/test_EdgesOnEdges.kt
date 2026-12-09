@@ -236,4 +236,36 @@ class test_EdgesOnEdges {
         assertTrue(r.edgeEndsOnEdgesByEdgeId.isEmpty())
         assertEquals(1, r.edgeRoutesByEdgeId.size)
     }
+
+    @Test
+    fun ends_follow_the_edges_as_drawn_in_dependency_order() {
+        // e1 bends; as drawn, its start moved. e2 ends a quarter along e1, e3 ends halfway along e2.
+        val drawnE1 = listOf(GraphPoint(16.0, 50.0), GraphPoint(80.0, 150.0), GraphPoint(80.0, 250.0))
+        val routes = mutableMapOf(
+            "e1" to drawnE1,
+            "e2" to listOf(GraphPoint(200.0, 100.0), GraphPoint(40.0, 100.0)),
+            "e3" to listOf(GraphPoint(300.0, 0.0), GraphPoint(120.0, 100.0))
+        )
+        val ends = mapOf(
+            "e3" to EdgeEndsOnEdges(null, EdgeEndOnEdge("e2", 0.5, GraphPoint(120.0, 100.0))),
+            "e2" to EdgeEndsOnEdges(null, EdgeEndOnEdge("e1", 0.25, GraphPoint(40.0, 100.0)))
+        )
+        val placed = placeEndsOnDrawnEdges(routes, ends)
+        val e2End = routes.getValue("e2").last()
+        assertTrue(1e-6 > distance(e2End, at(drawnE1, 0.25)), "e2 ends on drawn e1: $e2End")
+        assertEquals(e2End, placed.getValue("e2").target?.point)
+        val e3End = routes.getValue("e3").last()
+        assertTrue(1e-6 > distance(e3End, at(routes.getValue("e2"), 0.5)), "e3 ends on e2 after e2 moved: $e3End")
+    }
+
+    @Test
+    fun transition_uses_the_new_layouts_ends() {
+        // e2 ended on e1 in the old layout and on node B in the new one: no end is moved onto e1.
+        val root = abc(EdgeRouting.DIRECT)
+        val from = layout(root, EdgeRouting.DIRECT)
+        root.edges["e2"] = edge("e2", "C", "B")
+        val to = layout(root, EdgeRouting.DIRECT)
+        val drawn = interpolateLayouts(from, to, 0.5f, null).layout
+        assertNull(drawn.edgeEndsOnEdgesByEdgeId["e2"])
+    }
 }
