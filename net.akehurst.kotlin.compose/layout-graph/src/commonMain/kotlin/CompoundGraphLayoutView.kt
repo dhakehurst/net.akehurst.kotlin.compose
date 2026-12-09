@@ -152,7 +152,8 @@ fun CompoundGraphLayoutView(
     CompositionLocalProvider(LocalCompoundGraphLayoutColors provides colors) {
         CompoundGraphLayoutViewContent(
             state, viewState, updateView, modifier, colors, initialView,
-            options.avoidLabelOverlap, options.directEdgeEndGap, layingOutPlaceholder, options.focusNodeId,
+            options.avoidLabelOverlap, options.endLabelPlacement, options.middleLabelPlacement,
+            options.directEdgeEndGap, layingOutPlaceholder, options.focusNodeId,
             options.relayoutAnimationMillis, options.stableRelayout, layoutErrorContent, onLayoutError,
             options.minZoom, options.maxZoom,
         )
@@ -169,6 +170,8 @@ private fun CompoundGraphLayoutViewContent(
     colors: CompoundGraphLayoutColors,
     initialView: InitialViewPlacement,
     avoidLabelOverlap: Boolean,
+    endLabelPlacement: EdgeLabelPlacement,
+    middleLabelPlacement: EdgeLabelPlacement,
     directEdgeEndGap: Dp,
     layingOutPlaceholder: @Composable () -> Unit,
     focusNodeId: String?,
@@ -490,7 +493,19 @@ private fun CompoundGraphLayoutViewContent(
             content == null -> listOf(EdgeTextPlacement(edgeId = edgeId, position = EdgeContentPosition.MIDDLE, isMissing = true))
             else -> EdgeContentPosition.entries.mapNotNull { position ->
                 val textsAtPosition = content.texts.filter { it.position == position }
-                if (textsAtPosition.isEmpty()) null else EdgeTextPlacement(edgeId = edgeId, position = position, texts = textsAtPosition)
+                val symbol = when (position) {
+                    EdgeContentPosition.START -> content.startSymbol
+                    EdgeContentPosition.END -> content.endSymbol
+                    EdgeContentPosition.MIDDLE -> null
+                }
+                if (textsAtPosition.isEmpty()) {
+                    null
+                } else {
+                    EdgeTextPlacement(
+                        edgeId = edgeId, position = position, texts = textsAtPosition,
+                        symbolWidth = symbol?.widthAcross()?.toFloat() ?: 0f
+                    )
+                }
             }
         }
     }
@@ -591,6 +606,8 @@ private fun CompoundGraphLayoutViewContent(
                     layoutResult = layoutResult,
                     edgeAlpha = drawn.edgeAlpha,
                     avoidLabelOverlap = avoidLabelOverlap,
+                    endLabelPlacement = endLabelPlacement,
+                    middleLabelPlacement = middleLabelPlacement,
                     totalWidth = totalWidth,
                     totalHeight = totalHeight,
                     globalToViewportOffsetX = globalToViewportOffsetX,

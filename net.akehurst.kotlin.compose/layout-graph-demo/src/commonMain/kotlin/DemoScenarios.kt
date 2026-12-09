@@ -814,6 +814,40 @@ object DemoScenarios {
     val edgesOnEdgesRectilinear = edgesOnEdges("edges_on_edges", "Edges on edges: association class, comment, {xor}", EdgeRouting.RECTILINEAR)
     val edgesOnEdgesDirect = edgesOnEdges("edges_on_edges_direct", "Edges on edges, direct routing", EdgeRouting.DIRECT)
 
+    /** An association with UML end texts: a role name (and multiplicity) at each end. */
+    private fun association(sourceEnd: String, targetEnd: String, name: String? = null) = GraphLayoutEdgeContent(
+        texts = listOfNotNull(
+            edgeLabel(sourceEnd, position = EdgeContentPosition.START),
+            name?.let { edgeLabel(it) },
+            edgeLabel(targetEnd, position = EdgeContentPosition.END)
+        )
+    )
+
+    /**
+     * A small UML class diagram: generalisations and an interface realisation (hollow triangles) and associations with
+     * role names and multiplicities at their ends, which go beside the lines near their ends.
+     */
+    val umlClassVehicles = DemoScenario(
+        id = "uml_class_vehicles",
+        title = "UML class: generalisation, realisation, association end texts",
+        nodes = listOf(
+            DemoNode("Colour", content = { Class("Colour") }),
+            DemoNode("Car", content = { Class("Car") }),
+            DemoNode("Bicycle", content = { Class("Bicycle") }),
+            DemoNode("Person", content = { Class("Person") }),
+            DemoNode("Drivable", content = { Class("Drivable") }),
+            DemoNode("Engine", content = { Class("Engine") }),
+            DemoNode("Vehicle", content = { Class("Vehicle") }),
+        ),
+        edges = listOf(
+            DemoEdge("Car.g", "Car", "Vehicle", content = GraphLayoutEdgeContent(endSymbol = openTriangleHead(umlStroke))),
+            DemoEdge("Bicycle.g", "Bicycle", "Vehicle", content = GraphLayoutEdgeContent(endSymbol = openTriangleHead(umlStroke))),
+            DemoEdge("Car.ir", "Car", "Drivable", content = GraphLayoutEdgeContent(endSymbol = openTriangleHead(umlStroke), lineDash = dashed)),
+            DemoEdge("CarEngine", "Car", "Engine", content = association("car 1", "engine 1")),
+            DemoEdge("Owns", "Person", "Vehicle", content = association("owner 0..1", "vehicles *", "owns")),
+        )
+    )
+
     /** A UML comment: a box with its top right corner folded over. */
     @Composable
     fun Comment(text: String) = Box(
@@ -874,7 +908,8 @@ object DemoScenarios {
         forkAndJoinTopDown,
         forkAndJoinLeftRight,
         edgesOnEdgesRectilinear,
-        edgesOnEdgesDirect
+        edgesOnEdgesDirect,
+        umlClassVehicles
     )
 
     /**

@@ -17,6 +17,15 @@ data class CompoundGraphLayoutOptions(
      */
     val avoidLabelOverlap: Boolean = true,
     /**
+     * Where START and END labels of edges go (see [GraphLayoutEdgeText.position]). [EdgeLabelPlacement.BESIDE_LINE]
+     * (the default) puts each beside its line near its end, clear of the end symbol, on the side where it crosses no
+     * edge, as UML draws role names and multiplicities. [EdgeLabelPlacement.ON_LINE] puts it on the line, a fixed
+     * distance from the end.
+     */
+    val endLabelPlacement: EdgeLabelPlacement = EdgeLabelPlacement.BESIDE_LINE,
+    /** Where MIDDLE labels of edges go: on the line (the default) or beside it at its middle. */
+    val middleLabelPlacement: EdgeLabelPlacement = EdgeLabelPlacement.ON_LINE,
+    /**
      * For [EdgeRouting.DIRECT]: space left between each end of an edge and the drawn border of its node,
      * so lines and end symbols stop just short of the node.
      */
