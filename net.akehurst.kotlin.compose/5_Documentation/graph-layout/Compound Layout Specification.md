@@ -180,8 +180,11 @@ data class GraphLayoutCompoundNode(
 ```kotlin
 data class GraphLayoutCompoundEdge(
     val id: String,
-    val sourceId: String,
-    val targetId: String
+    val sourceId: String,       // a node, a port, or another edge (§7.8)
+    val targetId: String,
+    val busGroup: String? = null,
+    val sourceAlong: Double = 0.5, // where on the edge named by sourceId, when it names one (§7.8)
+    val targetAlong: Double = 0.5
 )
 ```
 
@@ -563,6 +566,20 @@ A node can limit which sides of its border edge ends attach to: `GraphLayoutComp
 - **Result**: `CompoundLayoutResult.edgeEndAnchorsByEdgeId` gives the point and side of each restricted end. `CompoundGraphLayoutView` keeps these ends where the layout put them (it does not clip them again to the drawn node).
 - **Content**: `LocalLayerDirection` gives node content the direction of its graph level, so a bar can draw itself across the flow and be measured at that size. Alternatively `hintsFollowFlow = true` takes `widthHint` and `heightHint` as given for TOP_DOWN and swaps them on a LEFT_RIGHT level.
 - Edges that do not touch such a node keep their routes. With `DIRECT` and `BUS` they are exactly as before; with `RECTILINEAR` the router spaces parallel segments of all edges together, so an unrelated edge keeps its path but can move by a lane where it runs next to an edge whose end moved. The demo scenarios `fork_join_top_down` and `fork_join_left_right` show it.
+
+### 7.8 Edges on edges (comments, association classes, constraints)
+
+An end of an edge may name another edge instead of a node or port: `GraphLayoutCompoundEdge(id = "e2", sourceId = "C", targetId = "e1")`. Uses (UML 2.5.1): a comment or constraint anchored to a relationship, for example the condition of an «extend» (18.1.4); the dashed line from an association class to its association (11.5.4); a constraint such as {xor} between two associations (7.7.4), an edge whose ends are both edges.
+
+- **Where it attaches**: on the route of the named edge, at `sourceAlong` / `targetAlong` of its length (0 its source end, 1 its target end; 0.5, the midpoint by path length, by default). The fraction is ignored for an end on a node or port.
+- **Order**: ordinary edges are routed first, then the edges on edges, each after the edges it ends on. An edge may end on another edge on an edge, at any depth.
+- **Validation** (`validateInvariants`, reported like a missing node id): an end that names nothing; an edge that ends on itself; a fraction outside 0..1; edges that end on each other in a cycle; an end naming an id that is both a node or port and an edge, or an edge id used more than once.
+- **Placement** (`SugiyamaChildLayout`, when the edge on an edge and the edge it ends on are in the same graph level, and its other end is a node of that level): the edge it ends on spans at least two layers, and the node at the other end (the comment or association class) goes in a layer between its ends, next to that edge's bend point there, closer to it than the node spacing (`nodeSpacing * nodeClearance`). That bend point is at the middle of the layer, level with the node, so the edge on the edge is short and, for `DIRECT`, straight across. The diagram may get a layer taller. Other child layouts get the pairs in `ChildLayoutInput.edgeAttachments` and may ignore them. When the layering cannot do it without a cycle, the node is laid out as usual.
+- **Routing**: `DIRECT` edges on edges are straight, from the node's border (or the point on the other edge) to the point on the edge. With `RECTILINEAR` and `BUS`, the edge router routes them around the nodes, leaving the edge they end on at a right angle; an end on a node leaves the side facing the point, level with it where the side allows. Edges on edges never share a bus. Limits: they are routed one at a time, so they are not spaced apart from the segments of other edges and can run along one; and the edge they end on is routed by the router, not along the layer placement, so the point can be off the layer of the node beside it (the edge on the edge then bends).
+- **Collapsed containers**: when the edge an end names is hidden inside a collapsed container, the end goes to that container, as an edge to a hidden node does.
+- **Result**: `CompoundLayoutResult.edgeEndsOnEdgesByEdgeId` gives, for each end on an edge, the edge, the fraction and the point. In `edgeEndpointsByEdgeId` such an end has the id of the edge it is on. `CompoundGraphLayoutView` draws the end on the edge on that edge as drawn (with `DIRECT` the view moves the ends of edges to the drawn nodes, so the point is found again along the drawn route), with no `directEdgeEndGap` there, and clips an end at a node to the drawn node as usual. During an animated relayout the end stays on the drawn edge; a new edge on an edge fades in at its route rather than growing from the line between its ends.
+- **Drawing**: `GraphLayoutEdgeContent` is unchanged; a dashed line (`lineDash`) with no symbols is the usual case. Labels work as on any edge, but the layout keeps no room for them.
+- The demo scenario `edges_on_edges` shows an association class, a comment and an {xor} constraint.
 
 ## 8. Layout quality criteria
 
