@@ -224,4 +224,51 @@ class test_EdgeEndSides {
         assertEquals(6.0 to 160.0, size(LayerDirection.LEFT_RIGHT, true))
         assertEquals(160.0 to 6.0, size(LayerDirection.LEFT_RIGHT, false))
     }
+
+    @Test
+    fun slot_snaps_to_the_other_end_when_close() {
+        // Slots 25, 50, 75 on a side from 0 to 100; the other ends are at 27, 60 and 90.
+        val snapped = snapToOtherEnds(
+            listOf(25.0, 50.0, 75.0), listOf(27.0, 60.0, 90.0), emptyList(), reach = 12.5, minGap = 8.0, sideStart = 0.0, sideEnd = 100.0
+        )
+        // 27 is within reach; 60 is within reach; 90 is too far from 75.
+        assertEquals(listOf(27.0, 60.0, 75.0), snapped)
+    }
+
+    @Test
+    fun slot_does_not_snap_too_close_to_a_neighbour_a_fixed_line_or_a_corner() {
+        assertEquals(listOf(25.0, 50.0), snapToOtherEnds(listOf(25.0, 50.0), listOf(45.0, 50.0), emptyList(), 25.0, 8.0, 0.0, 75.0), "neighbour")
+        assertEquals(listOf(25.0), snapToOtherEnds(listOf(25.0), listOf(30.0), listOf(33.0), 25.0, 8.0, 0.0, 50.0), "fixed line")
+        assertEquals(listOf(10.0), snapToOtherEnds(listOf(10.0), listOf(3.0), emptyList(), 25.0, 8.0, 0.0, 50.0), "corner")
+    }
+
+    @Test
+    fun rectilinear_edges_into_a_join_have_no_jog_when_nearly_opposite_their_slot() {
+        val root = GraphLayoutCompoundGraph("root", childLayout = SugiyamaChildLayout(edgeRouting = EdgeRouting.RECTILINEAR))
+        root.nodes["S"] = node("S")
+        root.nodes["X"] = node("X", w = 70.0)
+        root.nodes["Y"] = node("Y", w = 60.0)
+        root.nodes["Z"] = node("Z", w = 55.0)
+        root.nodes["Join"] = node("Join", w = 160.0, h = 6.0, incoming = setOf(FlowSide.UPSTREAM), outgoing = setOf(FlowSide.DOWNSTREAM))
+        listOf("X", "Y", "Z").forEach {
+            root.edges["s$it"] = edge("s$it", "S", it)
+            root.edges["j$it"] = edge("j$it", it, "Join")
+        }
+        val r = layout(root, EdgeRouting.RECTILINEAR)
+        val join = r.nodeLayoutsById.getValue("Join")
+        val spacing = join.width / 4.0
+        var snapped = 0
+        listOf("X", "Y", "Z").sortedBy { r.nodeLayoutsById.getValue(it).globalX }.forEachIndexed { i, id ->
+            val n = r.nodeLayoutsById.getValue(id)
+            val centre = n.globalX + n.width / 2.0
+            val evenSlot = join.globalX + spacing * (i + 1)
+            val route = r.edgeRoutesByEdgeId.getValue("j$id")
+            if (abs(centre - evenSlot) <= spacing / 2.0) {
+                snapped++
+                assertEquals(centre, route.last().x, eps, "$id end is on its centre line: $route")
+                assertEquals(2, route.size, "$id runs straight: $route")
+            }
+        }
+        assertTrue(0 < snapped, "at least one end is near its centre line")
+    }
 }

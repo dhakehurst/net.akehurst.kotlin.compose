@@ -319,7 +319,7 @@ class CompoundLayoutEngine(
         val anchorsByEdgeId = if (EdgeRouting.BUS == state.routing) {
             mutableMapOf()
         } else {
-            edgeEndAnchors(sideRules, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById).toMutableMap()
+            edgeEndAnchors(sideRules, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById, minGap = config.edgeRouter.edgeSpacing).toMutableMap()
         }
 
         val routerEdges = mutableListOf<RouterEdge>()
@@ -394,7 +394,8 @@ class CompoundLayoutEngine(
                         edgeEndAnchors(
                             sideRules, resolvedEdgeEndpointsById, nodeLayouts, index.outlineById,
                             skipEdgeIds = busResult.routesByEdgeId.keys,
-                            occupiedAlong = occupiedAlong(busAnchors, resolvedEdgeEndpointsById)
+                            occupiedAlong = occupiedAlong(busAnchors, resolvedEdgeEndpointsById),
+                            minGap = config.edgeRouter.edgeSpacing
                         )
                     )
                 }
