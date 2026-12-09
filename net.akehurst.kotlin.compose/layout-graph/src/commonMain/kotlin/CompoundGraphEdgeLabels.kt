@@ -114,6 +114,9 @@ internal data class EdgeLabelToPlace(
     val defaultCentre: Offset
 )
 
+/** How many steps further out than just clear of its route a label beside its route may go. */
+private const val BESIDE_STEPS = 8
+
 /**
  * Centres for edge labels, in the coordinates of the routes.
  *
@@ -124,9 +127,6 @@ internal data class EdgeLabelToPlace(
  * nodes; if a label still finds no place it keeps its usual centre.
  * With [avoidOverlap] false every label keeps its usual centre.
  */
-/** How many steps further out than just clear of its route a label beside its route may go. */
-private const val BESIDE_STEPS = 8
-
 internal fun placeEdgeLabels(
     labels: List<EdgeLabelToPlace>,
     obstacles: List<Rect>,

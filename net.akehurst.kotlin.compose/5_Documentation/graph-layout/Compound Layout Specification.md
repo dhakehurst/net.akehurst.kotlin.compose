@@ -136,12 +136,12 @@ But all steps must be compound-aware.
 
 ### 5.4 Proposed Kotlin model changes
 
-This is the minimum model shape the implementation should aim for.
+The model as implemented (2.4.10). Comments name the sections that describe each field.
 
 ```kotlin
 data class GraphLayoutCompoundGraphState(
     val id: String,
-    val routing: EdgeRouting = EdgeRouting.DIRECT,
+    val routing: EdgeRouting = EdgeRouting.RECTILINEAR,
     val root: GraphLayoutCompoundGraph = GraphLayoutCompoundGraph("root")
 )
 
@@ -161,10 +161,17 @@ class GraphLayoutCompoundGraph(
 
 data class GraphLayoutCompoundNode(
     val id: String,
-    val widthHint: Double? = null,
-    val heightHint: Double? = null,
-    val metadata: Map<String, String> = emptyMap()
-)
+    val widthHint: Double? = null,                     // dp, minimum
+    val heightHint: Double? = null,                    // dp, minimum
+    val containerPaddingHint: PaddingHint? = null,     // dp, extra size: left + right added to the width, top + bottom to the height
+    val ports: List<GraphLayoutCompoundPort> = emptyList(), // §7.6
+    val outline: NodeOutline = NodeOutline.Rectangle,  // §7.6
+    val incomingSides: Set<FlowSide>? = null,          // §7.7
+    val outgoingSides: Set<FlowSide>? = null,          // §7.7
+    val hintsFollowFlow: Boolean = false               // §7.7
+) {
+    val metadata: MutableMap<String, String>           // not read by the layout
+}
 ```
 
 **Position and size contract for nodes:**
@@ -182,10 +189,12 @@ data class GraphLayoutCompoundEdge(
     val id: String,
     val sourceId: String,       // a node, a port, or another edge (§7.8)
     val targetId: String,
-    val busGroup: String? = null,
+    val busGroup: String? = null,  // §7.1, EdgeRouting.BUS
     val sourceAlong: Double = 0.5, // where on the edge named by sourceId, when it names one (§7.8)
     val targetAlong: Double = 0.5
-)
+) {
+    val metadata: MutableMap<String, String>           // not read by the layout
+}
 ```
 
 ### 5.5 Proposed enums
@@ -202,6 +211,7 @@ The layout of one graph level's direct children is pluggable:
 ```kotlin
 fun interface ChildLayoutAlgorithm {
     fun layout(input: ChildLayoutInput): ChildLayoutResult
+    val layerDirection: LayerDirection get() = LayerDirection.TOP_DOWN // the flow of the level, for FlowSide (§7.7)
 }
 
 data class ChildLayoutEdge(val id: String, val sourceId: String, val targetId: String)
@@ -210,8 +220,13 @@ data class ChildLayoutInput(
     val graphId: String,
     val nodes: List<GraphLayoutCompoundNode>,
     val nodeSizesById: Map<String, GraphSize>,
-    val edges: List<ChildLayoutEdge>          // already projected onto this level's nodes
+    val edges: List<ChildLayoutEdge>,         // already projected onto this level's nodes
+    val horizontalPullById: Map<String, Double> = emptyMap(),     // < 0 pulls a node left, > 0 right (§7.6); may be ignored
+    val previousBoundsById: Map<String, CompoundRect> = emptyMap(), // where nodes were in the layout this one replaces (§5.9, stableRelayout); may be ignored
+    val edgeAttachments: List<ChildLayoutEdgeAttachment> = emptyList() // edges on edges of this level, not in edges (§7.8); may be ignored
 )
+
+data class ChildLayoutEdgeAttachment(val edgeId: String, val nodeId: String, val hostEdgeId: String, val along: Double = 0.5)
 
 data class ChildLayoutResult(
     val nodeSizesById: Map<String, GraphSize>,   // may differ from the input sizes
@@ -233,7 +248,7 @@ The engine-wide default is `CompoundLayoutConfig.defaultChildLayout`.
 
 Rendering concerns stay outside the core layout model. Compose-specific content is mapped in the rendering layer using stable node/edge IDs.
 
-Container presentation geometry (child-content origin, header reservation, and content insets) is also outside the core model. The core `GraphLayoutCompoundGraph` must not carry explicit fields such as `childContentOffsetX`, `childContentOffsetY`, `padding`, or `headerHeight`; these are derived by the Compose renderer and provided to layout as measured container metrics.
+Container presentation geometry (child-content origin, header reservation, and content insets) is also outside the core model. The core `GraphLayoutCompoundGraph` must not carry explicit fields such as `childContentOffsetX`, `childContentOffsetY`, `padding`, or `headerHeight`; these are derived by the Compose renderer and provided to layout as measured container metrics. The one exception is `GraphLayoutCompoundNode.containerPaddingHint`, an optional extra size a caller can add to a node on top of what is measured.
 
 ### 5.6 Proposed layout result shape
 
@@ -242,14 +257,23 @@ The layout result should return stable IDs and both local/global coordinates.
 ```kotlin
 data class CompoundLayoutResult(
     val graphId: String,
-    val localBounds: Rect,
-    val globalBounds: Rect,
-    val localNodePositions: Map<String, Offset>,
-    val globalNodePositions: Map<String, Offset>,
-    val edgeRoutesByEdgeId: Map<String, List<Offset>>,
-    val childResults: Map<String, CompoundLayoutResult> = emptyMap()
+    val localBounds: CompoundRect,
+    val globalBounds: CompoundRect,
+    val localNodePositions: Map<String, GraphPoint>,
+    val globalNodePositions: Map<String, GraphPoint>,
+    val childResults: Map<String, CompoundLayoutResult>,
+    val nodeLayoutsById: Map<String, CompoundNodeLayout>,     // every visible node and port: local and global position, size
+    val graphLayoutsById: Map<String, CompoundGraphLayout>,   // every visible graph level: offsets, content size, child layout used
+    val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,    // global coordinates
+    val edgeEndpointsByEdgeId: Map<String, Pair<String, String>>, // the visible nodes each edge is drawn between (source to target)
+    val edgeEndAnchorsByEdgeId: Map<String, EdgeEndAnchors>,  // ends restricted by incomingSides/outgoingSides (§7.7)
+    val edgeBuses: List<EdgeBus>,                             // EdgeRouting.BUS (§7.1)
+    val portLabelBoundsById: Map<String, CompoundRect>,       // port labels (§7.6)
+    val edgeEndsOnEdgesByEdgeId: Map<String, EdgeEndsOnEdges> // ends of edges on other edges (§7.8)
 )
 ```
+
+All values are in dp (§13, Q7). `CompoundRect` holds `left`, `top`, `right` and `bottom`.
 
 This keeps the result API independent of a specific internal algorithm type and allows rendering without recomputing layout.
 
@@ -333,10 +357,11 @@ View options of `CompoundGraphLayoutView` (all default to the earlier look and b
   `CENTRE` (zoom 1, centred), or `FIT_AND_CENTRE` (zoomed out so the graph fits, never zoomed in beyond 1,
   and not below `minZoom`, then centred). The view calls `updateView` with the placement
   until the user pans or zooms.
-- `options.avoidLabelOverlap: Boolean = true` — an edge label that would overlap an earlier edge label slides along
-  its own edge to the nearest place where it overlaps no label and no leaf node. Labels that do not overlap
-  are not moved. The layout does not reserve space for labels, so in a tight layout a moved label can still
-  cover part of another edge's line.
+- `options.avoidLabelOverlap: Boolean = true` — an edge label that would overlap an earlier edge label, a node, a
+  container header or a bend of its own edge slides along its own edge to the nearest place where it overlaps none
+  of these; on an edge too short for that it may sit beside the line instead. A bend is given up first, then the
+  nodes; a label that still finds no place stays where it was. Labels that do not overlap are not moved. The layout
+  does not reserve space for labels, so in a tight layout a moved label can still cover part of another edge's line.
 - `options.directEdgeEndGap: Dp = 2.dp` — for `EdgeRouting.DIRECT`, the gap between each edge end and the drawn node border.
 
 Since 2.4.10:
@@ -410,6 +435,8 @@ Container visuals are not part of the core layout contract:
 - visualization is provided by the Compose-specific rendering layer
 - child-content origin and insets are determined by Compose measurement of the container's child host
 - these measurements are supplied to layout as container metrics; they are not stored as explicit fields in the core compound graph model
+
+Container content contract: `CompoundGraphLayoutView` wraps every node's content, and the `children` host it gives a container's content, in a box that fills the bounds the layout gave the node (`fillMaxSize`). So the drawn container always covers the area the layout reserved for it and its children, even when the content itself would be smaller. Container content should fill the area it is given too; it may also set a minimum size of its own, which the layout then measures.
 
 ### 6.2 Child graphs
 A child graph should:
@@ -507,7 +534,7 @@ Region routing refinement:
 To keep endpoint clipping deterministic across JVM/JS/Wasm, use the following rules:
 
 - **Boundary epsilon**: use a fixed epsilon (`1e-6`) for boundary membership/intersection checks.
-- **Shape model**: treat routable node/container bounds as axis-aligned rectangles for endpoint clipping.
+- **Shape model**: nodes and containers are laid out and routed around as axis-aligned rectangles (their bounding boxes). Edge ends are then clipped to the node's `outline` (§7.6), which is the bounding box for the default `NodeOutline.Rectangle`.
 - **Direct endpoint rule**: for edge `u -> v`, compute the center-to-center ray and clip at the first boundary hit from each side.
 - **Degenerate direct case**: if source and target centers are equal, choose anchor side by deterministic priority `RIGHT, BOTTOM, LEFT, TOP`.
 - **Corner hits**: if intersection lies within epsilon of a corner, resolve to a single side by deterministic priority `RIGHT, BOTTOM, LEFT, TOP`.
@@ -539,8 +566,9 @@ A node owns its ports: nodes placed on its border, for example UML/SysML ports, 
 - **Room**: the owner grows so each side fits its ports; the layout keeps room around the owner for the part that sticks out, and a container keeps its children clear of the part that reaches in, with a channel for edges.
 - **Header**: the layout does not know where node content draws its header, so it cannot keep top ports off it. `CompoundGraphLayoutView` gives each node's content `LocalNodePortReach`: how far the node's ports reach inside it from each side, in dp, for chosen and pinned sides alike. Content keeps its header clear of top ports by starting it `LocalNodePortReach.current.top` below its top border (the demo's container content does this).
 - **Layout outside**: for ordering, an edge to a port counts as an edge to its owner.
-- **Layout inside**: a child connected to a port on the left side is placed at the left of its layer, and at the right for a right-side port (`ChildLayoutInput.horizontalPullById`; `SugiyamaChildLayout` uses it).
-- The layout runs twice when some sides are free: the first pass chooses the sides, the second makes room for them.
+- **Layout inside**: a child connected to a port on the left side is placed at the left of its layer, and at the right for a right-side port (`ChildLayoutInput.horizontalPullById`; `SugiyamaChildLayout` uses it). In the same way, a child connected directly to a node outside its container is pulled towards the side of the container where that node was in the first pass, so edges into the container cross less.
+- **Ports facing each other**: a port whose only edge goes to another port aims at that port. When that port also has only this edge, both aim at the point midway between them, so the two ports line up where their owners leave room. The ports are placed again for this a few times; their sides, their order along a side and the sides of their labels stay as first chosen.
+- The layout runs twice when the graph has ports or an edge into a container: the first pass chooses the free sides and shows where the nodes are, the second makes room for the ports and orders the children by it.
 - **Routing**: an edge leaves a port straight out through its side, or straight in when the other end is the owner or inside it. An edge between two nodes in the same container stays inside that container.
 
 The layout never adds boundary points to containers on its own (§13, Q2): a diagram that needs them uses explicit ports.
@@ -737,7 +765,7 @@ To reduce risk, implement in this order:
 2. Implement recursive leaf-first layout for nested containers.
 3. Keep the existing Sugiyama implementation for individual levels.
 4. Add boundary-port routing for edges that cross containers, keyed by edge ID.
-5. Update `GraphLayoutView` to consume recursive layout results.
+5. Update `GraphLayoutView` to consume recursive layout results. (Done as a new view, `CompoundGraphLayoutView`; the flat `GraphLayoutView` is deprecated since 2.4.10.)
 6. Add tests for nested compound graphs and cross-boundary edge cases before optimizing aesthetics.
 
 ## 15. Acceptance criteria

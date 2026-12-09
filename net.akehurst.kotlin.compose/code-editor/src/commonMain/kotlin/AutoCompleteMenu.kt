@@ -169,12 +169,20 @@ internal fun AutocompletePopup2(
 }
 
 
+/**
+ * The autocomplete list of a code editor ([CodeEditorStateHolder.autocomplete]): its items, the selected item, and the
+ * requests for suggestions.
+ */
 @Stable
 class AutocompleteStateCompose(
     //val editorState: EditorState,
+    /** Gives the editor's current text. */
     val getText: () -> CharSequence,
+    /** Gives the cursor position in the text. */
     val getCursorPosition: () -> Int,
+    /** Gives where the list is drawn (at the cursor), in pixels. */
     val getMenuOffset: () -> IntOffset,
+    /** Inserts the text of a chosen item, replacing `offset` characters before the cursor. */
     val insertText: (offset: Int, text: String) -> Unit
 ) : AutocompleteState {
 
@@ -194,6 +202,7 @@ class AutocompleteStateCompose(
         }
     }
 
+    /** Finds the suggestions for a request (see [AutocompleteFunction]). */
     var requestAutocompleteSuggestions: AutocompleteFunction = { _, _ -> }
 
     // one scope for background work, so requests can be cancelled
@@ -201,20 +210,35 @@ class AutocompleteStateCompose(
     private var _requestJob: Job? = null
     private var _requestId = 0
 
+    /** Longest item text shown, in characters, longer ones end with an ellipsis; -1 for no limit. */
     var itemTextLength by mutableStateOf(-1)
+
+    /** Longest item label shown, in characters, longer ones end with an ellipsis; -1 for no limit. */
     var itemLabelLength by mutableStateOf(-1)
+
+    /** Not used by the list at present; it scrolls with [scrollState]. */
     val lazyListState = LazyListState()
+
+    /** The list's scroll position. */
     val scrollState = ScrollState(0)
+
+    /** The measured height of each item of the list, in pixels, used to scroll to the selected item. */
     val dropdownItemHeight = mutableListOf<Int>()
     override var isVisible by mutableStateOf(false)
     override var isLoading by mutableStateOf(true)
+
+    /** The index of the selected item, or -1. */
     var selectedIndex by mutableStateOf<Int>(-1)
+
+    /** The items of the list. */
     var items = mutableStateListOf<AutocompleteItem>()
 
     //val scrollState by mutableStateOf(ScrollState(0))
 
+    /** The selected item, or null. */
     val selectedItem get() = items.getOrNull(selectedIndex)
 
+    /** Shows the list and asks for suggestions. */
     fun open() {
         isVisible = true
         isLoading = true
@@ -225,6 +249,7 @@ class AutocompleteStateCompose(
         items.clear()
     }
 
+    /** Scrolls the list so the selected item is in view. */
     fun scrollToSelected() {
         _scope.launch {
             val dist = dropdownItemHeight.take(selectedIndex).sum()
@@ -232,6 +257,7 @@ class AutocompleteStateCompose(
         }
     }
 
+    /** Selects the next item that is not a divider, if there is one. */
     fun selectNext() {
         var nextItemIdx = selectedIndex + 1
         while (items.getOrNull(nextItemIdx) !is AutocompleteItemContent && nextItemIdx < items.size) {
@@ -247,6 +273,7 @@ class AutocompleteStateCompose(
         }
     }
 
+    /** Selects the previous item that is not a divider, if there is one. */
     fun selectPrevious() {
         var nextItemIdx = selectedIndex - 1
         while (items.getOrNull(nextItemIdx) !is AutocompleteItemContent && nextItemIdx >= 0) {
@@ -262,17 +289,24 @@ class AutocompleteStateCompose(
         }
     }
 
+    /**
+     * Asks for suggestions again with a proposal path change of [propDelta] (see
+     * [AutocompleteRequestData.proposalPathDelta]).
+     */
     fun selectPath(propDelta: Int) {
         requestSuggestions(true, propDelta, 0)
     }
 
+    /** Selects [item] and inserts it. */
     fun choose(item: AutocompleteItem) {
         selectedIndex = items.indexOf(item)
         chooseSelected()
     }
 
+    /** True when item [idx] is selected. */
     fun isSelected(idx: Int): Boolean = selectedIndex == idx
 
+    /** Inserts the selected item, if it is not a divider, and closes the list. */
     fun chooseSelected() {
         val sel = this.selectedItem
         when (sel) {
@@ -283,6 +317,7 @@ class AutocompleteStateCompose(
         }
     }
 
+    /** Hides and empties the list, and ignores the results of requests still running. */
     fun close() {
         _requestJob?.cancel()
         _requestJob = null
@@ -292,6 +327,10 @@ class AutocompleteStateCompose(
         selectedIndex = -1
     }
 
+    /**
+     * Handles a key while the list is shown: Escape closes it, Enter inserts the selected item, Up and Down move the
+     * selection, Right and Left and Ctrl+Space ask for suggestions again. Returns false for any other key.
+     */
     fun handlePreviewKeyEvent(ev: KeyEvent): Boolean {
         var handled = true
         when {

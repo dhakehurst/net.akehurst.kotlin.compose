@@ -44,15 +44,24 @@ import net.akehurst.kotlin.compose.components.table.TableState
 import net.akehurst.kotlin.compose.components.table.TableView
 import net.akehurst.kotlinx.issues.api.Issue
 
+/** A dialog an application can show modally. [AlertInfo] is the one this library draws ([AlertDialogWithIssues]). */
 interface ModalDialog
 
+/** What an [AlertDialogWithIssues] shows. */
 data class AlertInfo(
+    /** The dialog's title. */
     val title: String,
+    /** The message, above the issues. */
     val message: String,
+    /** The issues, listed in a table with their kind, location and message. */
     val issues: Set<Issue<*>>,
 ) : ModalDialog
 
 /**
+ * An alert dialog showing [AlertInfo]: its title, message and issues, with a Close button.
+ *
+ * @param onDismissRequest called when the user dismisses the dialog, for example by clicking outside it
+ * @param onCloseRequest called when the user clicks Close
  * @param buttonShape shape of the dialog's buttons; defaults to [LocalAkehurstButtonShape] or the Material 3 button shape
  */
 @Composable

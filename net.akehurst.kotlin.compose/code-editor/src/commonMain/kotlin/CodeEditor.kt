@@ -77,38 +77,65 @@ import kotlin.ranges.coerceIn
  * KEY_RELEASED
  */
 
+/** A cursor's colour, text position and drawn rectangle. Not used by the editor at present. */
 data class CursorDetails(
+    /** The colour the cursor is drawn with. */
     val brush: SolidColor
 ) {
+    /** Whether the cursor is inside the visible part of the text. */
     var inView = true
+
+    /** The cursor's position in the text. */
     var position = 0
+
+    /** The cursor's drawn rectangle. */
     var rect = Rect.Zero
 
     //val top get() = rect.topCenter
     //val bot get() = Offset(top.x, top.y + rect.height)
+
+    /** Sets [position] to [newPos] and [inView] to the given value. */
     fun updatePos(newPos: Int, inView: Boolean) {
         this.inView = inView
         this.position = newPos
     }
 
+    /** Sets [rect] to [newRect]. */
     fun updateRect(newRect: Rect) {
         this.rect = newRect
     }
 }
 
+/**
+ * Ghost text: a suggestion shown greyed in the editor that the user can accept with Ctrl+Enter. Returned by
+ * [CodeEditorStateHolder.ghostText].
+ */
 data class GhostTextState(
+    /** The suggested text, or null for none. */
     val ghostText: String?,
+    /** Styles for the suggested text, by line of [ghostText] (counted from 0); positions are within that line. */
     val ghostTokens: Map<Int, List<EditorSegmentStyle>>,
+    /** The text position the suggestion is shown at and inserted at. */
     val ghostPosition: Int,
+    /** Whether the suggestion is shown. */
     val isGhostVisible: Boolean,
+    /**
+     * When true, the suggestion replaces the whole text when accepted, and is shown after the text, on a new line,
+     * with a green tint; when false it is inserted at [ghostPosition].
+     */
     val replaceWholeText: Boolean
 ) {
+    /** True when the suggestion is visible and not empty. */
     val show get() = isGhostVisible && ghostText.isNullOrEmpty().not()
 }
 
+/** A snapshot of the editor's state for one composition, from [CodeEditorStateHolder.collectAsState]. */
 data class CodeEditorState(
+    /** The state of the text view. */
     val viewerState: CodeViewerState,
+    /** The ghost text to show, or null (also null while a range of text is selected). */
     val ghostTextState: GhostTextState?,
+    /** True when the editor has been asked to take the focus. */
     val giveFocus: Boolean,
 )
 
@@ -240,6 +267,9 @@ class CodeEditorStateHolder(
     }
 
 
+    /**
+     * Reads the current state in a composition; the ghost text comes from [ghostText] for the current text and cursor.
+     */
     @Composable
     fun collectAsState(): CodeEditorState {
         val currentTextFieldState = this._inputTextFieldState.collectAsState().value
@@ -266,12 +296,21 @@ class CodeEditorStateHolder(
         )
     }
 
+    /**
+     * The margin items of the lines from [viewFirstLine] to [viewLastLine], placed against [textLayoutResult] scrolled
+     * by [lineScrollOffset].
+     */
     @Composable
     fun collectVisibleMarginItemsAsState(viewFirstLine: Int, viewLastLine: Int, lineScrollOffset: Float, textLayoutResult: TextLayoutResult?): MarginItemListState =
         _core.collectVisibleMarginItemsAsState(viewFirstLine, viewLastLine, lineScrollOffset, textLayoutResult)
 
+    /** Called after ghost text has been accepted into the text. */
     var onGhostTextAccepted: ((GhostTextState) -> Unit)? = null
 
+    /**
+     * Puts the ghost text into the text (replacing it all when [GhostTextState.replaceWholeText]) and calls
+     * [onGhostTextAccepted].
+     */
     fun acceptGhostText(ghostState: GhostTextState) {
         val txt = ghostState.ghostText ?: return
         _inputTextFieldState.value.edit {
@@ -286,6 +325,11 @@ class CodeEditorStateHolder(
         onGhostTextAccepted?.invoke(ghostState)
     }
 
+    /**
+     * Handles the editor's keys before the text field sees them: Escape closes find/replace, keys for an open
+     * autocomplete list, Ctrl+Enter accepts ghost text, Tab and Shift+Tab indent and outdent, Ctrl+Space opens
+     * autocomplete, Ctrl+F find, Ctrl+R find and replace. Returns true when the key was handled.
+     */
     fun handlePreviewKeyEvent(ev: KeyEvent): Boolean {
         val tfs = _inputTextFieldState.value
         val currentText = tfs.text.toString()
@@ -391,6 +435,7 @@ class CodeEditorStateHolder(
         }
     }
 
+    /** Swallows Ctrl+Space, Ctrl+F and Ctrl+R after the text field; returns true for those. */
     @OptIn(ExperimentalFoundationApi::class)
     fun handleKeyEvent(ev: KeyEvent): Boolean {
         return when (ev.type) {
@@ -414,10 +459,14 @@ class CodeEditorStateHolder(
     }
 
     // useful helpers
+
+    /** Replaces the whole text. */
     fun setNewText(text: String) = _core.setNewText(text)
 
+    /** To be called when the text field scrolls; updates the visible lines. */
     fun onInputScroll(i: ScrollState) = _core.onInputScroll()
 
+    /** To be called with each new layout of the text field; updates the visible lines. */
     fun onInputTextLayout(textLayoutResult: TextLayoutResult) {
         _core.onInputTextLayout(textLayoutResult)
     }
@@ -425,6 +474,9 @@ class CodeEditorStateHolder(
     @Composable
     internal fun KeepAnnotatedTextUpdated() = _core.KeepAnnotatedTextUpdated { _textMarkersVisible }
 
+    /**
+     * The position of the bottom of the cursor's line at the cursor, in pixels from the top-left of the visible text.
+     */
     fun cursorPos(): IntOffset {
         // update the drawn cursor position
         val sel = _inputTextFieldState.value.selection
@@ -443,10 +495,16 @@ class CodeEditorStateHolder(
         }
     }
 
+    /** Sets the styles of all lines, by line number (counted from 0). */
     fun setAllLineStyles(value: Map<Int, List<EditorSegmentStyle>>) = _core.setAllLineStyles(value)
 
+    /** Sets the styles of one line (counted from 0). */
     fun setLineStyles(lineNumber: Int, styles: List<EditorSegmentStyle>) = _core.setLineStyles(lineNumber, styles)
 
+    /**
+     * Adds the ghost text of [state] to the shown text in [buffer] and styles the text (line styles, markers, ghost
+     * text).
+     */
     fun performOutputTransformation(buffer: TextFieldBuffer, state: CodeEditorState) {
         val ghostState = state.ghostTextState
 
@@ -508,6 +566,7 @@ class CodeEditorStateHolder(
             _autocompleteState.requestAutocompleteSuggestions = value
         }
 
+    /** Gives the ghost text for a text and cursor position, or null for none. By default there is none. */
     var ghostText: (text: String, cursorPosition: Int) -> GhostTextState? = { _, _ -> null }
 
 

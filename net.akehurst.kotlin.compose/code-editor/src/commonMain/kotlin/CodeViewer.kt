@@ -42,25 +42,43 @@ import net.akehurst.kotlin.compose.editor.TextMarkerDefault
 import net.akehurst.kotlin.compose.editor.annotationMargin
 import net.akehurst.kotlin.compose.editor.api.*
 
+/**
+ * A snapshot of the viewer's state for one composition, from [CodeViewerStateHolder.collectAsState]; the editor's
+ * state holds one too.
+ */
 data class CodeViewerState(
+    /** The text field's state (text and selection). */
     val inputTextFieldState: State<TextFieldState>,
+    /** Draws the underlines of the text markers. */
     val extendedSpans: me.saket.extendedspans.ExtendedSpans,
+    /** The text field's vertical scroll state. */
     val inputScrollState: ScrollState,
+    /** The text field's latest layout, or null before the first one. */
     val lastTextLayoutResult: TextLayoutResult?,
+    /** First layout line (row) in view. */
     val viewFirstLine: Int,
+    /** Last layout line (row) in view. */
     val viewLastLine: Int,
     /** first text line (split on EOL) in view; differs from [viewFirstLine] when lines wrap */
     val viewFirstTextLine: Int,
     /** last text line (split on EOL) in view; differs from [viewLastLine] when lines wrap */
     val viewLastTextLine: Int,
+    /** How far, in pixels, the first line in view is scrolled above the top of the view. */
     val lineScrollOffset: Float,
+    /** The line styles, by text line (counted from 0). */
     val lineTokens: Map<Int, List<EditorSegmentStyle>>,
+    /** The text markers (including find matches in the editor) that are at least partly in view. */
     val textMarkersVisible: List<TextMarkerDefault>,
 )
 
 /** The state with the fields that change on every layout or scroll left out; the styling does not read them. */
 internal fun CodeViewerState.forStyling(): CodeViewerState = copy(lastTextLayoutResult = null, viewFirstLine = 0, viewLastLine = 0, lineScrollOffset = 0f)
 
+/**
+ * The state of a read-only code view: text, line styles, text markers and margin items.
+ *
+ * @param initialText the text the viewer starts with
+ */
 class CodeViewerStateHolder(
     initialText: String = "",
 ) : ComposeCodeViewer {
@@ -77,25 +95,36 @@ class CodeViewerStateHolder(
         _core.textMarkersState.markers.filter { _core.isInView(it.position, it.length) }
     }
 
+    /** Reads the current state in a composition. */
     @Composable
     fun collectAsState(): CodeViewerState = _core.collectViewerState(_textMarkersVisible)
 
     @Composable
     internal fun KeepAnnotatedTextUpdated() = _core.KeepAnnotatedTextUpdated { _textMarkersVisible }
 
+    /**
+     * The margin items of the lines from [viewFirstLine] to [viewLastLine], placed against [textLayoutResult] scrolled
+     * by [lineScrollOffset].
+     */
     @Composable
     fun collectVisibleMarginItemsAsState(viewFirstLine: Int, viewLastLine: Int, lineScrollOffset: Float, textLayoutResult: TextLayoutResult?): MarginItemListState =
         _core.collectVisibleMarginItemsAsState(viewFirstLine, viewLastLine, lineScrollOffset, textLayoutResult)
 
     // useful helpers
+
+    /** Replaces the whole text. */
     fun setNewText(text: String) = _core.setNewText(text)
 
+    /** To be called when the text field scrolls; updates the visible lines. */
     fun onInputScroll(i: ScrollState) = _core.onInputScroll()
 
+    /** To be called with each new layout of the text field; updates the visible lines. */
     fun onInputTextLayout(textLayoutResult: TextLayoutResult) = _core.onInputTextLayout(textLayoutResult)
 
+    /** Sets the styles of all lines, by line number (counted from 0). */
     fun setAllLineStyles(value: Map<Int, List<EditorSegmentStyle>>) = _core.setAllLineStyles(value)
 
+    /** Sets the styles of one line (counted from 0). */
     fun setLineStyles(lineNumber: Int, styles: List<EditorSegmentStyle>) = _core.setLineStyles(lineNumber, styles)
 
     // --- ComposeCodeViewer ---
@@ -185,6 +214,10 @@ fun CodeViewerView(
     }
 }
 
+/**
+ * A read-only text field showing [state] with [outputTransformation] applied and the text marker underlines drawn
+ * behind it. Usually used through [CodeViewerView].
+ */
 @Composable
 fun BasicCodeViewer(
     state: CodeViewerState,

@@ -15,10 +15,13 @@ import kotlin.math.sqrt
  * measured pixel sizes to dp before calling the engine and the result back to pixels.
  */
 data class CompoundLayoutConfig(
+    /** Width of a node before its content is measured, when it has no [GraphLayoutCompoundNode.widthHint]. */
     val defaultNodeWidth: Double = 100.0,
+    /** Height of a node before its content is measured, when it has no [GraphLayoutCompoundNode.heightHint]. */
     val defaultNodeHeight: Double = 56.0,
     /** Size of a port before its content is measured, when it has no hints. */
     val defaultPortWidth: Double = 20.0,
+    /** As [defaultPortWidth], the height. */
     val defaultPortHeight: Double = 20.0,
     /**
      * Smallest gap along the border between a port and its label (see
@@ -26,11 +29,13 @@ data class CompoundLayoutConfig(
      * are wider where the edge router needs room for the edges of the ports beside the label.
      */
     val portLabelGap: Double = 4.0,
+    /** The layout of graph levels that set no [GraphLayoutCompoundGraph.childLayout] and whose parents set none. */
     val defaultChildLayout: ChildLayoutAlgorithm = SugiyamaChildLayout.DEFAULT,
     /** Used for every edge when the state's routing is [EdgeRouting.RECTILINEAR]. */
     val edgeRouter: OrthogonalEdgeRouter = OrthogonalEdgeRouter(),
     /** Used when the state's routing is [EdgeRouting.BUS]; edges it does not put on a bus go to [edgeRouter]. */
     val busRouter: BusEdgeRouter = BusEdgeRouter(),
+    /** Where the children of a container are placed inside it before the container's content has been measured. */
     val defaultContainerChildHostMetrics: ContainerChildHostMetrics = ContainerChildHostMetrics(
         originX = 12.0,
         originY = 24.0,
@@ -39,38 +44,68 @@ data class CompoundLayoutConfig(
     )
 )
 
+/**
+ * Where a container's content puts the host of its children (the `children` composable given to its node content),
+ * measured from the container's top left corner, in dp. [CompoundGraphLayoutView] measures it and passes it to
+ * [CompoundLayoutEngine.layout].
+ */
 data class ContainerChildHostMetrics(
+    /** Distance from the container's left border to the left of the children host. */
     val originX: Double = 0.0,
+    /** Distance from the container's top border to the top of the children host (below a header, for example). */
     val originY: Double = 0.0,
+    /** Distance from the right of the children host to the container's right border. */
     val insetRight: Double = 0.0,
+    /** Distance from the bottom of the children host to the container's bottom border. */
     val insetBottom: Double = 0.0,
 )
 
+/** Where the layout put one node or port, in dp. */
 data class CompoundNodeLayout(
+    /** The node's or port's id. */
     val nodeId: String,
+    /** The graph level the node is in. For a port, the graph level of its owner. */
     val ownerGraphId: String,
+    /** Left, relative to the top left of the content of [ownerGraphId]. */
     val localX: Double,
+    /** Top, relative to the top left of the content of [ownerGraphId]. */
     val localY: Double,
+    /** Left, in the coordinates of the whole diagram. */
     val globalX: Double,
+    /** Top, in the coordinates of the whole diagram. */
     val globalY: Double,
+    /** Width, including what its content and, for a container, its children need. */
     val width: Double,
+    /** Height, including what its content and, for a container, its children need. */
     val height: Double,
+    /** True when the node has a child graph, whether it is collapsed or not. */
     val isContainer: Boolean,
     /** For a port: the id of the node that owns it, and the side of that node it is on. */
     val borderHostId: String? = null,
     val borderSide: BorderSide? = null
 )
 
+/** Where the layout put one visible graph level (the root, or the child graph of an expanded container), in dp. */
 data class CompoundGraphLayout(
+    /** The graph's id. */
     val graphId: String,
+    /** The graph level it is in; null for the root. */
     val parentGraphId: String?,
+    /** The container node that holds it; null for the root. */
     val containerNodeId: String?,
+    /** Left of its content, relative to the top left of the content of [parentGraphId]. */
     val localOffsetX: Double,
+    /** Top of its content, relative to the top left of the content of [parentGraphId]. */
     val localOffsetY: Double,
+    /** Left of its content, in the coordinates of the whole diagram. */
     val globalOffsetX: Double,
+    /** Top of its content, in the coordinates of the whole diagram. */
     val globalOffsetY: Double,
+    /** Width of the area its nodes take. */
     val contentWidth: Double,
+    /** Height of the area its nodes take. */
     val contentHeight: Double,
+    /** The algorithm that laid out its nodes (its own, or the one it inherited). */
     val childLayout: ChildLayoutAlgorithm,
     /**
      * How far the children are shifted right inside the container's child area, to centre them
@@ -85,23 +120,49 @@ data class CompoundGraphLayout(
     val shiftY: Double = 0.0
 )
 
+/** A rectangle in a graph layout, by its edges, in dp. */
 data class CompoundRect(
+    /** x of the left edge. */
     val left: Double,
+    /** y of the top edge. */
     val top: Double,
+    /** x of the right edge. */
     val right: Double,
+    /** y of the bottom edge. */
     val bottom: Double
 )
 
+/**
+ * The result of [CompoundLayoutEngine.layout], in dp. The result returned by the engine describes the whole diagram:
+ * its maps hold every visible node, graph level and edge. [childResults] give the same per graph level, in which only
+ * the graph's own nodes and edges are listed and [nodeLayoutsById] and [graphLayoutsById] are empty.
+ */
 data class CompoundLayoutResult(
+    /** The id of the graph level this result is for. */
     val graphId: String = "",
+    /** The area the graph level's nodes take, relative to its own top left (so left and top are 0). */
     val localBounds: CompoundRect = CompoundRect(0.0, 0.0, 0.0, 0.0),
+    /** The area the graph level's nodes take, in the coordinates of the whole diagram. */
     val globalBounds: CompoundRect = CompoundRect(0.0, 0.0, 0.0, 0.0),
+    /** Top left of each node of this graph level, relative to its content's top left. */
     val localNodePositions: Map<String, GraphPoint> = emptyMap(),
+    /** Top left of each node of this graph level, in the coordinates of the whole diagram. */
     val globalNodePositions: Map<String, GraphPoint> = emptyMap(),
+    /** The results of the child graphs of expanded containers, by graph id. */
     val childResults: Map<String, CompoundLayoutResult> = emptyMap(),
+    /** Every visible node and port, by id. */
     val nodeLayoutsById: Map<String, CompoundNodeLayout>,
+    /** Every visible graph level, by id. */
     val graphLayoutsById: Map<String, CompoundGraphLayout>,
+    /**
+     * The route of each edge, as points from its source end to its target end, in the coordinates of the whole
+     * diagram.
+     */
     val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,
+    /**
+     * For each routed edge, the visible nodes it is drawn between (source to target): its own ends, or the collapsed
+     * containers that hide them.
+     */
     val edgeEndpointsByEdgeId: Map<String, Pair<String, String>> = emptyMap(),
     /**
      * Where the ends of edges at nodes that limit their sides ([GraphLayoutCompoundNode.incomingSides],
@@ -185,6 +246,11 @@ private data class CompoundGraphIndex(
     fun isOnEdge(edge: GraphLayoutCompoundEdge): Boolean = isEdge(edge.sourceId) || isEdge(edge.targetId)
 }
 
+/**
+ * Lays out a [GraphLayoutCompoundGraphState]: each graph level with its [ChildLayoutAlgorithm], containers sized
+ * around their children, ports placed on their owners and edges routed. It does not use Compose;
+ * [CompoundGraphLayoutView] calls it with the sizes it measured. All lengths are in dp.
+ */
 class CompoundLayoutEngine(
     private val config: CompoundLayoutConfig = CompoundLayoutConfig()
 ) {
@@ -197,11 +263,16 @@ class CompoundLayoutEngine(
      */
     internal var checkCancelled: () -> Unit = {}
 
+    /**
+     * Lays out [state] and returns where everything goes. Fails with an [IllegalArgumentException] when the graph is
+     * invalid (see [validateInvariants]). [containerMetricsByNodeId] gives, per container node id, where its content
+     * puts its children; a container without it uses [CompoundLayoutConfig.defaultContainerChildHostMetrics].
+     */
     fun layout(
         state: GraphLayoutCompoundGraphState,
         containerMetricsByNodeId: Map<String, ContainerChildHostMetrics> = emptyMap(),
         /**
-         * Measured content size of nodes (width to height): leaves, ports and containers (for a container,
+         * Measured content size of nodes: leaves, ports and containers (for a container,
          * what its content draws, not counting its children). Hints act as minimums.
          */
         leafSizesByNodeId: Map<String, GraphSize> = emptyMap(),
@@ -1012,7 +1083,7 @@ class CompoundLayoutEngine(
             // Room kept for border nodes that reach into the container.
             val inner = plan.hostInnerInsetsById[childId] ?: listOf(0.0, 0.0, 0.0, 0.0)
             val available = childContainer.width - origin.x - (plan.childTrailingXByContainerNodeId[childId] ?: 0.0) - inner[0] - inner[2]
-            // Tessellated children fill the area instead (spec 6.6), so they are not centred.
+            // Tessellated children fill the area instead (spec 6.3), so they are not centred.
             val centring = inner[0] + if (childPlan.childLayout == TessellateChildLayout) 0.0 else max(0.0, (available - childPlan.contentWidth) / 2.0)
             val shiftY = inner[1]
             val childOrigin = GraphPoint(origin.x + centring, origin.y + shiftY)

@@ -39,6 +39,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * A bordered box with a [title] on its top border that the user can click to collapse and expand the box's [content].
+ * [openIcon] shows while collapsed and [closeIcon] while expanded.
+ */
 @Composable
 fun TitledBox(
     title: String,

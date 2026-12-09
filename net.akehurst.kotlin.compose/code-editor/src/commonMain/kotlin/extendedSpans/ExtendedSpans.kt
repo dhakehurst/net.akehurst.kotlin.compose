@@ -30,8 +30,13 @@ import androidx.compose.ui.util.fastFold
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
 
+/**
+ * Draws the decorations of a text with its [painters]: call [onTextLayout] with each text layout, and draw with
+ * [drawBehind].
+ */
 @Stable
 class ExtendedSpans(
+    /** The painters, one per kind of decoration. */
     val painters: List<ExtendedSpanPainter>
 ) {
     constructor(vararg painters: ExtendedSpanPainter) : this(painters.toList())
@@ -87,6 +92,7 @@ class ExtendedSpans(
         }
     }
 
+    /** Works out the drawing for [layoutResult], from the string annotations the painters added. */
     fun onTextLayout(layoutResult: TextLayoutResult) {
         //layoutResult.checkIfExtendWasCalled()
         val annotations = stringAnnotations.ifEmpty {
@@ -114,6 +120,7 @@ class ExtendedSpans(
     }
 }
 
+/** Draws the decorations of [spans] behind the content, moved up by [scrollOffset] pixels. */
 fun Modifier.drawBehind(spans: ExtendedSpans, scrollOffset:Float): Modifier {
     return drawBehind {
         translate(top = -scrollOffset) {

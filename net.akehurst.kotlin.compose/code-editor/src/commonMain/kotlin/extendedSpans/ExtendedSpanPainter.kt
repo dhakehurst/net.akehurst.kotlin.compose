@@ -23,6 +23,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.ResolvedTextDirection.Ltr
 import me.saket.extendedspans.internal.fastMapRange
 
+/**
+ * Draws a text decoration that a [SpanStyle] cannot, such as a wavy underline: [decorate] marks the range, and
+ * [drawInstructionsFor] gives the drawing for a text layout.
+ */
 abstract class ExtendedSpanPainter {
     /**
      * Can be used for removing any existing spans from [text] so that they can be drawn manually.
@@ -105,6 +109,8 @@ abstract class ExtendedSpanPainter {
     }
 }
 
+/** Drawing for the decorations of one text layout. */
 fun interface SpanDrawInstructions {
+    /** Draws the decorations. */
     fun DrawScope.draw()
 }

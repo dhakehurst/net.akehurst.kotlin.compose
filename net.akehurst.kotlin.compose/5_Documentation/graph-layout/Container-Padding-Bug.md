@@ -191,5 +191,5 @@ NodeContent render (fills allocated bounds)
 
 - Spec: `5_Documentation/graph-layout/Compound Layout Specification.md`
 - Implementation Plan: `5_Documentation/graph-layout/Compound Layout Implementation Plan.md`
-- Container Renderer Contract: `5_Documentation/graph-layout/Container Renderer Contract Draft.md`
+- Container content contract: Compound Layout Specification, §6.1 (the separate draft was removed in 2.4.10)
 

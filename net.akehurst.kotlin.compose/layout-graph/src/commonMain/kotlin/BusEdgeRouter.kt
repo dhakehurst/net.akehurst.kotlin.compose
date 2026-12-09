@@ -30,8 +30,11 @@ data class BusHint(
  * [edgeIds] are sorted; the view draws the symbol at the shared end only for the first one.
  */
 data class EdgeBus(
+    /** The node where the edges share their trunk. */
     val nodeId: String,
+    /** The side of that node the trunk leaves from. */
     val side: BorderSide,
+    /** The edges on the bus, sorted. */
     val edgeIds: List<String>
 )
 
@@ -40,10 +43,15 @@ data class EdgeBus(
  * (for example the same bus group and the same end symbol).
  */
 data class BusRouterEdge(
+    /** The edge's id. */
     val id: String,
+    /** The id of the node the edge starts at. */
     val sourceId: String,
+    /** The id of the node the edge ends at. */
     val targetId: String,
+    /** Edges share a bus at their source only when these keys are equal. */
     val sourceKey: Any? = null,
+    /** Edges share a bus at their target only when these keys are equal. */
     val targetKey: Any? = null,
     /** The sides of the source the edge may leave through (on a bus or not); null: any. */
     val sourceSides: Set<BorderSide>? = null,
@@ -51,9 +59,11 @@ data class BusRouterEdge(
     val targetSides: Set<BorderSide>? = null
 )
 
+/** The result of [BusEdgeRouter.route]. */
 data class BusRoutingResult(
     /** Routes of the edges put on a bus, from source to target, in global coordinates. */
     val routesByEdgeId: Map<String, List<GraphPoint>>,
+    /** The buses drawn, each with the edges on it. */
     val buses: List<EdgeBus>,
     /** Edges not put on a bus; route them some other way. */
     val unroutedEdgeIds: List<String>
@@ -126,6 +136,12 @@ class BusEdgeRouter(
     /** Where a line meets a node side: the bus or edge it belongs to and its position along the side. */
     private data class Attachment(val nodeId: String, val side: BorderSide, val owner: String, val order: Double)
 
+    /**
+     * Puts edges that meet a node on the same side, with equal keys there, on a shared bus and routes them; [nodes]
+     * are the obstacles, in global coordinates. Edges it cannot put on a bus are returned in
+     * [BusRoutingResult.unroutedEdgeIds]. [hintsByNodeId] asks for a particular bus shape at a node (see
+     * [ChildLayoutResult.busHintsByNodeId]).
+     */
     fun route(
         nodes: List<RouterNode>,
         edges: List<BusRouterEdge>,

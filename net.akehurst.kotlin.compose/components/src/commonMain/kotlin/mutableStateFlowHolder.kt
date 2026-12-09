@@ -28,9 +28,10 @@ import kotlinx.coroutines.launch
 import kotlin.collections.plus
 import kotlin.coroutines.EmptyCoroutineContext
 
+/** A holder of values that reports each change of a value held in it, at any depth, as a [CompositeEvent]. */
 interface MutableStateFlowHolderComposite {
     /**
-     * Flow of Pair( path, value ).
+     * Flow of [CompositeEvent]s: the path to each value that changed, and the value.
      * When collected, it first emits the current values, then each change.
      */
     val contentFlow: Flow<CompositeEvent>
@@ -61,18 +62,29 @@ private fun MutableStateFlowHolderComposite.flowFor(start: OnUpdatedStart) = whe
     OnUpdatedStart.CHANGES_ONLY -> changesFlow
 }
 
+/** A change reported by a [MutableStateFlowHolderComposite]. */
 data class CompositeEvent(
+    /**
+     * Where the value is: list indices and map keys from the outer holder inwards. Empty for the value of a
+     * [MutableStateFlowHolder] itself.
+     */
     val path: List<Any>,
+    /** The new value. */
     val value: Any? = null,
 )
 
+/** A [MutableStateFlowHolder] holding [initialValue]. */
 fun <T : Any?> mutableStateFlowHolderOf(initialValue: T) = MutableStateFlowHolder(initialValue)
 
+/** Holds one value as a `StateFlow`. When the value is itself a holder, changes inside it are reported too. */
 class MutableStateFlowHolder<T : Any?>(initialValue: T): MutableStateFlowHolderComposite {
     private val _mutableStateFlow = MutableStateFlow(initialValue)
     private var _listeners: MutableList<(T) -> Unit>? = null
 
+    /** The value as a `StateFlow`. */
     val stateFlow = _mutableStateFlow.asStateFlow()
+
+    /** The current value. */
     val value get() = _mutableStateFlow.value
     override val contentFlow get() = stateFlow.flatMapLatest { fel -> eventsFor(fel) }
 
@@ -95,12 +107,14 @@ class MutableStateFlowHolder<T : Any?>(initialValue: T): MutableStateFlowHolderC
         else -> flowOf(CompositeEvent(listOf(), fel))
     }
 
+    /** Sets the value to the result of [provider], given the current value. */
     fun update(provider: (T) -> T) {
         _mutableStateFlow.update {
             provider.invoke(it)
         }
     }
 
+    /** The value as Compose state. */
     @Composable
     fun collectAsState() = stateFlow.collectAsState()
 
@@ -118,14 +132,22 @@ class MutableStateFlowHolder<T : Any?>(initialValue: T): MutableStateFlowHolderC
     }
 }
 
+/** A [MutableStateFlowHolderList] holding [initialValue]. */
 fun <E : Any?> mutableStateFlowHolderListOf(initialValue: List<E>) = MutableStateFlowHolderList<E>(initialValue)
+
+/**
+ * Holds a list, each element in a holder of its own, and reports each change of an element with its index as the path.
+ */
 class MutableStateFlowHolderList<E : Any?>(initialValue: List<E>) : MutableStateFlowHolderComposite {
 
     private val _listFlow = mutableStateFlowHolderOf(initialValue.map {
         mutableStateFlowHolderOf(it)
     })
 
+    /** The current elements. */
     val value get() = _listFlow.value.map { v -> v.value }
+
+    /** The element holders as a `StateFlow`; it changes when elements are added or removed. */
     val listStateFlow = _listFlow.stateFlow
     override val contentFlow: Flow<CompositeEvent>
         get() = listStateFlow.flatMapLatest { list -> eventsFor(list.map { it.contentFlow }) }
@@ -150,6 +172,10 @@ class MutableStateFlowHolderList<E : Any?>(initialValue: List<E>) : MutableState
         }.merge()
     }
 
+    /**
+     * Sets the element at [index] to the result of [provider], given the element (null at [index] == size, which
+     * appends a new element). Fails for any other index.
+     */
     fun update(index: Int, provider: (E?) -> E) {
         val size = _listFlow.value.size
         when {
@@ -183,12 +209,14 @@ class MutableStateFlowHolderList<E : Any?>(initialValue: List<E>) : MutableState
         }
     }
 
+    /** Removes the element at [index]. Fails when there is none. */
     fun removeAt(index: Int) {
         val size = _listFlow.value.size
         if (index < 0 || index >= size) error("Invalid index for MutableStateFlowHolderList $index, size is ${size}")
         _listFlow.update { v -> v.filterIndexed { i, _ -> i != index } }
     }
 
+    /** The element holders as Compose state. */
     @Composable
     fun collectAsState() = listStateFlow.collectAsState()
 
@@ -207,14 +235,20 @@ class MutableStateFlowHolderList<E : Any?>(initialValue: List<E>) : MutableState
 
 }
 
+/** A [MutableStateFlowHolderMap] holding [initialValue]. */
 fun <K : Any, V> mutableStateFlowHolderMapOf(initialValue: Map<K, V>) = MutableStateFlowHolderMap<K, V>(initialValue)
+
+/** Holds a map, each value in a holder of its own, and reports each change of a value with its key as the path. */
 class MutableStateFlowHolderMap<K : Any, V>(initialValue: Map<K, V>) : MutableStateFlowHolderComposite {
 
     private val _mapStateFlow = mutableStateFlowHolderOf(initialValue.entries.associate { (k, v) ->
         Pair(k, mutableStateFlowHolderOf(v))
     })
 
+    /** The current entries. */
     val value get() = _mapStateFlow.value.entries.associate { (k, v) -> Pair(k, v.value) }
+
+    /** The value holders by key as a `StateFlow`; it changes when keys are added or removed. */
     val mapStateFlow = _mapStateFlow.stateFlow
     override val contentFlow: Flow<CompositeEvent>
         get() = mapStateFlow.flatMapLatest { map -> eventsFor(map.mapValues { (_, v) -> v.contentFlow }) }
@@ -239,8 +273,13 @@ class MutableStateFlowHolderMap<K : Any, V>(initialValue: Map<K, V>) : MutableSt
         }.merge()
     }
 
+    /** The holder of the value for [key], or null. */
     operator fun get(key: K) = _mapStateFlow.value[key]
 
+    /**
+     * Sets the value for [k] to the result of [provider], given the current value (null for a new key, which is
+     * added).
+     */
     fun update(k: K, provider: (V?) -> V) {
         var mutableFlow = _mapStateFlow.value[k]
         if (null == mutableFlow) {
@@ -267,12 +306,14 @@ class MutableStateFlowHolderMap<K : Any, V>(initialValue: Map<K, V>) : MutableSt
         }
     }
 
+    /** Removes [key] and its value. */
     fun remove(key: K) {
         if (_mapStateFlow.value.containsKey(key)) {
             _mapStateFlow.update { v -> v - key }
         }
     }
 
+    /** The value holders by key as Compose state. */
     @Composable
     fun collectAsState() = mapStateFlow.collectAsState()
 
@@ -291,6 +332,9 @@ class MutableStateFlowHolderMap<K : Any, V>(initialValue: Map<K, V>) : MutableSt
 
 }
 
+/**
+ * Merges the flows of several named parts into one flow of [CompositeEvent]s, with each part's name first in the path.
+ */
 fun mergeParts(vararg parts: Pair<Any, Flow<Any?>>): Flow<CompositeEvent> = parts.map { (k, f) ->
     f.map { v ->
         when (v) {

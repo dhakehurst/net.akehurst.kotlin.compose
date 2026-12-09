@@ -15,7 +15,7 @@ cramped (example 11 in the demo showed it most).
 - `CompoundLayoutEngine`, `SugiyamaLayout` and `OrthogonalEdgeRouter` work in dp. Every length they take
   (spacing, margins, default sizes, width/height hints, `PaddingHint`, measured sizes and container
   metrics) and every position and size they return is in dp.
-- `CompoundGraphLayoutView` and `GraphLayoutView` do the conversion. They divide measured pixel sizes
+- `CompoundGraphLayoutView`, `LadderLayoutView` and the deprecated flat `GraphLayoutView` do the conversion. They divide measured pixel sizes
   by the density before calling the layout, and multiply the result by the density before placing
   and drawing.
 - Measured sizes are rounded to whole dp before layout (leaf sizes round up, so content always fits).
@@ -44,7 +44,7 @@ At 1x density nothing changed: every demo render is pixel-identical to before.
   checks that every node's bounds, in dp, match 1x. Measured: within 1 dp at 2x and within 5 dp at 1.5x
   (at 1.5x text is measured in whole pixels, a third of a dp each, and lines of text come out up to a
   pixel taller; that adds up through nested containers). The test allows 2 and 6.
-- `test_GraphLayoutViewDensity` checks the same for the simple `GraphLayoutView` at 1x and 2x.
+- `test_GraphLayoutViewDensity` checks the same for the simple `GraphLayoutView` (deprecated since 2.4.10) at 1x and 2x.
 - Both tests fail on the code before this change.
 - `test_RenderScenarios` writes the renders, including `density-1.5/` and `density-2.0/`:
 
@@ -56,6 +56,6 @@ The PNGs are written to `.gradle-build/layout-graph-demo/scenario-renders`.
 
 ## Known, not changed
 
-`GraphLayoutView` (the simple view) reports the diagram's own size to Compose even when that is larger
+`GraphLayoutView` (the simple view, deprecated since 2.4.10 and not fixed) reports the diagram's own size to Compose even when that is larger
 or smaller than the space it gets, so Compose centres it. `CompoundGraphLayoutView` had the same
 problem and it was fixed in PR #5.

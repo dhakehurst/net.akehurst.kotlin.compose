@@ -16,14 +16,10 @@ annotation class LayoutDsl
  * ```
  * val layout = layoutNode {
  *   split(orientation = SplitOrientation.Horizontal) {
- *     child(weight = 1f) {
- *       pane(title = "Pane 1") { /* ... */ }
- *     }
- *     child(weight = 2f) {
- *       tabbed {
- *         pane(title = "Tab 1") { /* ... */ }
- *         pane(title = "Tab 2") { /* ... */ }
- *       }
+ *     pane(weight = 1f, title = "Pane 1") { /* ... */ }
+ *     tabbed(weight = 2f) {
+ *       pane(title = "Tab 1") { /* ... */ }
+ *       pane(title = "Tab 2") { /* ... */ }
  *     }
  *   }
  * }
@@ -38,7 +34,7 @@ fun layoutNode(init: LayoutNodeBuilder.() -> Unit): LayoutNode {
 
 /**
  * The main builder for creating a single [LayoutNode].
- * It ensures that only one root node (Pane, Split, or Tabbed) is defined.
+ * It ensures that only one root node (a Split or a Tabbed) is defined.
  */
 @LayoutDsl
 class LayoutNodeBuilder {
@@ -90,6 +86,7 @@ class SplitBuilder(
     private val children = mutableListOf<LayoutNode>()
     private val weights = mutableListOf<Float>()
 
+    /** Adds a child that is a split, taking [weight] of the space (weights are relative to each other). */
     fun split(weight: Float,id: String = LayoutNode.idGenerator.generate("split"), orientation: SplitOrientation, init: SplitBuilder.() -> Unit) {
         val builder = SplitBuilder(id, orientation)
         builder.init()
@@ -97,6 +94,7 @@ class SplitBuilder(
         weights.add(weight)
     }
 
+    /** Adds a child that is a tabbed node, taking [weight] of the space. */
     fun tabbed(weight: Float,id: String = LayoutNode.idGenerator.generate("tabbed"), init: TabbedBuilder.() -> Unit) {
         val builder = TabbedBuilder(id)
         builder.init()
@@ -105,7 +103,7 @@ class SplitBuilder(
     }
 
     /**
-     * convenience: adds a single pane inside a tabbed layout
+     * Adds a child that is a single pane (inside a tabbed node of its own), taking [weight] of the space.
      */
     fun pane(weight: Float, id: String = LayoutNode.idGenerator.generate("pane"), title: String, update:()->Unit = {}, content: @Composable () -> Unit) {
         children.add(LayoutNode.Tabbed(children = listOf(Pane(id, title, update=update, content=content))))
@@ -127,7 +125,7 @@ class TabbedBuilder(private val nodeId: String) {
     private val children = mutableListOf<Pane>()
 
     /**
-     * Adds a [LayoutNode.Pane] as a tab.
+     * Adds a [Pane] as a tab.
      */
     fun pane(id: String = LayoutNode.idGenerator.generate("pane"), title: String, update:()->Unit = {}, content: @Composable () -> Unit) {
         children.add(Pane(id, title,  update=update, content=content))
