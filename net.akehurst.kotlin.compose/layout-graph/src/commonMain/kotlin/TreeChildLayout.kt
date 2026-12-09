@@ -29,7 +29,9 @@ enum class TreeTrunkSide {
  * All sizes are in dp.
  */
 data class TreeChildLayout(
+    /** Which end of an edge is the parent. */
     val parentEnd: TreeParentEnd = TreeParentEnd.TARGET,
+    /** Where the trunk to a node's children leaves the node. */
     val trunkSide: TreeTrunkSide = TreeTrunkSide.SIDE,
     /** Vertical gap between rows. */
     val rowSpacing: Double = 24.0,

@@ -9,17 +9,26 @@ import kotlin.math.min
 //data class Edge(val source: Node, val target: Node)
 //data class Graph(val nodes: List<Node>, val edges: List<Edge>)
 
+/** The result of [SugiyamaLayout.layoutGraph], in dp. */
 //data class Point(val x: Double, val y: Double)
 data class SugiyamaLayoutData<NT : Any>(
+    /** Width of the area the layout takes. */
     val totalWidth: Double = 100.0,
+    /** Height of the area the layout takes. */
     val totalHeight: Double= 100.0,
+    /** Top left of each node. */
     val nodePositions: Map<NT, GraphPoint> = emptyMap(),
+    /** The route of each edge, as points from its start to its finish. */
     val edgeRoutes: Map<SugiyamaEdge<NT>, List<GraphPoint>> = emptyMap(),
 ) {
 }
 
+/** How edges are drawn between their nodes. */
 enum class EdgeRouting {
+    /** A straight line from one node to the other. */
     DIRECT,
+
+    /** Horizontal and vertical segments only, going around nodes that are not its ends ([OrthogonalEdgeRouter]). */
     RECTILINEAR,
     /**
      * Like [RECTILINEAR], but edges that meet a node on the same side share one trunk and a bus line,
@@ -29,21 +38,38 @@ enum class EdgeRouting {
     BUS
 }
 
+/** Which edges a [SugiyamaLayout] favours. Not used by the layout at present: the parameter has no effect. */
 enum class EdgePriority {
+    /** Fewest edge crossings. */
     FEWEST_CROSSINGS,
+
+    /** Shortest edges. */
     SHORTEST_EDGES,
+
+    /** Edges in the order given. */
     FIRST_COME_FIRST_SERVED
 }
 
+/**
+ * How a [SugiyamaLayout] spreads the ends of edges at a node. Not used by the layout at present: the parameter has no
+ * effect.
+ */
 enum class PortStrategy {
-    SHARED,      // Multiple edges can share the same port if they go in similar directions
-    UNIQUE       // Each edge gets its own unique connection point
+    /** Edges going in similar directions may share a connection point. */
+    SHARED,
+
+    /** Each edge gets its own connection point. */
+    UNIQUE
 }
 
+/** An edge for [SugiyamaLayout], between two of the caller's node objects. */
 data class SugiyamaEdge<NT>(
-    val id:String,
-    val start:NT,
-    val finish:NT
+    /** The edge's id. */
+    val id: String,
+    /** The node the edge starts at. */
+    val start: NT,
+    /** The node the edge ends at. */
+    val finish: NT
 )
 
 /**

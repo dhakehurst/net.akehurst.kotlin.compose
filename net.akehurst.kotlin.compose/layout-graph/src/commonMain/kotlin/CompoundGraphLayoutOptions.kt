@@ -12,8 +12,9 @@ import androidx.compose.ui.unit.Dp
 @Immutable
 data class CompoundGraphLayoutOptions(
     /**
-     * When true, an edge label that would overlap another edge label slides along its own edge to the
-     * nearest place where it overlaps no other label and no node. Labels that do not overlap stay put.
+     * When true, an edge label that would overlap another edge label, a node, a container header or a bend of
+     * its own edge slides along its own edge to the nearest place where it overlaps none of these; on an edge too
+     * short for that it may sit beside the line. Labels that do not overlap stay put.
      */
     val avoidLabelOverlap: Boolean = true,
     /**

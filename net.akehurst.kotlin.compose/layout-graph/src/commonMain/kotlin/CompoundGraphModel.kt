@@ -19,8 +19,14 @@ import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
  * so the rendering layer can look them up without the algorithm needing to know about them.
  */
 data class GraphLayoutCompoundGraphState(
+    /**
+     * Identifies the graph. A new id starts a new view: the view lays it out from scratch and places it again (see
+     * [CompoundGraphLayoutView]'s `initialView`).
+     */
     val id: String,
+    /** How edges are routed, for the whole graph. Default [EdgeRouting.RECTILINEAR]. */
     val routing: EdgeRouting = EdgeRouting.RECTILINEAR,
+    /** The top graph level. Its nodes, edges and child graphs are the diagram. */
     val root: GraphLayoutCompoundGraph = GraphLayoutCompoundGraph("root")
 ) {
 
@@ -71,6 +77,7 @@ data class GraphLayoutCompoundGraphState(
     }
 }
 
+/** Where along its edge a [GraphLayoutEdgeText] is drawn. */
 enum class EdgeContentPosition {
     START,
     MIDDLE,
@@ -85,10 +92,21 @@ enum class EdgeContentPosition {
  * The symbol's forward direction is positive X; the view rotates it to align with the edge tangent.
  */
 data class GraphLayoutEdgeSymbol(
+    /**
+     * The outline of the symbol, in dp, with the edge end at (0, 0) and the edge's direction pointing along positive
+     * x.
+     */
     val pathPoints: List<Offset>,
+    /**
+     * True: the last point joins the first, so the symbol can be filled (for example an arrowhead). False: an open
+     * line.
+     */
     val isClosed: Boolean = true,
+    /** Fill of a closed symbol. Transparent draws the outline only. */
     val fillColor: Color = Color.Transparent,
+    /** Colour of the symbol's outline. */
     val strokeColor: Color = Color(0xFF444444),
+    /** Width of the symbol's outline, in dp. */
     val strokeWidth: Float = 1.5f
 )
 
@@ -104,7 +122,9 @@ internal fun GraphLayoutEdgeSymbol.widthAcross(): Double =
  * Text label rendered at a deterministic position along an edge.
  */
 data class GraphLayoutEdgeText(
+    /** Where along the edge the text goes. */
     val position: EdgeContentPosition = EdgeContentPosition.MIDDLE,
+    /** The text's Compose content, measured and placed by the view. */
     val content: @Composable () -> Unit
 )
 
@@ -115,8 +135,11 @@ data class GraphLayoutEdgeText(
  * such as endpoint symbols and text labels at the start, middle, or end of the route.
  */
 data class GraphLayoutEdgeContent(
+    /** Symbol drawn at the source end of the edge, or none. */
     val startSymbol: GraphLayoutEdgeSymbol? = null,
+    /** Symbol drawn at the target end of the edge, or none. */
     val endSymbol: GraphLayoutEdgeSymbol? = null,
+    /** Texts drawn along the edge (see [GraphLayoutEdgeText]). */
     val texts: List<GraphLayoutEdgeText> = emptyList(),
     /** Colour of the edge line. Null uses [CompoundGraphLayoutColors.edgeLine] of the view. */
     val lineColor: Color? = null,
@@ -151,11 +174,21 @@ data class GraphLayoutEdgeContent(
  * comparing them is not observed.
  */
 class GraphLayoutCompoundGraph private constructor(
+    /** Identifies the graph. For a child graph it is also the id of the container node that holds it. */
     val id: String,
     /** Optional layout algorithm for this graph's immediate children. Null inherits from parent. */
     val childLayout: ChildLayoutAlgorithm?,
+    /** The nodes of this graph level, by id. Observed and kept in insertion order; change it to change the graph. */
     val nodes: MutableMap<String, GraphLayoutCompoundNode>,
+    /**
+     * The edges owned by this graph level, by id. Their ends may be nodes anywhere in the graph. Observed and kept in
+     * insertion order.
+     */
     val edges: MutableMap<String, GraphLayoutCompoundEdge>,
+    /**
+     * The child graphs, by id. A child graph's id is the id of the node in [nodes] that contains it. Observed and kept
+     * in insertion order.
+     */
     val children: MutableMap<String, GraphLayoutCompoundGraph>,
     /** Read when [isCollapsed] is read and changed when it changes, like the maps' versions; null in frozen copies. */
     private val collapsedVersion: MutableIntState?,
@@ -240,16 +273,38 @@ class GraphLayoutCompoundGraph private constructor(
 
 /** Padding of a container, in dp. */
 data class PaddingHint(
+    /** Extra height above, in dp. */
     val top: Double = 0.0,
+    /** Extra width on the right, in dp. */
     val right: Double = 0.0,
+    /** Extra height below, in dp. */
     val bottom: Double = 0.0,
+    /** Extra width on the left, in dp. */
     val left: Double = 0.0,
 )
 
+/**
+ * A node of a graph level. Its position is always chosen by the layout; its size comes from its measured Compose
+ * content (see [GraphLayoutCompoundGraphState.addNodeContent]), with the hints as minimums. A node with a child graph
+ * of the same id (in [GraphLayoutCompoundGraph.children]) is a container.
+ */
 data class GraphLayoutCompoundNode(
+    /** Identifies the node. Node and port ids share one id space across the whole graph. */
     val id: String,
+    /**
+     * Smallest width, in dp. Before the content is measured, the width (or [CompoundLayoutConfig.defaultNodeWidth]
+     * when null).
+     */
     val widthHint: Double? = null,
+    /**
+     * Smallest height, in dp. Before the content is measured, the height (or [CompoundLayoutConfig.defaultNodeHeight]
+     * when null).
+     */
     val heightHint: Double? = null,
+    /**
+     * Extra size added to the node on top of its measured size, in dp: left and right to its width, top and bottom to
+     * its height.
+     */
     val containerPaddingHint: PaddingHint? = null,
     /**
      * Nodes owned by this node and placed on its border, for example ports. Any node can have them,
@@ -276,6 +331,7 @@ data class GraphLayoutCompoundNode(
      */
     val hintsFollowFlow: Boolean = false
 ) {
+    /** Free data for the caller, for example the model element the node stands for. The layout does not read it. */
     val metadata: MutableMap<String, String> = mutableMapOf()
 }
 
@@ -364,10 +420,21 @@ enum class PortLabelPlacement {
  * its owner). The position along the side is always chosen by the layout.
  */
 data class GraphLayoutCompoundPort(
+    /** Identifies the port. Port and node ids share one id space, so edges connect to a port by this id. */
     val id: String,
+    /** The side of its owner the port is on. Null: the layout chooses it. */
     val side: BorderSide? = null,
+    /** Where the port sits relative to its owner's border line. */
     val placement: BorderPlacement = BorderPlacement.STRADDLE,
+    /**
+     * Smallest width, in dp. Before the content is measured, the width (or [CompoundLayoutConfig.defaultPortWidth]
+     * when null).
+     */
     val widthHint: Double? = null,
+    /**
+     * Smallest height, in dp. Before the content is measured, the height (or [CompoundLayoutConfig.defaultPortHeight]
+     * when null).
+     */
     val heightHint: Double? = null,
     /** Ports on this port's border (for example SysML v2 nested ports). They work like any port. */
     val ports: List<GraphLayoutCompoundPort> = emptyList(),
@@ -386,10 +453,16 @@ data class GraphLayoutCompoundPort(
  * Edges on edges are routed after the edges they end on; an edge may end on another edge on an edge, but not in a
  * cycle. A [SugiyamaChildLayout] puts the node at the other end beside the middle of the edge it is on, when both
  * are in the same graph level. Ids of nodes, ports and edges named by an edge end must not be the same.
+ *
+ * It is drawn with the [GraphLayoutEdgeContent] registered for its id (see
+ * [GraphLayoutCompoundGraphState.addEdgeContent]).
  */
 data class GraphLayoutCompoundEdge(
+    /** Identifies the edge, unique in the whole graph. */
     val id: String,
+    /** The node, port or edge the edge starts at. */
     val sourceId: String,
+    /** The node, port or edge the edge ends at. */
     val targetId: String,
     /**
      * For [EdgeRouting.BUS]: only edges with the same bus group share a bus, for example to keep
@@ -407,12 +480,16 @@ data class GraphLayoutCompoundEdge(
      */
     val targetAlong: Double = 0.5
 ) {
+    /** Free data for the caller, for example the model element the edge stands for. The layout does not read it. */
     val metadata: MutableMap<String, String> = mutableMapOf()
 }
 
+/** The result of [validateInvariants]. */
 data class CompoundGraphValidationResult(
+    /** A description of each problem found. Empty when the graph is valid. */
     val errors: List<String>
 ) {
+    /** True when no problems were found. */
     val isValid: Boolean get() = errors.isEmpty()
 }
 
@@ -532,6 +609,12 @@ fun GraphLayoutCompoundGraphState.containerSummary(containerNodeId: String): Con
     return ContainerSummary(nodeCount, edgeCount, crossingEdgeCount)
 }
 
+/**
+ * Checks that the graph can be laid out: graph ids are unique and the containment tree has no cycles, every node is in
+ * one graph only, node and port ids are unique, every edge end exists, and edges that end on edges are valid (spec
+ * §7.8). [CompoundLayoutEngine.layout] calls it and fails on an invalid graph; [CompoundGraphLayoutView] then shows its
+ * `layoutErrorContent`.
+ */
 fun GraphLayoutCompoundGraphState.validateInvariants(): CompoundGraphValidationResult {
     val errors = mutableListOf<String>()
     val seenGraphIds = mutableSetOf<String>()

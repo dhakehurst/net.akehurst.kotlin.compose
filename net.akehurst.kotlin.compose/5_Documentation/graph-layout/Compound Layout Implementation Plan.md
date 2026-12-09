@@ -3,7 +3,7 @@
 ## Status
 - Target runtime for live review: JVM
 - Demo delivery mode: dedicated demo module (`layout-graph-demo`)
-- Scenario set: drafted below
+- Scenario set: listed below (Scenario corpus)
 
 ## Implementation checklist
 - [x] Step 0: Contracts + demo scaffold
@@ -12,8 +12,8 @@
 - [x] Step 3: Compound-aware per-level layout integration
 - [x] Step 4: Boundary ports + cross-container routing
 - [x] Step 5: Collapse/expand behavior
-- [ ] Step 6: Refinement + profile tuning
-- [ ] Step 7: Determinism + performance hardening
+- [ ] Step 6: Refinement + profile tuning (mostly done; open: tuning of the preset values and review notes, see its Status)
+- [ ] Step 7: Determinism + performance hardening (mostly done; open: incremental recompute, see its Status)
 
 ## Specification alignment snapshot
 - Phase mapping now matches `Compound Layout Specification.md` phases 0-7.
@@ -57,9 +57,11 @@
 | 5.6 Layout result shape | Stable IDs, local/global coordinates, edge routes by ID | Step 2, Step 4 |
 | 5.7 Coordinate/transform contract | Local-to-global transform accumulation | Step 2 |
 | 5.8 Domain-agnostic semantics | No UML/statechart hard-coding in core layout | Step 1, Step 3, Step 6 |
-| 6.3 Cross-container edges | Boundary-attached, readable cross-container routing | Step 4 |
-| 6.5 Collapse/expand behavior | Default policy + runtime state + hidden descendant handling | Step 5 |
+| 6.3 Region-based layout | Tessellated regions, single dividers | Step 6 |
+| 6.4 Collapse/expand behavior | Default policy + runtime state + hidden descendant handling | Step 5 |
+| 6.5 Cross-container edges | Boundary-attached, readable cross-container routing | Step 4 |
 | 7 Routing and ports | Routing modes, boundary ports, multi-edge separation | Step 4, Step 6 |
+| 7.6 Ports, 7.7 Edge end sides, 7.8 Edges on edges | Ports, outlines, port labels, restricted edge end sides, edges that end on other edges | Added after the plan (2.4.10), no step |
 | 8 Layout quality criteria | Readability, hierarchy clarity, crossing/bend reduction | Step 3, Step 4, Step 6 |
 | 9 Phase 6 refinement | Presets + spacing/alignment tuning | Step 6 |
 | 9 Phase 7 hardening | Determinism, incremental recompute, perf/memory baselines | Step 7 |
@@ -102,7 +104,7 @@ Live demo update:
 Acceptance:
 - Existing flat examples render via adapter with no behavioral regression.
 - Model invariants validated (single parent per node, acyclic containment).
-- Unspecified container child layout inherits from the parent; root defaults to `GRAPH`.
+- Unspecified container child layout inherits from the parent; root defaults to `CompoundLayoutConfig.defaultChildLayout` (`SugiyamaChildLayout.DEFAULT`).
 - Node and edge rendering content remain available after adapting flat scenarios into the compound model.
 - Endpoint symbols and positioned edge text remain bound by stable edge ID.
 
@@ -279,18 +281,40 @@ Status (2026-12-07):
   and the median layout time.
 - Open: incremental recompute for collapse/expand and local edits (every layout is still a full layout).
 
-## Scenario corpus (draft)
-- `flat_chain`: linear A -> B -> C -> D.
-- `single_container_two_nodes`: one container, two internal nodes, one external edge.
-- `sibling_containers_cross_edges`: two sibling containers with cross links.
-- `deep_nesting`: three-level containment tree with mixed internal/external edges.
-- `collapsed_container_external_links`: collapsed middle container with aggregated links.
-- `mixed_collapsed_expanded_siblings`: one collapsed sibling and one expanded sibling.
-- `uml_like_inheritance_association`: hierarchy-like plus association-like mix.
-- `state_like_regions`: region-like nested structure with boundary-crossing transitions.
-- `package_like_dependencies`: package tree with cross-package dependencies.
-- `series_parallel_subregion`: tree-like/series-parallel inner region inside a hierarchical parent.
-- `multi_edge_channel`: multiple cross-container edges between same endpoints to validate channel separation.
+## Scenario corpus
+
+The scenarios as implemented in `layout-graph-demo` (`DemoScenarios.all`, numbered in this order in the demo and in the renders):
+
+1. `flat_chain`: linear A -> B -> C -> D.
+2. `single_container_two_nodes`: one container, two internal nodes, one external edge.
+3. `single_container_two_nodes_withPadding`: the same with a container padding hint.
+4. `sibling_containers_cross_edges`: two sibling containers with cross links.
+5. `deep_nesting`: three-level containment tree with mixed internal/external edges.
+6. `collapsed_container_external_links`: collapsed middle container with aggregated links.
+7. `mixed_collapsed_expanded_siblings`: one collapsed sibling and one expanded sibling.
+8. `uml_like_inheritance_association`: hierarchy-like plus association-like mix.
+9. `state_like_regions`: region-like nested structure with boundary-crossing transitions.
+10. `uml_class_associations_generalisation`: UML class diagram.
+11. `uml_statechart_nested_regions`: UML state machine with nested regions.
+12. `uml_use_case_diagram`: UML use case diagram.
+13. `uml_composite_structure_diagram`: UML composite structure with ports.
+14. `uml_deployment_diagram`: UML deployment diagram.
+15. `uml_class_package_crossing_relations`: classes in packages with relations across them.
+16. `border_placed_nodes`: ports on leaves and containers.
+17. `ports_with_ports`: ports on ports.
+18. `dashed_and_dotted_edges`: line dash patterns.
+19. `bus_layered_top_down`: `EdgeRouting.BUS`, layered.
+20. `bus_layered_left_right`: `EdgeRouting.BUS`, layered left to right.
+21. `bus_tree_trunk_from_side`: `EdgeRouting.BUS`, indented tree, trunk from the side.
+22. `bus_tree_trunk_from_bottom`: `EdgeRouting.BUS`, indented tree, trunk from the bottom.
+23. `node_outlines`: node and port outlines.
+24. `port_labels`: port labels inside and outside.
+25. `fork_join_top_down`: edge end sides on fork and join bars.
+26. `fork_join_left_right`: the same, left to right.
+27. `edges_on_edges`: edges that end on other edges (association class, comment, {xor}).
+28. `edges_on_edges_direct`: the same with `EdgeRouting.DIRECT`.
+
+Ladder diagrams have their own scenarios (`LadderDemoScenarios`). The draft scenarios `package_like_dependencies`, `series_parallel_subregion` and `multi_edge_channel` were not made.
 
 ## Per-step review template
 Use this template for each implementation slice:
@@ -355,7 +379,7 @@ JS/Wasm parity snapshot candidates (target-specific test source sets):
 - Compound layout supports nested containers and cross-container routing.
 - Collapse/expand behavior is deterministic and reviewable live.
 - Output API is stable (`edgeRoutesByEdgeId`, local/global coordinates).
-- Existing flat usage remains supported through adapter during migration.
+- Existing flat usage remains supported through adapter during migration. (The flat view and the adapter `toCompoundGraphState()` are deprecated since 2.4.10 and will be removed in the release after it.)
 - Profile presets are available and validated against scenario corpus.
 - Determinism and cross-target parity are verified on representative snapshots.
 - Documentation and scenario corpus remain aligned with implementation.

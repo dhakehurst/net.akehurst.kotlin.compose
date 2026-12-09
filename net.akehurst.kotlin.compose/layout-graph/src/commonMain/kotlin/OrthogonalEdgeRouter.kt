@@ -10,11 +10,20 @@ import kotlin.math.min
  * [containerId] is the node that directly contains this one (null at the top level).
  */
 data class RouterNode(
+    /** The node's id, as used by [RouterEdge.sourceId] and [RouterEdge.targetId]. */
     val id: String,
+    /** Left, in global coordinates. */
     val x: Double,
+    /** Top, in global coordinates. */
     val y: Double,
+    /** Width. */
     val width: Double,
+    /** Height. */
     val height: Double,
+    /**
+     * The node that directly contains this one, or null at the top level. Edges may run inside the containers of their
+     * ends.
+     */
     val containerId: String?,
     /**
      * For a container: where its child area starts and ends, as insets from its border
@@ -37,9 +46,13 @@ data class RouterNode(
     val borderLine: Double? = null
 )
 
+/** An edge as seen by [OrthogonalEdgeRouter]. */
 data class RouterEdge(
+    /** The edge's id. */
     val id: String,
+    /** The [RouterNode.id] the edge starts at. */
     val sourceId: String,
+    /** The [RouterNode.id] the edge ends at. */
     val targetId: String,
     /** When given, the route starts at this point and leaves the source straight out through its side. */
     val sourceAnchor: EdgeEndAnchor? = null,
@@ -62,10 +75,13 @@ data class RouterEdge(
  * The result is deterministic for identical input.
  */
 class OrthogonalEdgeRouter(
+    /** Distance edges keep from the nodes they go around, in dp. */
     val margin: Double = 12.0,
+    /** Cost of one bend, in dp of route length: a higher cost gives fewer bends and longer routes. */
     val bendCost: Double = 40.0,
     /** Cost multiplier for running inside a container's border band or along its border. */
     val bandCostFactor: Double = 6.0,
+    /** Distance between edges that run side by side, in dp. */
     val edgeSpacing: Double = 8.0,
     /**
      * Smallest gap between the end symbols of neighbouring edge ends on one side of a node. Where an end has a symbol
@@ -103,6 +119,10 @@ class OrthogonalEdgeRouter(
      */
     internal class KeepOut(val rects: List<Rect>, val source: Rect, val target: Rect, val confine: Rect?)
 
+    /**
+     * Routes [edges] around [nodes] and returns each route, from source to target, in the coordinates of the nodes.
+     * Edges whose ends are not in [nodes] are left out.
+     */
     fun route(nodes: List<RouterNode>, edges: List<RouterEdge>): Map<String, List<GraphPoint>> {
         val nodesById = nodes.associateBy { it.id }
         val rectById = nodes.associate { it.id to Rect(it.x, it.y, it.x + it.width, it.y + it.height) }

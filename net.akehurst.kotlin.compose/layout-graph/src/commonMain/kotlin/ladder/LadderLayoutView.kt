@@ -63,7 +63,9 @@ data class LadderLayoutColors(
     val rungLine: Color = Color(0xFF444444),
     /** The dashed line below each rail header. */
     val railLine: Color = Color(0xFF444444),
+    /** Inside of a bar. */
     val barFill: Color = Color.White,
+    /** Outline of a bar. */
     val barBorder: Color = Color(0xFF444444),
     /** Group box, tab outline and the dashed lines between group parts. */
     val groupBorder: Color = Color(0xFF444444),
@@ -77,10 +79,15 @@ data class LadderLayoutColors(
 
 /** Line widths and dash patterns used by [LadderLayoutView] for the things it draws itself. All in dp. */
 data class LadderLayoutStyle(
+    /** Width of the line below each rail header. */
     val railLineWidth: Float = 1f,
+    /** Dash pattern of that line: on, off, ... lengths. */
     val railLineDash: List<Float> = listOf(6f, 4f),
+    /** Width of a bar's outline. */
     val barBorderWidth: Float = 1f,
+    /** Width of a group's box, its tab outline and the lines between its parts. */
     val groupBorderWidth: Float = 1f,
+    /** Dash pattern of the lines between group parts: on, off, ... lengths. */
     val groupPartDividerDash: List<Float> = listOf(6f, 4f),
 )
 

@@ -9,15 +9,23 @@ import kotlin.math.min
 /** A width and height, in dp. */
 data class LadderSize(val width: Double, val height: Double) {
     companion object {
+        /** No size. */
         val ZERO = LadderSize(0.0, 0.0)
     }
 }
 
 /** A rectangle, in dp. */
 data class LadderRect(val left: Double, val top: Double, val right: Double, val bottom: Double) {
+    /** right - left. */
     val width: Double get() = right - left
+
+    /** bottom - top. */
     val height: Double get() = bottom - top
+
+    /** This rectangle moved by [dx] and [dy]. */
     fun translated(dx: Double, dy: Double) = LadderRect(left + dx, top + dy, right + dx, bottom + dy)
+
+    /** This rectangle with every coordinate multiplied by [f]. */
     fun scaledBy(f: Double) = LadderRect(left * f, top * f, right * f, bottom * f)
 }
 
@@ -61,26 +69,37 @@ data class LadderLayoutConfig(
 
 /** Sizes of the caller's content, measured by the view, in dp. Missing entries count as zero size. */
 data class LadderMeasuredSizes(
+    /** Each rail's header, by rail id. */
     val railHeaders: Map<String, LadderSize> = emptyMap(),
     /** Each rung's texts at each position, stacked as the view draws them. */
     val rungLabels: Map<String, Map<EdgeContentPosition, LadderSize>> = emptyMap(),
+    /** Each group's label, by group id. */
     val groupLabels: Map<String, LadderSize> = emptyMap(),
+    /** Each group part's label, by part id. */
     val groupPartLabels: Map<String, LadderSize> = emptyMap(),
 )
 
+/** Where the layout put a rail, in dp. */
 data class LadderRailLayout(
+    /** The rail's id. */
     val railId: String,
     /** Centre of the rail. */
     val x: Double,
+    /** Where the rail's header goes. */
     val header: LadderRect,
     /** The dashed line runs from [lineTop] to [lineBottom] at [x]. */
     val lineTop: Double,
+    /** See [lineTop]. */
     val lineBottom: Double,
 )
 
+/** Where the layout put a rung, in dp. */
 data class LadderRungLayout(
+    /** The rung's id. */
     val rungId: String,
+    /** The rail the rung starts at. */
     val from: String,
+    /** The rail the rung ends at (the same as [from] for a self-rung). */
     val to: String,
     /** The line, from start to end: two points for a rung between rails, four for a self-rung. */
     val points: List<GraphPoint>,
@@ -88,43 +107,60 @@ data class LadderRungLayout(
     val labels: Map<EdgeContentPosition, LadderRect>,
 )
 
+/** Where the layout put a bar, in dp. */
 data class LadderBarLayout(
+    /** The bar's id. */
     val barId: String,
+    /** The rail the bar is on. */
     val railId: String,
     /** 0 for a bar directly on the rail, 1 for a bar inside it, and so on. */
     val depth: Int,
+    /** The bar's rectangle. */
     val rect: LadderRect,
 )
 
+/** Where the layout put one part of a group, in dp. */
 data class LadderGroupPartLayout(
+    /** The part's id. */
     val partId: String,
+    /** The part's area inside the group. */
     val rect: LadderRect,
     /** Where the part's label goes, if it has one. */
     val label: LadderRect?,
 )
 
+/** Where the layout put a group, in dp. */
 data class LadderGroupLayout(
+    /** The group's id. */
     val groupId: String,
     /** 0 for a top level group, 1 for a group inside a group, and so on. */
     val depth: Int,
+    /** The group's box. */
     val rect: LadderRect,
     /** The tab at the top left, with a cut bottom right corner. */
     val tab: LadderRect,
     /** Where the group's label goes, inside [tab]. */
     val label: LadderRect,
+    /** Its parts, top to bottom. */
     val parts: List<LadderGroupPartLayout>,
 )
 
 /** The laid out diagram. Its top left corner is at (0, 0). */
 data class LadderLayoutResult(
+    /** Width of the whole diagram. */
     val width: Double,
+    /** Height of the whole diagram. */
     val height: Double,
+    /** The rails, left to right. */
     val rails: List<LadderRailLayout>,
+    /** The rungs, in the order of the model's events. */
     val rungs: List<LadderRungLayout>,
+    /** The bars. */
     val bars: List<LadderBarLayout>,
     /** Outer groups first, so drawing in order puts inner groups on top. */
     val groups: List<LadderGroupLayout>,
 ) {
+    /** This result with every coordinate and length multiplied by [f] (the view uses it to convert dp to pixels). */
     fun scaledBy(f: Double) = LadderLayoutResult(
         width = width * f,
         height = height * f,
@@ -150,6 +186,10 @@ class LadderLayoutEngine(
 
     private val positions = listOf(EdgeContentPosition.START, EdgeContentPosition.MIDDLE, EdgeContentPosition.END)
 
+    /**
+     * Lays out [model] with the measured [sizes] of the caller's content. Unknown rails and other problems that
+     * [LadderModel.validate] reports are skipped; the rest is drawn.
+     */
     fun layout(model: LadderModel, sizes: LadderMeasuredSizes = LadderMeasuredSizes()): LadderLayoutResult {
         val c = config
         val railIds = model.rails.map { it.id }.distinct()

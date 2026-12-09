@@ -31,10 +31,16 @@ import net.akehurst.kotlin.compose.editor.api.FindReplaceState
 import net.akehurst.kotlin.compose.editor.api.MarginItem
 import net.akehurst.kotlin.compose.editor.api.TextDecorationStyle
 
+/**
+ * A [ComposeCodeEditor] with its own state and a composable [content] that shows it.
+ *
+ * @param initialText the text the editor starts with
+ */
 class ComposableCodeEditor(
     initialText: String = ""
 ) : ComposeCodeEditor {
 
+    /** The editor's state. */
     val editorState = CodeEditorStateHolder(
         initialText = initialText
     )
@@ -87,6 +93,7 @@ class ComposableCodeEditor(
     override fun addTextMarker(position: Int, length: Int, style: SpanStyle, decoration: TextDecorationStyle) =
         editorState.addTextMarker(position, length, style, decoration)
 
+    /** Shows the editor, a [CodeEditorView] of [editorState]. */
     @Composable
     fun content(
         textStyle: TextStyle = TextStyle.Default,

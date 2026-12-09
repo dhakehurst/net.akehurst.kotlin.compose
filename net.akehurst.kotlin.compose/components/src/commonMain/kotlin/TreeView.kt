@@ -50,16 +50,34 @@ import net.akehurst.kotlin.compose.components.flowHolder.mutableStateFlowHolderO
  * Sibling nodes must have distinct ids, because the path of ids is used as the list item key.
  */
 class TreeViewNode(
+    /** Identifies the node among its siblings. */
     val id: String
 ) {
+    /** What the node's row shows. Default: its [id] as text. */
     var content: @Composable () -> Unit = { Text(text = id, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+
+    /**
+     * True when the node can be expanded (shows the expand icon). Its children come from [children] or
+     * [fetchChildren].
+     */
     var hasChildren: Boolean = false
+
+    /**
+     * Fetches the children when the node is expanded, for example lazily from a model. Null: [children] is used as it
+     * is.
+     */
     var fetchChildren: (suspend () -> List<TreeViewNode>)? = null
+
+    /** The node's children. [fetchChildren] fills it when set. */
     var children = mutableStateFlowHolderOf<List<TreeViewNode>>(emptyList())
+
+    /** True when the node's children are shown. Compose state. */
     var expanded by mutableStateOf(false)
 
+    /** Free data for the caller. The tree does not read it. */
     val data: MutableMap<String, Any?> = mutableMapOf()
 
+    /** Fetches the children with [fetchChildren], when set, into [children], and returns [children]. */
     suspend fun fetchedChildren() = fetchChildren?.let{
         val fetched = it.invoke()
         children.update { fetched }
@@ -71,6 +89,7 @@ class TreeViewNode(
 
 
 
+/** State of a [TreeView]: its top level nodes, the selected node and the scroll position. */
 @Stable
 class TreeViewStateHolder(
 
@@ -97,10 +116,16 @@ class TreeViewStateHolder(
         }
     }
 
+    /** The top level nodes. */
     var items = mutableStateFlowHolderOf(listOf(TreeViewNode("<no content>")))
+
+    /** The scroll state of the tree's list. */
     val lazyListState = LazyListState()
+
+    /** The selected node, or null. Compose state. */
     var selectedItem by mutableStateOf<TreeViewNode?>(null)
 
+    /** Replaces the top level nodes. */
     fun updateItems(newItems: List<TreeViewNode>) {
         items.update { newItems }
     }
@@ -161,6 +186,11 @@ private fun visibleTreeNodes(nodes: List<TreeViewNode>, level: Int, parentPath: 
     return result
 }
 
+/**
+ * A tree of [TreeViewNode]s, one row per visible node, indented by depth. Clicking a row selects it ([onSelectItem]);
+ * clicking its icon, or the Right and Left keys, expand and collapse it (with Ctrl or Cmd: the whole subtree); Up and
+ * Down move the selection. [expanded] and [collapsed] draw the icon of an expanded and a collapsed node.
+ */
 @Composable
 fun TreeView(
     stateHolder: TreeViewStateHolder,

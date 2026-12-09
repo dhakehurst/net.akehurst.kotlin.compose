@@ -25,15 +25,31 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 
+/** State of a [TableView]: whether the body is lazy, and the column widths measured from the header. */
 //TODO: fix this
 @Stable
 class TableState(
     isLazy:Boolean = false,
 ) {
+    /**
+     * True: the body is a `LazyColumn`, so only the rows on screen are composed (see [TableBodyScope.tableRows]).
+     * False: every row is composed.
+     */
     var isLazy by mutableStateOf(isLazy)
+
+    /**
+     * The width of each column, in pixels, by column index, measured from its header cell. Body cells of a column take
+     * this width (50 px until measured).
+     */
     val columnWidthPx = mutableStateMapOf<Int, Int>()
 }
 
+/**
+ * A table: a header row, a body and a footer row. Body cells take the width of the header cell of their column.
+ * [headerContent] declares the header with [TableHeaderScope.tableHeader], [bodyContent] the rows with
+ * [TableBodyScope.tableRow] and [TableBodyScope.tableRows], and [footerContent] the footer with
+ * [TableFooterScope.tableFooter]. The modifiers apply to the whole table and to each of its three parts.
+ */
 @Composable
 fun TableView(
     state: TableState,
@@ -217,26 +233,37 @@ private fun <T> staticRows(state: TableState, section: TableBodySection.Many<T>)
 }
 
 
+/** Where a [TableView]'s header is declared. */
 interface TableHeaderScope : RowScope {
+    /** The header row. Its cells ([TableHeaderRowScope.tableHeaderCell]) set the column widths. */
     @Composable
     fun tableHeader(rowModifier: Modifier = Modifier, content: @Composable TableHeaderRowScope.() -> Unit = {})
 }
 
+/** Where the cells of a header row are declared. */
 interface TableHeaderRowScope : RowScope {
+    /**
+     * The header cell of [column] (counted from 0). Its measured width becomes the width of the column's body cells.
+     */
     @Composable
     fun tableHeaderCell(column: Int, boxModifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)
 }
 
+/** Where a [TableView]'s footer is declared. */
 interface TableFooterScope : RowScope {
+    /** The footer row. */
     @Composable
     fun tableFooter(rowModifier: Modifier = Modifier, content: @Composable TableFooterRowScope.() -> Unit = {})
 }
 
+/** Where the cells of a footer row are declared. */
 interface TableFooterRowScope : RowScope {
+    /** A footer cell. Footer cells size themselves; they do not follow the column widths. */
     @Composable
     fun tableFooterCell(boxModifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)
 }
 
+/** Where a [TableView]'s body rows are declared. */
 interface TableBodyScope {
     /**
      * One row. Its content runs whenever the body is composed, in lazy mode too, so for many rows
@@ -259,7 +286,9 @@ interface TableBodyScope {
 }
 
 
+/** Where the cells of a body row are declared. */
 interface TableRowScope : RowScope {
+    /** The cell of [column] (counted from 0), as wide as that column's header cell. */
     @Composable
     fun tableCell(column: Int, boxModifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)
 }

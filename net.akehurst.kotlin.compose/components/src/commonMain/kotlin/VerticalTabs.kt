@@ -29,6 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import net.akehurst.kotlin.compose.components.table.SelectiveRoundedCornerShape
 
+/**
+ * Tabs listed down the left side, with the selected tab's [body] beside them. [tabNames] are the tabs, each drawn with
+ * [tabContent]; [body] receives the index of the selected tab. The first tab is selected at first; the selection is
+ * kept inside the list when it gets shorter.
+ */
 @Composable
 fun VerticalTabbedPane(
     tabNames: List<String>,
@@ -54,6 +59,10 @@ fun VerticalTabbedPane(
     }
 }
 
+/**
+ * One tab of a [VerticalTabbedPane]: [content] for [tabName], highlighted when [isSelected], calling [onClick] when
+ * clicked. The selected tab has no right border, so it joins the body.
+ */
 @Composable
 fun VerticalTab(tabName: String, isSelected: Boolean, onClick: () -> Unit, content: @Composable (tabName: String) -> Unit) {
     val shape = SelectiveRoundedCornerShape(

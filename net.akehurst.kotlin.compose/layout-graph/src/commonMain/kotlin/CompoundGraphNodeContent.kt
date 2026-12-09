@@ -30,12 +30,17 @@ import kotlin.math.roundToInt
  * ports on its top side, or to keep text clear of the ports on its left and right.
  */
 data class NodePortReach(
+    /** How far ports reach in from the top side. */
     val top: Dp = 0.dp,
+    /** How far ports reach in from the right side. */
     val right: Dp = 0.dp,
+    /** How far ports reach in from the bottom side. */
     val bottom: Dp = 0.dp,
+    /** How far ports reach in from the left side. */
     val left: Dp = 0.dp,
 ) {
     companion object {
+        /** No port reaches in. */
         val NONE = NodePortReach()
     }
 }

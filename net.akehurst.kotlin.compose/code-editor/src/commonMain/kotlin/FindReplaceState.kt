@@ -43,7 +43,10 @@ class FindReplaceStateCompose(
         val CURRENT_MATCH_HIGHLIGHT = Color(0xAAFF9632)
     }
 
+    /** The text of the search field. */
     val searchQueryState = TextFieldState("")
+
+    /** The text of the replace field. */
     val replaceTextState = TextFieldState("")
 
     private val _matches = mutableStateListOf<IntRange>()
@@ -126,6 +129,7 @@ class FindReplaceStateCompose(
 
     // --- Internal ---
 
+    /** Finds the matches of the search text again (after the text, the query or an option changed). */
     fun updateMatches() {
         _matches.clear()
         _isRegexError.value = false

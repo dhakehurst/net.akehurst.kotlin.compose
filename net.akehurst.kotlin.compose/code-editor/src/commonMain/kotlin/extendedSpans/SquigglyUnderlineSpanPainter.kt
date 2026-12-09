@@ -176,6 +176,7 @@ class SquigglyUnderlineSpanPainter(
 
 }
 
+/** An animator that moves a wavy underline along by one wavelength every [duration]. */
 @Composable
 fun rememberSquigglyUnderlineAnimator(duration: Duration = 1.seconds): SquigglyUnderlineAnimator {
     val animationProgress = rememberInfiniteTransition().animateFloat(
@@ -191,9 +192,11 @@ fun rememberSquigglyUnderlineAnimator(duration: Duration = 1.seconds): SquigglyU
     }
 }
 
+/** Moves a wavy underline along over time; see [rememberSquigglyUnderlineAnimator]. */
 @Stable
 class SquigglyUnderlineAnimator internal constructor(internal val animationProgress: State<Float>) {
     companion object {
+        /** An animator that does not move the underline. */
         val NoOp = SquigglyUnderlineAnimator(animationProgress = mutableStateOf(0f))
     }
 }
