@@ -780,6 +780,62 @@ object DemoScenarios {
     val forkAndJoinTopDown = forkAndJoin("fork_join_top_down", "Fork and join bars, top down", LayerDirection.TOP_DOWN)
     val forkAndJoinLeftRight = forkAndJoin("fork_join_left_right", "Fork and join bars, left to right", LayerDirection.LEFT_RIGHT)
 
+    private val dashed = listOf(6f, 4f)
+
+    /**
+     * Edges that end on other edges (UML): the association class Job on the association between Company and
+     * Person, a comment anchored to an association, and an {xor} constraint between two associations.
+     */
+    private fun edgesOnEdges(id: String, title: String, routing: EdgeRouting) = DemoScenario(
+        id = id,
+        title = title,
+        routing = routing,
+        rootLayout = SugiyamaChildLayout(edgeRouting = routing),
+        nodes = listOf(
+            DemoNode("Company", content = { Class("Company") }),
+            DemoNode("Person", content = { Class("Person") }),
+            DemoNode("Job", content = { Class("Job") }),
+            DemoNode("Account", content = { Class("Account") }),
+            DemoNode("Comment", content = { Comment("Opened at a branch") }),
+        ),
+        edges = listOf(
+            DemoEdge("e_eoe_employs", "Company", "Person", content = labelledEdge("employs")),
+            DemoEdge("e_eoe_job", "Job", "e_eoe_employs", content = GraphLayoutEdgeContent(lineDash = dashed)),
+            DemoEdge("e_eoe_person_owner", "Account", "Person", content = labelledEdge("owner")),
+            DemoEdge("e_eoe_company_owner", "Account", "Company", content = labelledEdge("owner")),
+            DemoEdge(
+                "e_eoe_xor", "e_eoe_person_owner", "e_eoe_company_owner",
+                content = GraphLayoutEdgeContent(lineDash = dashed, texts = listOf(edgeLabel("{xor}")))
+            ),
+            DemoEdge("e_eoe_comment", "Comment", "e_eoe_company_owner", content = GraphLayoutEdgeContent(lineDash = dashed)),
+        )
+    )
+
+    val edgesOnEdgesRectilinear = edgesOnEdges("edges_on_edges", "Edges on edges: association class, comment, {xor}", EdgeRouting.RECTILINEAR)
+    val edgesOnEdgesDirect = edgesOnEdges("edges_on_edges_direct", "Edges on edges, direct routing", EdgeRouting.DIRECT)
+
+    /** A UML comment: a box with its top right corner folded over. */
+    @Composable
+    fun Comment(text: String) = Box(
+        modifier = Modifier
+            .background(umlFill, CommentShape)
+            .border(1.5.dp, umlStroke, CommentShape)
+            .padding(start = 8.dp, top = 8.dp, end = 18.dp, bottom = 8.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(text = text, style = MaterialTheme.typography.labelSmall, color = umlStroke, maxLines = 1)
+    }
+
+    private val CommentShape = GenericShape { size, _ ->
+        val fold = minOf(size.height * 0.4f, size.width * 0.2f)
+        moveTo(0f, 0f)
+        lineTo(size.width - fold, 0f)
+        lineTo(size.width, fold)
+        lineTo(size.width, size.height)
+        lineTo(0f, size.height)
+        close()
+    }
+
     /** A fork or join bar, drawn across the flow of its graph level ([LocalLayerDirection]). */
     @Composable
     fun Bar() = Box(
@@ -816,7 +872,9 @@ object DemoScenarios {
         nodeOutlines,
         portLabels,
         forkAndJoinTopDown,
-        forkAndJoinLeftRight
+        forkAndJoinLeftRight,
+        edgesOnEdgesRectilinear,
+        edgesOnEdgesDirect
     )
 
     /**

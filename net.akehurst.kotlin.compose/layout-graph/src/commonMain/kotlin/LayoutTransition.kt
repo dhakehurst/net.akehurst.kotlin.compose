@@ -179,6 +179,13 @@ internal fun interpolateLayouts(
         routes[id] = snapped
     }
 
+    // An end on another edge stays on that edge as drawn, at the same place along it. An edge in the new layout takes
+    // its ends from it; a fading-out edge from the old one.
+    val endsOnEdges = placeEndsOnDrawnEdges(
+        routes,
+        to.edgeEndsOnEdgesByEdgeId + from.edgeEndsOnEdgesByEdgeId.filterKeys { it !in to.edgeRoutesByEdgeId }
+    )
+
     val buses = to.edgeBuses + from.edgeBuses.filter { bus -> bus.edgeIds.none { it in to.edgeRoutesByEdgeId } }
 
     // A port's label keeps its place beside the port: it moves with the drawn port.
@@ -203,6 +210,7 @@ internal fun interpolateLayouts(
             edgeEndpointsByEdgeId = endpoints,
             edgeBuses = buses,
             portLabelBoundsById = labels,
+            edgeEndsOnEdgesByEdgeId = endsOnEdges,
         ),
         nodeAlpha = nodeAlpha,
         edgeAlpha = edgeAlpha,

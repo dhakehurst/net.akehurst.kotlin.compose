@@ -437,21 +437,40 @@ data class GraphLayoutCompoundPort(
 )
 
 /**
- * An edge between two nodes or ports anywhere in the graph. It is drawn with the [GraphLayoutEdgeContent] registered
- * for its id (see [GraphLayoutCompoundGraphState.addEdgeContent]).
+ * An edge of the graph. Each end names a node, a port, or another edge.
+ *
+ * An end that names another edge (an edge on an edge) attaches to a point on that edge's route, at [sourceAlong] or
+ * [targetAlong] of its length (by default its midpoint). For example: a comment or constraint anchored to a
+ * relationship, the dashed line of an association class, or a constraint such as {xor} between two associations.
+ * Edges on edges are routed after the edges they end on; an edge may end on another edge on an edge, but not in a
+ * cycle. A [SugiyamaChildLayout] puts the node at the other end beside the middle of the edge it is on, when both
+ * are in the same graph level. Ids of nodes, ports and edges named by an edge end must not be the same.
+ *
+ * It is drawn with the [GraphLayoutEdgeContent] registered for its id (see
+ * [GraphLayoutCompoundGraphState.addEdgeContent]).
  */
 data class GraphLayoutCompoundEdge(
     /** Identifies the edge, unique in the whole graph. */
     val id: String,
-    /** The node or port the edge starts at. */
+    /** The node, port or edge the edge starts at. */
     val sourceId: String,
-    /** The node or port the edge ends at. */
+    /** The node, port or edge the edge ends at. */
     val targetId: String,
     /**
      * For [EdgeRouting.BUS]: only edges with the same bus group share a bus, for example to keep
      * generalisations and associations apart. Null is a group of its own (edges with null share with each other).
      */
-    val busGroup: String? = null
+    val busGroup: String? = null,
+    /**
+     * When [sourceId] names an edge: where on that edge's route this edge starts, as a fraction of the route's length
+     * from its source (0) to its target (1). Ignored when [sourceId] names a node or port.
+     */
+    val sourceAlong: Double = 0.5,
+    /**
+     * When [targetId] names an edge: where on that edge's route this edge ends, as a fraction of the route's length
+     * from its source (0) to its target (1). Ignored when [targetId] names a node or port.
+     */
+    val targetAlong: Double = 0.5
 ) {
     /** Free data for the caller, for example the model element the edge stands for. The layout does not read it. */
     val metadata: MutableMap<String, String> = mutableMapOf()
@@ -633,6 +652,18 @@ fun GraphLayoutCompoundGraphState.validateInvariants(): CompoundGraphValidationR
     walk(root, emptyList())
 
 
+    val edgesById = mutableMapOf<String, GraphLayoutCompoundEdge>()
+    val duplicateEdgeIds = mutableSetOf<String>()
+    val edgeGraphIds = mutableSetOf<String>()
+    fun collectEdges(graph: GraphLayoutCompoundGraph) {
+        // A graph reached twice (a containment cycle, reported above) is collected once.
+        if (!edgeGraphIds.add(graph.id)) return
+        graph.edges.values.forEach { edge ->
+            if (null != edgesById.put(edge.id, edge)) duplicateEdgeIds.add(edge.id)
+        }
+        graph.children.values.forEach(::collectEdges)
+    }
+    collectEdges(root)
     val validatedEdgeGraphs = mutableSetOf<String>()
 
     fun validateEdges(graph: GraphLayoutCompoundGraph) {
@@ -640,17 +671,58 @@ fun GraphLayoutCompoundGraphState.validateInvariants(): CompoundGraphValidationR
             return
         }
         graph.edges.values.forEach { edge ->
-            if (edge.sourceId !in allNodeIds) {
-                errors.add("Edge '${edge.id}' source '${edge.sourceId}' does not exist")
+            fun checkEnd(endId: String, along: Double, which: String) {
+                when {
+                    endId in allNodeIds && endId in edgesById ->
+                        errors.add("Edge '${edge.id}' $which '$endId' names both a node or port and an edge")
+                    endId in allNodeIds -> Unit
+                    endId == edge.id -> errors.add("Edge '${edge.id}' $which is the edge itself")
+                    endId in duplicateEdgeIds -> errors.add("Edge '${edge.id}' $which '$endId' names an edge id that is used more than once")
+                    endId in edgesById -> if (!(0.0 <= along && 1.0 >= along)) {
+                        errors.add("Edge '${edge.id}' $which position $along on edge '$endId' is not between 0 and 1")
+                    }
+                    else -> errors.add("Edge '${edge.id}' $which '$endId' does not exist")
+                }
             }
-            if (edge.targetId !in allNodeIds) {
-                errors.add("Edge '${edge.id}' target '${edge.targetId}' does not exist")
-            }
+            checkEnd(edge.sourceId, edge.sourceAlong, "source")
+            checkEnd(edge.targetId, edge.targetAlong, "target")
         }
         graph.children.values.forEach(::validateEdges)
     }
 
     validateEdges(root)
+    edgeOnEdgeCycles(edgesById, allNodeIds).forEach { cycle ->
+        errors.add("Edges ${cycle.joinToString(" -> ") { "'$it'" }} end on each other in a cycle")
+    }
     return CompoundGraphValidationResult(errors = errors.distinct())
 }
 
+
+/**
+ * The cycles among edges that end on edges (each as the edge ids along it, the first repeated at the end), for
+ * example e2 ending on e3 and e3 ending on e2. An id that is also a node or port id is not followed.
+ */
+internal fun edgeOnEdgeCycles(edgesById: Map<String, GraphLayoutCompoundEdge>, nodeIds: Set<String>): List<List<String>> {
+    fun hosts(edge: GraphLayoutCompoundEdge) = listOf(edge.sourceId, edge.targetId)
+        .filter { it in edgesById && it !in nodeIds && it != edge.id }
+        .distinct()
+    val cycles = mutableListOf<List<String>>()
+    // 0 = not visited, 1 = on the current path, 2 = done.
+    val state = mutableMapOf<String, Int>()
+    val path = mutableListOf<String>()
+    fun visit(id: String) {
+        state[id] = 1
+        path.add(id)
+        hosts(edgesById.getValue(id)).forEach { hostId ->
+            when (state[hostId] ?: 0) {
+                0 -> visit(hostId)
+                1 -> cycles.add(path.subList(path.indexOf(hostId), path.size).toList() + hostId)
+                else -> Unit
+            }
+        }
+        path.removeAt(path.lastIndex)
+        state[id] = 2
+    }
+    edgesById.keys.sorted().forEach { if (0 == (state[it] ?: 0)) visit(it) }
+    return cycles
+}

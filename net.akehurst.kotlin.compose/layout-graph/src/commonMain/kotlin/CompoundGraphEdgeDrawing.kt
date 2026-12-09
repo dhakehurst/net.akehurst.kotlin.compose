@@ -32,10 +32,11 @@ val DEFAULT_DIRECT_EDGE_END_GAP: Dp = 2.dp
 
 /**
  * Moves the first point of [route] towards the second, and the last point towards the one before it,
- * by [gap] each, so the route stops short of the nodes at its ends.
+ * by [gap] each, so the route stops short of the nodes at its ends. [atStart] and [atEnd] false leave that end
+ * where it is (an end on another edge touches it).
  * An end segment is shortened by at most a third of its length, so short segments keep their direction.
  */
-internal fun withEndGaps(route: List<GraphPoint>, gap: Double): List<GraphPoint> {
+internal fun withEndGaps(route: List<GraphPoint>, gap: Double, atStart: Boolean = true, atEnd: Boolean = true): List<GraphPoint> {
     if (route.size < 2 || gap <= 0.0) return route
     fun moveToward(from: GraphPoint, to: GraphPoint): GraphPoint {
         val dx = to.x - from.x
@@ -46,9 +47,61 @@ internal fun withEndGaps(route: List<GraphPoint>, gap: Double): List<GraphPoint>
         return GraphPoint(from.x + dx / length * d, from.y + dy / length * d)
     }
     val result = route.toMutableList()
-    result[0] = moveToward(route[0], route[1])
-    result[result.lastIndex] = moveToward(route[route.lastIndex], route[route.lastIndex - 1])
+    if (atStart) result[0] = moveToward(route[0], route[1])
+    if (atEnd) result[result.lastIndex] = moveToward(route[route.lastIndex], route[route.lastIndex - 1])
     return result
+}
+
+/**
+ * Moves each end of an edge on an edge (see [GraphLayoutCompoundEdge]) to its place along the edge it is on, as that
+ * edge is in [routes] (for example after its ends were moved to the drawn nodes): edges on edges after the edges they
+ * are on. Returns the ends with their new points. [routes] is changed in place; [adjust] can then change the route
+ * of each edge on an edge, for example to move an end at a node to the drawn node, before edges on it are placed.
+ */
+internal fun placeEndsOnDrawnEdges(
+    routes: MutableMap<String, List<GraphPoint>>,
+    endsOnEdges: Map<String, EdgeEndsOnEdges>,
+    /** Called with each edge on an edge once its ends on edges are placed; its result replaces the route. */
+    adjust: (String, List<GraphPoint>) -> List<GraphPoint> = { _, route -> route }
+): Map<String, EdgeEndsOnEdges> {
+    val placed = endsOnEdges.toMutableMap()
+    val toPlace = endsOnEdges.keys.filter { it in routes }.sorted().toMutableList()
+    var progress = true
+    while (progress && toPlace.isNotEmpty()) {
+        progress = false
+        toPlace.toList().forEach { id ->
+            val ends = endsOnEdges.getValue(id)
+            val hosts = listOfNotNull(ends.source?.edgeId, ends.target?.edgeId)
+            if (hosts.none { it in toPlace && it != id }) {
+                toPlace.remove(id)
+                progress = true
+                placed[id] = placeEndsOnDrawnEdge(id, ends, routes, adjust)
+            }
+        }
+    }
+    return placed
+}
+
+/** [placeEndsOnDrawnEdges] for one edge on an edge, [id], whose ends are [ends]. */
+private fun placeEndsOnDrawnEdge(
+    id: String,
+    ends: EdgeEndsOnEdges,
+    routes: MutableMap<String, List<GraphPoint>>,
+    adjust: (String, List<GraphPoint>) -> List<GraphPoint>
+): EdgeEndsOnEdges {
+    fun moved(end: EdgeEndOnEdge?): EdgeEndOnEdge? {
+        val host = end?.let { routes[it.edgeId] }?.takeIf { 2 <= it.size }
+        return if (null == host) end else end.copy(point = pointAlongRoute(host, end.along * routeLength(host)).first)
+    }
+    val source = moved(ends.source)
+    val target = moved(ends.target)
+    val route = routes.getValue(id).toMutableList()
+    if (2 <= route.size) {
+        source?.let { route[0] = it.point }
+        target?.let { route[route.lastIndex] = it.point }
+        routes[id] = adjust(id, route)
+    }
+    return EdgeEndsOnEdges(source, target)
 }
 
 /**
@@ -163,6 +216,8 @@ internal fun DrawScope.drawGraphEdges(
         )
     }
 
+    // The routes as drawn: DIRECT ends moved to the drawn nodes, then ends on edges put on the drawn edges.
+    val clippedRoutes = mutableMapOf<String, List<GraphPoint>>()
     sortedEdgeIds.forEach { edgeId ->
         val route = layoutResult.edgeRoutesByEdgeId[edgeId] ?: return@forEach
 
@@ -170,12 +225,16 @@ internal fun DrawScope.drawGraphEdges(
         val endpoints = layoutResult.edgeEndpointsByEdgeId[edgeId]
         // Orthogonal routes already end on the node borders; moving their end points
         // to the rendered bounds would add diagonal segments.
+        val onEdges = layoutResult.edgeEndsOnEdgesByEdgeId[edgeId]
         val clippedRoute = if (state.routing == EdgeRouting.DIRECT && endpoints != null && graphLayerCoordinates != null) {
             val (sourceNodeId, targetNodeId) = endpoints
             val sourceCoords = nodeCoordinatesById[sourceNodeId]
             val targetCoords = nodeCoordinatesById[targetNodeId]
 
-            if (sourceCoords != null && targetCoords != null) {
+            if (null != onEdges) {
+                // An edge on an edge: its ends are placed below, after the edges it is on.
+                route
+            } else if (sourceCoords != null && targetCoords != null) {
                 // nodeBoundsInLayer returns bounds in canvas/viewport space.
                 // Route points are in layout global space.
                 // viewport = global + globalToViewportOffset  =>  global = viewport - globalToViewportOffset
@@ -247,9 +306,37 @@ internal fun DrawScope.drawGraphEdges(
         } else {
             route
         }
+        clippedRoutes[edgeId] = clippedRoute
+    }
+    // An end of an edge on an edge at a node goes to the drawn node's border, towards the route's next point.
+    fun atDrawnNode(nodeId: String, toward: GraphPoint, layoutEnd: GraphPoint): GraphPoint {
+        val b = nodeBoundsInLayer(graphLayerCoordinates, nodeCoordinatesById[nodeId]) ?: return layoutEnd
+        val left = b.left - globalToViewportOffsetX
+        val top = b.top - globalToViewportOffsetY
+        val right = b.right - globalToViewportOffsetX
+        val bottom = b.bottom - globalToViewportOffsetY
+        val centre = GraphPoint((left + right) / 2.0, (top + bottom) / 2.0)
+        return outlineExitPoint(outlineById[nodeId], centre, toward, OutlineBox(left, top, right - left, bottom - top))
+            ?: rectExitPoint(center = centre, toward = toward, rectLeft = left, rectTop = top, rectRight = right, rectBottom = bottom)
+    }
+    placeEndsOnDrawnEdges(clippedRoutes, layoutResult.edgeEndsOnEdgesByEdgeId) { edgeId, route ->
+        val ends = layoutResult.edgeEndsOnEdgesByEdgeId.getValue(edgeId)
+        val endpoints = layoutResult.edgeEndpointsByEdgeId[edgeId]
+        if (EdgeRouting.DIRECT != state.routing || null == endpoints || route.size < 2) {
+            route
+        } else {
+            val result = route.toMutableList()
+            if (null == ends.source) result[0] = atDrawnNode(endpoints.first, route[1], route[0])
+            if (null == ends.target) result[result.lastIndex] = atDrawnNode(endpoints.second, route[route.lastIndex - 1], route.last())
+            result
+        }
+    }
 
+    sortedEdgeIds.forEach { edgeId ->
+        val clippedRoute = clippedRoutes[edgeId] ?: return@forEach
+        val onEdges = layoutResult.edgeEndsOnEdgesByEdgeId[edgeId]
         val drawRoute = if (state.routing == EdgeRouting.DIRECT) {
-            withEndGaps(clippedRoute, directEdgeEndGap.toPx().toDouble())
+            withEndGaps(clippedRoute, directEdgeEndGap.toPx().toDouble(), atStart = null == onEdges?.source, atEnd = null == onEdges?.target)
         } else {
             clippedRoute
         }

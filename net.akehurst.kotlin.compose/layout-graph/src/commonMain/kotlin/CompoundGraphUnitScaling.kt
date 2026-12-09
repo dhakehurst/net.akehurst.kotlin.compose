@@ -49,5 +49,8 @@ internal fun CompoundLayoutResult.scaledBy(f: Double): CompoundLayoutResult = co
     portLabelBoundsById = portLabelBoundsById.mapValues { (_, r) -> r.scaledBy(f) },
     edgeEndAnchorsByEdgeId = edgeEndAnchorsByEdgeId.mapValues { (_, a) ->
         EdgeEndAnchors(a.source?.let { it.copy(point = it.point.scaledBy(f)) }, a.target?.let { it.copy(point = it.point.scaledBy(f)) })
+    },
+    edgeEndsOnEdgesByEdgeId = edgeEndsOnEdgesByEdgeId.mapValues { (_, e) ->
+        EdgeEndsOnEdges(e.source?.let { it.copy(point = it.point.scaledBy(f)) }, e.target?.let { it.copy(point = it.point.scaledBy(f)) })
     }
 )

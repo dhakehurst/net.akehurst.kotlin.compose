@@ -172,7 +172,12 @@ data class CompoundLayoutResult(
     /** For [EdgeRouting.BUS]: the edges drawn with a shared trunk and bus. */
     val edgeBuses: List<EdgeBus> = emptyList(),
     /** Where the label of each port that has one is, in global coordinates, keyed by port id. */
-    val portLabelBoundsById: Map<String, CompoundRect> = emptyMap()
+    val portLabelBoundsById: Map<String, CompoundRect> = emptyMap(),
+    /**
+     * For the edges that end on other edges (see [GraphLayoutCompoundEdge]), where those ends are, by edge id.
+     * In [edgeEndpointsByEdgeId] such an end has the id of the edge it is on.
+     */
+    val edgeEndsOnEdgesByEdgeId: Map<String, EdgeEndsOnEdges> = emptyMap()
 )
 
 private enum class BoundarySide {
@@ -230,8 +235,16 @@ private data class CompoundGraphIndex(
     /** The outline of every node and port that is not a plain rectangle. */
     val outlineById: Map<String, NodeOutline> = emptyMap(),
     /** Every node (not port) of the graph, by id. */
-    val modelNodesById: Map<String, GraphLayoutCompoundNode> = emptyMap()
-)
+    val modelNodesById: Map<String, GraphLayoutCompoundNode> = emptyMap(),
+    /** Every edge of the graph, by id. */
+    val edgesById: Map<String, GraphLayoutCompoundEdge> = emptyMap()
+) {
+    /** Whether [endId], an end of an edge, names another edge (not a node or port). */
+    fun isEdge(endId: String): Boolean = endId !in nodeOwnerByNodeId && endId in edgesById
+
+    /** Whether [edge] ends on another edge at either end. */
+    fun isOnEdge(edge: GraphLayoutCompoundEdge): Boolean = isEdge(edge.sourceId) || isEdge(edge.targetId)
+}
 
 /**
  * Lays out a [GraphLayoutCompoundGraphState]: each graph level with its [ChildLayoutAlgorithm], containers sized
@@ -298,7 +311,7 @@ class CompoundLayoutEngine(
     /** Whether an edge goes from inside an expanded container to outside it. */
     private fun hasEdgeIntoContainer(root: GraphLayoutCompoundGraph, index: CompoundGraphIndex): Boolean {
         fun anyIn(g: GraphLayoutCompoundGraph): Boolean = g.edges.values.any { e ->
-            index.nodeOwnerByNodeId[e.sourceId] != index.nodeOwnerByNodeId[e.targetId]
+            !index.isOnEdge(e) && index.nodeOwnerByNodeId[e.sourceId] != index.nodeOwnerByNodeId[e.targetId]
         } || g.children.values.any { !it.isCollapsed && anyIn(it) }
         return anyIn(root)
     }
@@ -418,8 +431,8 @@ class CompoundLayoutEngine(
         }
 
         var edgeBuses: List<EdgeBus> = emptyList()
-        if (routeEdges && routerEdges.isNotEmpty()) {
-            val routerNodes = nodeLayouts.values.sortedBy { it.nodeId }.map { n ->
+        val routerNodes by lazy {
+            nodeLayouts.values.sortedBy { it.nodeId }.map { n ->
                 RouterNode(
                     id = n.nodeId,
                     x = n.globalX,
@@ -438,6 +451,8 @@ class CompoundLayoutEngine(
                     borderLine = borderLineOf(n, nodeLayouts, index.outlineById)
                 )
             } + portLabelRouterNodes(portLabelBounds, index, nodeLayouts, graphLayouts)
+        }
+        if (routeEdges && routerEdges.isNotEmpty()) {
             edgeRoutesByEdgeId.keys.removeAll(routerEdges.map { it.id }.toSet())
             var orthogonalEdges: List<RouterEdge> = routerEdges
             if (state.routing == EdgeRouting.BUS) {
@@ -486,6 +501,17 @@ class CompoundLayoutEngine(
             anchorsByEdgeId.putAll(busEdgeEndAnchors(sideRules, edgeRoutesByEdgeId.filterKeys { it in busEdgeIds }))
         }
 
+        // Edges on edges, after the edges they are on.
+        val endsOnEdges = if (routeEdges || EdgeRouting.DIRECT == state.routing) {
+            routeEdgesOnEdges(
+                state.routing, index, edgeDescriptorsById, collapsedRedirectMap, nodeLayouts, graphLayouts,
+                edgeRoutesByEdgeId, resolvedEdgeEndpointsById, { routerNodes }
+            )
+        } else {
+            emptyMap()
+        }
+        fitRouteEndsToOutlines(edgeRoutesByEdgeId, resolvedEdgeEndpointsById.filterKeys { it in endsOnEdges }, nodeLayouts, index.outlineById, emptyMap())
+
         val resultByGraphId = buildResultsByGraphId(
             graph = state.root,
             graphLayouts = graphLayouts,
@@ -503,8 +529,175 @@ class CompoundLayoutEngine(
             edgeEndpointsByEdgeId = resolvedEdgeEndpointsById,
             edgeEndAnchorsByEdgeId = anchorsByEdgeId,
             edgeBuses = edgeBuses,
-            portLabelBoundsById = portLabelBounds
+            portLabelBoundsById = portLabelBounds,
+            edgeEndsOnEdgesByEdgeId = endsOnEdges
         )
+    }
+
+    /**
+     * Routes the edges that end on other edges, after the edges they end on (an edge on an edge on an edge after
+     * that one, and so on), and adds their routes and ends to [routes] and [endpoints]. An end on an edge attaches
+     * at its point along that edge's route; an end on an edge hidden in a collapsed container goes to that container.
+     * DIRECT routes are straight; the others come from the edge router, leaving the edge they are on at a right angle.
+     * Returns where the ends on edges are, by edge id.
+     */
+    private fun routeEdgesOnEdges(
+        routing: EdgeRouting,
+        index: CompoundGraphIndex,
+        descriptorsById: Map<String, EdgeDescriptor>,
+        collapsedRedirectMap: Map<String, String>,
+        nodeLayouts: Map<String, CompoundNodeLayout>,
+        graphLayouts: Map<String, CompoundGraphLayout>,
+        routes: MutableMap<String, List<GraphPoint>>,
+        endpoints: MutableMap<String, Pair<String, String>>,
+        routerNodes: () -> List<RouterNode>
+    ): Map<String, EdgeEndsOnEdges> {
+        val pending = descriptorsById.keys.sorted().mapNotNull { index.edgesById[it] }.filter { index.isOnEdge(it) }.toMutableList()
+        val result = mutableMapOf<String, EdgeEndsOnEdges>()
+        var progress = true
+        while (progress && pending.isNotEmpty()) {
+            progress = false
+            pending.toList().forEach { edge ->
+                val source = onEdgeEnd(edge.sourceId, edge.sourceAlong, index, collapsedRedirectMap, nodeLayouts, routes)
+                val target = onEdgeEnd(edge.targetId, edge.targetAlong, index, collapsedRedirectMap, nodeLayouts, routes)
+                if (null != source && null != target) {
+                    pending.remove(edge)
+                    progress = true
+                    // Both ends at one node (an edge and a comment both hidden in one collapsed container) is not drawn.
+                    if (null == source.nodeId || source.nodeId != target.nodeId) {
+                        val owner = graphLayouts[descriptorsById.getValue(edge.id).ownerGraphId]?.containerNodeId
+                        routes[edge.id] = onEdgeRoute(routing, edge.id, owner, source, target, routerNodes)
+                        endpoints[edge.id] = (source.nodeId ?: edge.sourceId) to (target.nodeId ?: edge.targetId)
+                        result[edge.id] = EdgeEndsOnEdges(source.onEdge, target.onEdge)
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    /**
+     * An end of an edge on an edge: at a node ([nodeId], [node]) or at a point on another edge ([onEdge], on a
+     * segment at angle [direction]).
+     */
+    private class OnEdgeEnd(val nodeId: String?, val node: CompoundNodeLayout?, val onEdge: EdgeEndOnEdge?, val direction: Float) {
+        val at: GraphPoint
+            get() = onEdge?.point ?: node?.let { GraphPoint(it.globalX + it.width / 2.0, it.globalY + it.height / 2.0) } ?: GraphPoint.ZERO
+    }
+
+    /**
+     * The end named [endId]: a node or port (or the collapsed container hiding it), a point on an edge that is
+     * routed, or the collapsed container hiding the edge it names. Null while that edge is not routed yet (or when
+     * the end cannot be drawn).
+     */
+    private fun onEdgeEnd(
+        endId: String,
+        along: Double,
+        index: CompoundGraphIndex,
+        collapsedRedirectMap: Map<String, String>,
+        nodeLayouts: Map<String, CompoundNodeLayout>,
+        routes: Map<String, List<GraphPoint>>
+    ): OnEdgeEnd? {
+        val route = routes[endId]?.takeIf { index.isEdge(endId) && 2 <= it.size }
+        val nodeId = when {
+            !index.isEdge(endId) -> collapsedRedirectMap[endId] ?: endId
+            null == route -> hiddenIn(endId, index, collapsedRedirectMap, routes)
+            else -> null
+        }
+        return when {
+            null != route -> {
+                val (point, direction) = pointAlongRoute(route, along * routeLength(route))
+                OnEdgeEnd(null, null, EdgeEndOnEdge(endId, along, point), direction)
+            }
+            else -> nodeId?.let { id -> nodeLayouts[id]?.let { OnEdgeEnd(id, it, null, 0f) } }
+        }
+    }
+
+    /** The collapsed container that hides ordinary edge [edgeId] (both its ends go to it), or null. */
+    private fun hiddenIn(edgeId: String, index: CompoundGraphIndex, collapsedRedirectMap: Map<String, String>, routes: Map<String, List<GraphPoint>>): String? {
+        val edge = index.edgesById[edgeId]?.takeIf { edgeId !in routes && !index.isOnEdge(it) }
+        val source = edge?.let { collapsedRedirectMap[it.sourceId] }
+        return source?.takeIf { it == collapsedRedirectMap[edge.targetId] }
+    }
+
+    /** The route of an edge on an edge: straight for [EdgeRouting.DIRECT] (or when the router finds none), else routed. */
+    private fun onEdgeRoute(
+        routing: EdgeRouting,
+        edgeId: String,
+        containerId: String?,
+        source: OnEdgeEnd,
+        target: OnEdgeEnd,
+        routerNodes: () -> List<RouterNode>
+    ): List<GraphPoint> {
+        val routed = if (EdgeRouting.DIRECT == routing) null else routedOnEdgeRoute(edgeId, containerId, source, target, routerNodes)
+        return routed ?: directOnEdgeRoute(source, target)
+    }
+
+    /** A straight route between two ends of an edge on an edge, from (to) the border of an end at a node. */
+    private fun directOnEdgeRoute(source: OnEdgeEnd, target: OnEdgeEnd): List<GraphPoint> {
+        val start = source.node?.let { clipRayToRectBoundary(source.at, target.at, rectOf(it)) } ?: source.at
+        val end = target.node?.let { clipRayToRectBoundary(target.at, source.at, rectOf(it)) } ?: target.at
+        return collapseConsecutiveDuplicates(listOf(start, end)).map(::normalizePoint)
+    }
+
+    /**
+     * The edge router's route of an edge on an edge (null if it finds none). For the router an end on an edge is a
+     * node of no size at its point, in container [containerId], left at a right angle to that edge; an end at a node
+     * leaves the side facing a point on an edge at the other end.
+     */
+    private fun routedOnEdgeRoute(
+        edgeId: String,
+        containerId: String?,
+        source: OnEdgeEnd,
+        target: OnEdgeEnd,
+        routerNodes: () -> List<RouterNode>
+    ): List<GraphPoint>? {
+        val sourceId = source.nodeId ?: "$edgeId\u0000source"
+        val targetId = target.nodeId ?: "$edgeId\u0000target"
+        val (sourceAnchor, targetAnchor) = routerAnchors(source, target)
+        val pointNodes = listOfNotNull(pointNode(sourceId, source, containerId), pointNode(targetId, target, containerId))
+        val routerEdge = RouterEdge(id = edgeId, sourceId = sourceId, targetId = targetId, sourceAnchor = sourceAnchor, targetAnchor = targetAnchor)
+        return config.edgeRouter.route(routerNodes() + pointNodes, listOf(routerEdge))[edgeId]?.takeIf { 2 <= it.size }
+    }
+
+    /** For the router, an end on an edge as a node of no size at its point, in container [containerId]; null for an end at a node. */
+    private fun pointNode(id: String, end: OnEdgeEnd, containerId: String?): RouterNode? =
+        end.onEdge?.let { RouterNode(id = id, x = it.point.x, y = it.point.y, width = 0.0, height = 0.0, containerId = containerId) }
+
+    /**
+     * The router anchors of the two ends of an edge on an edge: an end on an edge leaves that edge at a right angle,
+     * towards the other end; an end at a node leaves the side facing a point on an edge at the other end.
+     */
+    private fun routerAnchors(source: OnEdgeEnd, target: OnEdgeEnd): Pair<EdgeEndAnchor?, EdgeEndAnchor?> {
+        val sourceNodeAnchor = source.node?.let { n -> target.onEdge?.let { facingAnchor(n, it.point) } }
+        val targetNodeAnchor = target.node?.let { n -> source.onEdge?.let { facingAnchor(n, it.point) } }
+        val sourceEdgeAnchor = source.onEdge?.let { EdgeEndAnchor(it.point, sideFacing(source.direction, it.point, targetNodeAnchor?.point ?: target.at)) }
+        val targetEdgeAnchor = target.onEdge?.let { EdgeEndAnchor(it.point, sideFacing(target.direction, it.point, sourceNodeAnchor?.point ?: source.at)) }
+        return (sourceEdgeAnchor ?: sourceNodeAnchor) to (targetEdgeAnchor ?: targetNodeAnchor)
+    }
+
+    /**
+     * Where an edge from [node] to point [p] (on another edge) leaves the node: on the side [p] is furthest beyond, level
+     * with [p] when that keeps the router's margin from the side's ends, else at the middle of the side. Null for a
+     * port (its side is fixed by its owner) or when [p] is not beyond any side.
+     */
+    private fun facingAnchor(node: CompoundNodeLayout, p: GraphPoint): EdgeEndAnchor? {
+        val side = BorderSide.entries.maxBy { beyondSide(node, it, p) }
+        val m = config.edgeRouter.margin
+        val left = node.globalX
+        val top = node.globalY
+        val right = left + node.width
+        val bottom = top + node.height
+        val y = if (p.y >= top + m && p.y <= bottom - m) p.y else (top + bottom) / 2.0
+        val x = if (p.x >= left + m && p.x <= right - m) p.x else (left + right) / 2.0
+        val point = when (side) {
+            BorderSide.LEFT -> GraphPoint(left, y)
+            BorderSide.RIGHT -> GraphPoint(right, y)
+            BorderSide.TOP -> GraphPoint(x, top)
+            BorderSide.BOTTOM -> GraphPoint(x, bottom)
+        }
+        val usable = null == node.borderHostId && boundaryEpsilon < beyondSide(node, side, p)
+        return if (usable) EdgeEndAnchor(point, side) else null
     }
 
     /**
@@ -741,6 +934,18 @@ class CompoundLayoutEngine(
                 }
             }
 
+        // Edges of this level that end on another of its edges, with the node at their other end.
+        val levelEdgeIds = edges.map { it.id }.toSet()
+        val attachments = graph.edges.values.sortedBy { it.id }.mapNotNull { edge ->
+            val (nodeEndId, hostId, along) = when {
+                index.isEdge(edge.targetId) && !index.isEdge(edge.sourceId) -> Triple(edge.sourceId, edge.targetId, edge.targetAlong)
+                index.isEdge(edge.sourceId) && !index.isEdge(edge.targetId) -> Triple(edge.targetId, edge.sourceId, edge.sourceAlong)
+                else -> return@mapNotNull null
+            }
+            val nodeId = projectToLevelNode(graph.id, nodeEndId, index)
+            if (hostId in levelEdgeIds && null != nodeId && nodeId in graph.nodes) ChildLayoutEdgeAttachment(edge.id, nodeId, hostId, along) else null
+        }
+
         // Ports of the container whose child graph this is are visible inside it too: a child connected to
         // a port on the left side is pulled to the left, and to the right for a port on the right.
         // Likewise a node connected to a port on the left or right side of a sibling node is pulled to that
@@ -789,7 +994,8 @@ class CompoundLayoutEngine(
                 nodeSizesById = nodeSizesById,
                 edges = edges,
                 horizontalPullById = pullById,
-                previousBoundsById = previousByGraphId[graph.id].orEmpty().filterKeys { it in graph.nodes }
+                previousBoundsById = previousByGraphId[graph.id].orEmpty().filterKeys { it in graph.nodes },
+                edgeAttachments = attachments
             )
         )
 
@@ -1504,6 +1710,7 @@ class CompoundLayoutEngine(
         val portsById = mutableMapOf<String, GraphLayoutCompoundPort>()
         val outlineById = mutableMapOf<String, NodeOutline>()
         val modelNodesById = mutableMapOf<String, GraphLayoutCompoundNode>()
+        val edgesById = mutableMapOf<String, GraphLayoutCompoundEdge>()
 
         fun walk(graph: GraphLayoutCompoundGraph, parentGraphId: String?) {
             parentGraphByGraphId[graph.id] = parentGraphId
@@ -1523,6 +1730,7 @@ class CompoundLayoutEngine(
                 }
                 addPorts(node.id, node.ports)
             }
+            graph.edges.values.forEach { edgesById[it.id] = it }
             graph.children.keys.sorted().forEach { childId ->
                 walk(graph.children.getValue(childId), graph.id)
             }
@@ -1535,7 +1743,8 @@ class CompoundLayoutEngine(
             borderHostByNodeId = borderHostByNodeId,
             portsById = portsById,
             outlineById = outlineById,
-            modelNodesById = modelNodesById
+            modelNodesById = modelNodesById,
+            edgesById = edgesById
         )
     }
 
