@@ -9,6 +9,7 @@ import net.akehurst.kotlinx.utils.UniqueIdentityGenerator
  * Represents a single content pane in the layout.
  * @param id Unique identifier for the pane.
  * @param title The title displayed in the pane's header.
+ * @param update Called by [LayoutNode.updateAll], for the caller to refresh the pane. The layout never calls it itself.
  * @param content The Composable content to display inside the pane.
  */
 class Pane(
@@ -17,9 +18,18 @@ class Pane(
     val update: () -> Unit = {},
     val content: @Composable () -> Unit
 ) {
+    /**
+     * Where the pane's tab was last drawn, in window coordinates; null until drawn. Set by [MultiPaneLayout], used to
+     * find drop targets.
+     */
     var tabBounds: RectInWindow? = null
+    /**
+     * Where the pane's content was last drawn, in window coordinates; null until drawn. Set by [MultiPaneLayout], used
+     * to find drop targets.
+     */
     var contentBounds: RectInWindow? = null
 
+    /** A readable description of the pane, starting with [indent], for debugging. */
     fun asString(indent: String): String = """
         |${indent}pane ($id, $title) [$tabBounds, $contentBounds]
     """.trimMargin()
@@ -35,7 +45,7 @@ class Pane(
 }
 
 /**
- * Represents a node in the layout tree. It can be either a Pane or a Split.
+ * A node in the layout tree: [Empty] (only as the whole tree), a [Split] of other nodes, or a [Tabbed] set of panes.
  */
 sealed class LayoutNode {
 
@@ -225,9 +235,12 @@ sealed class LayoutNode {
         """.trimMargin()
     }
 
+    /** A set of panes shown as tabs, one at a time. */
     data class Tabbed(
         override val id: String = LayoutNode.idGenerator.generate("tabbed"),
+        /** The panes, in tab order. */
         val children: List<Pane>,
+        /** The index of the tab shown. */
         val selectedTabIndex: Int = 0
     ) : LayoutNode() {
 
@@ -297,18 +310,26 @@ sealed class LayoutNode {
      */
     abstract val id: String
 
+    /**
+     * One step of [insertPaneIntoLayout]: a copy of this node with the pane inserted into its children, where the drop
+     * target is below this node.
+     */
     abstract fun insertPaneIntoLayoutIterate(newPane: Pane, dropTarget: DropTarget): LayoutNode
 
+    /** A copy of this node with [newPane] inserted as [dropTarget] says, when this node is the drop target's node. */
     abstract fun insertPane(newPane: Pane, dropTarget: DropTarget): LayoutNode
 
+    /** Calls [Pane.update] of every pane in this tree. */
     abstract fun updateAll()
 
     abstract override fun hashCode(): Int
     abstract override fun equals(other: Any?): Boolean
     abstract override fun toString(): String
 
+    /** A readable description of this tree, starting with [indent], for debugging. */
     abstract fun asString(indent: String = ""): String
 
+    /** Calls [action] for every pane in this tree, in order. */
     fun forEachPane(action: (Pane) -> Unit) {
         when (this) {
             is Empty -> {}
@@ -329,6 +350,10 @@ sealed class LayoutNode {
         }
     }
 
+    /**
+     * Calls [transform] for each pane in this tree, in order, with the split and tabbed node that hold it
+     * ([parentSplit] at the top), and returns the first non-null result, or null.
+     */
     fun <R> firstPaneOfOrNull(parentSplit: Split? = null, transform: (Split?, Tabbed, pane: Pane) -> R?): R? {
         return when (this) {
             is LayoutNode.Empty -> null
@@ -351,14 +376,20 @@ sealed class LayoutNode {
         }
     }
 
+    /** The first pane that matches [predicate], or null. */
     fun findPaneOrNull(predicate: (Pane) -> Boolean): Pane? = this.firstPaneOfOrNull { split, tabbed, pane ->
         if (predicate.invoke(pane)) pane else null
     }
 
+    /** The first tabbed node that matches [predicate], or null. */
     fun findTabbedOrNull(predicate: (LayoutNode.Tabbed) -> Boolean): LayoutNode.Tabbed? = this.firstPaneOfOrNull { split, tabbed, pane ->
         if (predicate.invoke(tabbed)) tabbed else null
     }
 
+    /**
+     * A copy of this tree with [newPane] added as the last tab of its first tabbed node (or as the only pane of an
+     * empty tree).
+     */
     fun including(newPane: Pane): LayoutNode {
         return if (this is LayoutNode.Empty) {
             LayoutNode.Tabbed(children = listOf(newPane))

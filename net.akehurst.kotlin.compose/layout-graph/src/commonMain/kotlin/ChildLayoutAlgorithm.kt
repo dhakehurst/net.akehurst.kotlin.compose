@@ -9,8 +9,11 @@ import kotlin.math.sqrt
  * Edges that cross container boundaries are already projected onto the nodes of this level.
  */
 data class ChildLayoutEdge(
+    /** The edge's id. */
     val id: String,
+    /** The node of this level the edge starts at (or the node of this level that contains its source). */
     val sourceId: String,
+    /** The node of this level the edge ends at (or the node of this level that contains its target). */
     val targetId: String
 )
 
@@ -18,9 +21,16 @@ data class ChildLayoutEdge(
  * The nodes and edges of one graph level, with the size each node needs.
  */
 data class ChildLayoutInput(
+    /** The id of the graph level being laid out. */
     val graphId: String,
+    /** The nodes to place, in a stable order (sorted by id). */
     val nodes: List<GraphLayoutCompoundNode>,
+    /**
+     * The size each node needs, in dp: measured, from hints or the defaults, and for a container large enough for its
+     * children and ports.
+     */
     val nodeSizesById: Map<String, GraphSize>,
+    /** The edges between the nodes of this level. */
     val edges: List<ChildLayoutEdge>,
     /**
      * How strongly a node should be placed to the left (negative) or right (positive) of its siblings,
@@ -43,10 +53,18 @@ data class ChildLayoutInput(
  * All coordinates are local to the graph level.
  */
 data class ChildLayoutResult(
+    /** The size of each node, in dp. Usually the input size; an algorithm may enlarge nodes. */
     val nodeSizesById: Map<String, GraphSize>,
+    /** The top left of each node, in dp, relative to the level's top left. */
     val nodeTopLeftById: Map<String, GraphPoint>,
+    /**
+     * Routes for edges between nodes of this level, in local coordinates. Used only with [EdgeRouting.DIRECT]; the
+     * other routings route every edge themselves.
+     */
     val edgeRoutesByEdgeId: Map<String, List<GraphPoint>>,
+    /** The width of the area the nodes take, in dp. */
     val contentWidth: Double,
+    /** The height of the area the nodes take, in dp. */
     val contentHeight: Double,
     /**
      * For [EdgeRouting.BUS]: how the bus of a node's edges should be drawn, by node id, when the placement
@@ -61,6 +79,7 @@ data class ChildLayoutResult(
  * Child graphs that do not set one inherit the algorithm of their parent.
  */
 fun interface ChildLayoutAlgorithm {
+    /** Places the nodes of one graph level. */
     fun layout(input: ChildLayoutInput): ChildLayoutResult
 
     /**
@@ -84,8 +103,14 @@ enum class LayerDirection {
  * The companion object holds the named presets that used to be `CompoundLayoutProfile`.
  */
 data class SugiyamaChildLayout(
+    /** Distance between layers, in dp (vertical for TOP_DOWN). */
     val layerSpacing: Double = 100.0,
+    /** Distance between neighbouring nodes in a layer, in dp. */
     val nodeSpacing: Double = 100.0,
+    /**
+     * How this level's own edges are routed when the graph's routing is [EdgeRouting.DIRECT]. With other routings the
+     * engine routes every edge itself.
+     */
     val edgeRouting: EdgeRouting = EdgeRouting.DIRECT,
     /**
      * [LayerDirection.LEFT_RIGHT] lays the graph out as for TOP_DOWN with width and height swapped, then turns it
@@ -97,10 +122,15 @@ data class SugiyamaChildLayout(
     override val layerDirection: LayerDirection get() = direction
 
     companion object {
+        /** Balanced spacing; the default child layout. */
         val DEFAULT = SugiyamaChildLayout(layerSpacing = 100.0, nodeSpacing = 100.0, edgeRouting = EdgeRouting.DIRECT)
+        /** Wider layers, for diagrams with a strong top-down hierarchy. */
         val HIERARCHY_BIASED = SugiyamaChildLayout(layerSpacing = 130.0, nodeSpacing = 110.0, edgeRouting = EdgeRouting.DIRECT)
+        /** Room for right-angled edges (its own edges routed [EdgeRouting.RECTILINEAR]). */
         val ORTHOGONAL_BIASED = SugiyamaChildLayout(layerSpacing = 110.0, nodeSpacing = 110.0, edgeRouting = EdgeRouting.RECTILINEAR)
+        /** Smaller gaps, for a smaller diagram. */
         val COMPACT = SugiyamaChildLayout(layerSpacing = 70.0, nodeSpacing = 70.0, edgeRouting = EdgeRouting.DIRECT)
+        /** Wider gaps between the nodes in a layer, for edges running in parallel channels. */
         val CHANNEL_BIASED = SugiyamaChildLayout(layerSpacing = 95.0, nodeSpacing = 130.0, edgeRouting = EdgeRouting.DIRECT)
     }
 

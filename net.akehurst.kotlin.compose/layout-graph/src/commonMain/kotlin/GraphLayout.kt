@@ -41,52 +41,69 @@ import kotlin.math.roundToInt
 data class GraphLayoutGraphState(
     /** identifies the graph, change it to indicate a state change */
     val id: String,
+    /** How edges are drawn. */
     val routing: EdgeRouting = EdgeRouting.DIRECT
 ) {
+    /** The nodes, by id. */
     val nodesById = mutableStateMapOf<String, GraphLayoutNode>()
+    /** The edges, by id. */
     val edgesById = mutableStateMapOf<String, GraphLayoutEdge>()
+    /** The nodes, as a list. */
     val nodes get() = nodesById.values.toList()
+    /** The edges, as a list. */
     val edges get() = edgesById.values.toList()
 
+    /** Adds a node with its Compose content. */
     fun addNode(nodeId: String, content: @Composable () -> Unit = {}) {
         nodesById[nodeId] = GraphLayoutNode(nodeId, content)
     }
 
+    /** Adds an edge from [sourceId] to [targetId], with texts drawn along it. */
     fun addEdge(edgeId: String, sourceId: String, targetId: String, content: List<@Composable () -> Unit> = emptyList()) {
         edgesById[edgeId] = GraphLayoutEdge(edgeId, sourceId, targetId, content)
     }
 }
 
+/** A node of the flat graph view. */
 @Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")
 data class GraphLayoutNode(val id: String) {
     constructor(id: String, content: @Composable () -> Unit) : this(id) {
         this.content = content
     }
 
+    /** The node's Compose content. */
     var content: @Composable () -> Unit = {}; private set
 }
 
+/** An edge of the flat graph view. */
 @Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")
 data class GraphLayoutEdge(
+    /** The edge's id. */
     val id: String,
+    /** The node the edge starts at. */
     val sourceId: String,
+    /** The node the edge ends at. */
     val targetId: String
 ) {
     constructor(id: String, sourceId: String, targetId: String, content: List<@Composable () -> Unit>) : this(id, sourceId, targetId) {
         this.content = content
     }
 
+    /** Line colour. */
     var colour: Color = Color.Black
     /** Line width, in dp. */
     var width: Float = 5f
 
+    /** Texts drawn along the edge. */
     var content: List<@Composable () -> Unit> = emptyList(); private set
 }
 
+/** Icons for the routing buttons of [GraphLayoutView]. */
 @Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")
 object GraphLayoutIcons {
 
     private var _Rectilinear: ImageVector? = null
+    /** Icon for [EdgeRouting.RECTILINEAR]. */
     val Rectilinear: ImageVector
         get() {
             if (_Rectilinear != null) return _Rectilinear!!
@@ -153,6 +170,7 @@ object GraphLayoutIcons {
         }
 
     private var _Direct: ImageVector? = null
+    /** Icon for [EdgeRouting.DIRECT]. */
     val Direct: ImageVector
         get() {
             if (_Direct != null) return _Direct!!
@@ -208,6 +226,11 @@ object GraphLayoutIcons {
         }
 }
 
+/**
+ * The flat graph view: lays out [graphState] with [SugiyamaLayout] and draws it with pan and zoom ([viewState],
+ * changed through [updateView]). It shows buttons to choose the [routing] ([updateRouting]) in
+ * [routingSelectorsColor], or none when that is null.
+ */
 @Deprecated("The flat graph view is replaced by CompoundGraphLayoutView with GraphLayoutCompoundGraphState. Deprecated in 2.4.10, to be removed in the release after it.")
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -357,6 +380,7 @@ fun GraphLayoutView(
 
 }
 
+/** Draws [content] measured without limits and scaled by [scale]. */
 @Deprecated("Part of the flat graph view; not used by CompoundGraphLayoutView. Deprecated in 2.4.10, to be removed in the release after it.")
 @Composable
 fun ScalableBox(

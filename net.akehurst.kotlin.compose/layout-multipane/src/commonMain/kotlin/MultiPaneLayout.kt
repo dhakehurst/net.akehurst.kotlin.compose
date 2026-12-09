@@ -49,29 +49,46 @@ import net.akehurst.kotlin.compose.components.Splitter
 import net.akehurst.kotlinx.logging.api.logger
 import kotlin.math.roundToInt
 
+/** A rectangle in window coordinates (pixels), as given by `boundsInWindow`. */
 data class RectInWindow(val value: Rect) {
     companion object {
+        /** The empty rectangle at the origin. */
         val Zero = RectInWindow(Rect.Zero)
     }
 
+    /** y of the top edge. */
     val top get() = value.top
+    /** x of the right edge. */
     val right get() = value.left + value.width
+    /** y of the bottom edge. */
     val bottom get() = value.top + value.height
+    /** x of the left edge. */
     val left get() = value.left
+    /** Width. */
     val width get() = value.width
+    /** Height. */
     val height get() = value.height
+    /** The top left corner. */
     val topLeft get() = value.topLeft
+    /** True when [offsetInWindow] is inside this rectangle. */
     fun contains(offsetInWindow: OffsetInWindow) = value.contains(offsetInWindow.value)
 }
 
+/** A position in window coordinates (pixels). */
 data class OffsetInWindow(val value: Offset) {
+    /** x in the window. */
     val x get() = value.x
+    /** y in the window. */
     val y get() = value.y
 }
 
+/** A position in screen coordinates (pixels). */
 data class OffsetInScreen(val value: Offset) {
+    /** x on the screen. */
     val x get() = value.x
+    /** y on the screen. */
     val y get() = value.y
+    /** This position in the coordinates of a window whose top left is at [windowTopLeft] on the screen. */
     fun offsetInWindow(windowTopLeft: OffsetInScreen): OffsetInWindow = OffsetInWindow(value - windowTopLeft.value)
 }
 
@@ -102,6 +119,7 @@ data class DragState(
  */
 private val log = logger("MultiPaneLayout")
 
+/** The pane drag in progress inside a [MultiPaneLayout], or null. [MultiPaneLayout] provides it to its panes. */
 val LocalDragState: ProvidableCompositionLocal<MutableState<DragState?>> = compositionLocalOf { mutableStateOf(null) }
 
 /**
@@ -109,12 +127,20 @@ val LocalDragState: ProvidableCompositionLocal<MutableState<DragState?>> = compo
  * This would be used for the "preview" ghosting.
  */
 sealed class DropTarget {
+    /**
+     * Drop the pane as a new tab of the tabbed node [targetNodeId], before or after its tab [otherId] (with no
+     * [otherId]: first or last).
+     */
     data class Tabbed(
         override val rect: RectInWindow,
-        val type: Kind, // Insert new Pane as Tab BEFORE / AFTER otherId
-        override val targetNodeId: String, // The ID of the node being dropped into
-        val otherId: String? = null // The ID of the pane/tabbed that is before/after
+        /** Before or after [otherId]. */
+        val type: Kind,
+        /** The id of the tabbed node that gets the new tab. */
+        override val targetNodeId: String,
+        /** The id of the tab (pane) the new tab goes next to; null puts it first or last. */
+        val otherId: String? = null
     ) : DropTarget() {
+        /** Where the new tab goes. */
         enum class Kind { BEFORE, AFTER }
 
         override fun previewRect(): RectInWindow = when (type) {
@@ -125,12 +151,17 @@ sealed class DropTarget {
         override fun toString(): String = "DropTarget.Tabbed $type $targetNodeId $otherId $rect"
     }
 
+    /** Drop the pane beside a node, splitting the space it had: on its left, right, top or bottom. */
     data class Split(
         override val rect: RectInWindow,
-        val type: Kind, // e.g., Split target (Tabbed) placing newPane/Tabbed BEFORE/AFTER otherId
-        override val targetNodeId: String, // The ID of the node being dropped into
-        val otherId: String? = null // The ID of the pane/tabbed that is before/after
+        /** The side the pane goes on. */
+        val type: Kind,
+        /** The id of the node that is split: a tabbed node, or the split that holds [otherId]. */
+        override val targetNodeId: String,
+        /** When [targetNodeId] is a split, the id of its child that is split. */
+        val otherId: String? = null
     ) : DropTarget() {
+        /** The side the dropped pane goes on. */
         enum class Kind { LEFT, RIGHT, TOP, BOTTOM }
 
         override fun previewRect(): RectInWindow = when (type) {
@@ -143,12 +174,17 @@ sealed class DropTarget {
         override fun toString(): String = "DropTarget.Split $type $targetNodeId $otherId $rect"
     }
 
+    /** Drop the pane as a new child of the split [targetNodeId], before or after its child [otherId]. */
     data class Reorder(
         override val rect: RectInWindow,
-        val type: Kind, // e.g., Reorder Split content placing target (Tabbed) BEFORE / AFTER otherId
-        override val targetNodeId: String, // The ID of the node being dropped into
-        val otherId: String? = null // The ID of the pane/tabbed that is before/after
+        /** Before or after [otherId]. */
+        val type: Kind,
+        /** The id of the split that gets the new child. */
+        override val targetNodeId: String,
+        /** The id of the child the new one goes next to. */
+        val otherId: String? = null
     ) : DropTarget() {
+        /** Where the new child goes. */
         enum class Kind { BEFORE, AFTER }
 
         override fun previewRect(): RectInWindow = when (type) {
@@ -159,7 +195,9 @@ sealed class DropTarget {
         override fun toString(): String = "DropTarget.Reorder $type $targetNodeId $otherId $rect"
     }
 
+    /** The area of the window the drop applies to (a tab or a pane's content). */
     abstract val rect: RectInWindow
+    /** The id of the layout node the pane is dropped into. */
     abstract val targetNodeId: String?
 
     /**
@@ -172,6 +210,7 @@ sealed class DropTarget {
  * The main composable for the multi-window tiled layout.
  * Manages the root layout node and global drag state.
  * @param layoutState The MultiPaneLayoutState.
+ * @param topRow Content shown above the panes, for example a toolbar.
  * @param modifier Modifier for the overall layout.
  * @param splitterThickness The thickness of the splitters.
  */
@@ -354,14 +393,19 @@ fun MultiPaneLayout(
     }
 }
 
+/** Icons used by [MultiPaneLayout]. */
 interface MultiPaneLayoutIcons {
+    /** The icon of the close button on each tab. */
     val Close: ImageVector
 }
 
+/** Look of a [MultiPaneLayout]. */
 interface MultiPaneLayoutTheme {
+    /** The icons it uses. */
     val icons: MultiPaneLayoutIcons
 }
 
+/** The default icons (a Material-style close cross). */
 object MultiPaneLayoutIconsDefault : MultiPaneLayoutIcons {
     private var _Close: ImageVector? = null
     override val Close: ImageVector
@@ -406,19 +450,29 @@ object MultiPaneLayoutIconsDefault : MultiPaneLayoutIcons {
         }
 }
 
+/** The default theme, with [MultiPaneLayoutIconsDefault]. */
 object MultiPaneLayoutThemeDefault : MultiPaneLayoutTheme {
     override val icons: MultiPaneLayoutIcons = MultiPaneLayoutIconsDefault
 }
 
+/**
+ * The state of a [MultiPaneLayout]: its tree of splits, tabbed nodes and panes ([rootLayout]). Changing it through
+ * these functions redraws the layout; the user's drags and drops, splitter moves, tab selections and tab closes change
+ * it too.
+ */
 @Stable
 class MultiPaneLayoutState(
     initialLayout: LayoutNode = LayoutNode.Empty,
+    /** The look of the layout. */
     val theme: MultiPaneLayoutTheme = MultiPaneLayoutThemeDefault,
+    /** Called with the new tree each time the layout changes. */
     var onLayoutChanged: (LayoutNode) -> Unit = {}
 ) {
     private var _rootLayout by mutableStateOf(initialLayout)
+    /** The current tree of splits, tabbed nodes and panes. */
     val rootLayout: LayoutNode get() = _rootLayout
 
+    /** Replaces the whole tree, and calls [onLayoutChanged]. */
     fun setRootLayout(value: LayoutNode) {
         _rootLayout = value
         // update paneBoundsMap to only contain the ids in layout
@@ -456,6 +510,7 @@ class MultiPaneLayoutState(
         }
     }
 
+    /** The ids of all panes in the layout. */
     fun getAllPaneIds(): Set<String> {
         val ids = mutableSetOf<String>()
         val queue = mutableListOf<LayoutNode>(rootLayout)
@@ -470,6 +525,7 @@ class MultiPaneLayoutState(
         return ids
     }
 
+    /** The ids of all nodes (splits and tabbed nodes) and panes in the layout. */
     fun getAllLayoutAndPaneIds(): Set<String> {
         val ids = mutableSetOf<String>()
         val queue = mutableListOf<LayoutNode>(rootLayout)
@@ -485,8 +541,10 @@ class MultiPaneLayoutState(
         return ids
     }
 
+    /** The pane with [paneId], or null. */
     fun findPaneOrNull(paneId: String): Pane? = rootLayout.findPaneOrNull { it.id == paneId }
 
+    /** Adds [newPane] as a tab of the tabbed node [targetTabbedId], after its tab [afterId], and selects it. */
     fun addPane(targetTabbedId: String, afterId: String, newPane: Pane) {
         val dropTarget = DropTarget.Tabbed(
             rect = RectInWindow(Rect.Zero),
@@ -513,17 +571,20 @@ class MultiPaneLayoutState(
         }
     }
 
+    /** Removes the pane [paneId]. A tabbed node or split left empty is removed, and a split left with one child is replaced by it. */
     fun removePane(paneId: String) {
         val (layoutWithoutDragged, _) = removePaneFromLayout(rootLayout, paneId)
         setRootLayout(layoutWithoutDragged ?: LayoutNode.Empty)
     }
 
+    /** Selects tab [index] of the tabbed node [tabbedNodeId]. */
     fun selectTab(tabbedNodeId: String, index: Int) {
         setRootLayout(layoutWithSelectedTab(rootLayout, tabbedNodeId, index))
     }
 
 
 
+    /** The first split (depth first) that matches [predicate], or null. */
     fun findSplitOrNull(predicate: (LayoutNode.Split) -> Boolean): LayoutNode.Split? = rootLayout.firstPaneOfOrNull { split, tabbed, pane ->
         if (null != split && predicate.invoke(split)) split else null
     }

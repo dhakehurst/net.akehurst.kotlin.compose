@@ -14,17 +14,21 @@ import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
  * The model holds only structure. What things look like is held by [LadderLayoutState], by id.
  */
 data class LadderModel(
+    /** The rails, left to right. */
     val rails: List<LadderRail>,
+    /** The events, top to bottom. */
     val events: List<LadderEvent>
 )
 
 /** An upright of the ladder. */
 data class LadderRail(
+    /** Identifies the rail, for events and content. */
     val id: String
 )
 
 /** Something that happens on the ladder, in top to bottom order. */
 sealed interface LadderEvent {
+    /** Identifies the event, for content. */
     val id: String
 }
 
@@ -34,9 +38,12 @@ sealed interface LadderEvent {
  */
 data class LadderRung(
     override val id: String,
+    /** The rail the rung starts at. */
     val from: String,
+    /** The rail the rung ends at. */
     val to: String
 ) : LadderEvent {
+    /** True when the rung starts and ends on the same rail. */
     val isSelf: Boolean get() = from == to
 }
 
@@ -47,6 +54,7 @@ data class LadderRung(
  */
 data class LadderBarStart(
     override val id: String,
+    /** The rail the bar is on. */
     val rail: String
 ) : LadderEvent
 
@@ -61,13 +69,17 @@ data class LadderBarEnd(
  */
 data class LadderGroup(
     override val id: String,
+    /** The rails the group spans; it reaches from the leftmost to the rightmost of them. */
     val rails: List<String>,
+    /** The parts, top to bottom. */
     val parts: List<LadderGroupPart>
 ) : LadderEvent
 
 /** One part of a [LadderGroup], holding its own [events]. It may have a label (for example a condition). */
 data class LadderGroupPart(
+    /** Identifies the part, for its label. */
     val id: String,
+    /** The events in the part, top to bottom. */
     val events: List<LadderEvent>
 )
 
@@ -77,7 +89,11 @@ data class LadderGroupPart(
  * Missing content is shown as a red placeholder, except for group part labels, which are optional.
  */
 data class LadderLayoutState(
+    /**
+     * Identifies the diagram. A new id starts a new view: [LadderLayoutView] places it again (see its `initialView`).
+     */
     val id: String,
+    /** The diagram's structure. */
     val model: LadderModel
 ) {
     /** The header drawn at the top of each rail, by rail id. */
@@ -92,18 +108,22 @@ data class LadderLayoutState(
     /** The optional label drawn at the top left of each group part, by part id. */
     val groupPartLabelById = mutableStateMapOf<String, @Composable () -> Unit>()
 
+    /** Sets the header of the rail [railId]. The content draws the header box itself. */
     fun addRailHeader(railId: String, content: @Composable () -> Unit) {
         railHeaderById[railId] = content
     }
 
+    /** Sets how the rung [rungId] is drawn. Its texts are drawn above the line. */
     fun addRungContent(rungId: String, content: GraphLayoutEdgeContent = GraphLayoutEdgeContent()) {
         rungContentById[rungId] = content
     }
 
+    /** Sets the label in the tab of the group [groupId] (for example "alt" or "loop"). The view draws the tab. */
     fun addGroupLabel(groupId: String, content: @Composable () -> Unit) {
         groupLabelById[groupId] = content
     }
 
+    /** Sets the optional label at the top left of the group part [partId] (for example a condition). */
     fun addGroupPartLabel(partId: String, content: @Composable () -> Unit) {
         groupPartLabelById[partId] = content
     }
