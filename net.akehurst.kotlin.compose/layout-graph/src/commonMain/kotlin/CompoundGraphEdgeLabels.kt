@@ -118,8 +118,13 @@ internal data class EdgeLabelToPlace(
     val height: Float,
     val defaultCentre: Offset,
     val placement: EdgeLabelPlacement = EdgeLabelPlacement.ON_LINE,
-    val clearance: Float = 0f
+    val clearance: Float = 0f,
+    /** For a START or END label beside its line: what it does when there is no free place near its end. */
+    val withoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.SLIDE_ALONG
 )
+
+/** How many steps along its line a START or END label beside it may go when it does not slide. */
+private const val NEAR_END_ALONG_STEPS = 1
 
 /** How many steps further out than just clear of its route a label beside its route may go. */
 private const val BESIDE_STEPS = 8
@@ -160,17 +165,22 @@ internal fun placeEdgeLabels(
         if (EdgeLabelPlacement.BESIDE_LINE == l.placement) {
             val near = segmentsNear(l, segments, gap)
 
+            val slides = EdgeLabelWithoutRoom.SLIDE_ALONG == l.withoutRoom || EdgeContentPosition.MIDDLE == l.position
+
             // Free of labels, nodes and edges at level 0; of labels and nodes at 1; of labels at 2. At levels 0 and 1
             // no other line may pass between the label and its own line, so it is not taken for that line's label.
             fun fitsBeside(place: BesidePlace, level: Int): Boolean {
                 val b = box(place.centre, l)
+                // A label that does not slide stays near its end, where at level 1 it may also cover other lines.
+                val betweenRule = 2 > level && (slides || 0 == level)
                 return placed.none { it.hits(b) } &&
                     (2 <= level || obstacles.none { it.hits(b) }) &&
                     (1 <= level || near.none { (a, z) -> segmentCrossesBox(a, z, b.inflate(gap / 2f)) }) &&
-                    (2 <= level || near.none { (a, z) -> segmentsCross(place.onLine, place.centre, a, z) })
+                    (!betweenRule || near.none { (a, z) -> segmentsCross(place.onLine, place.centre, a, z) })
             }
+            val candidates = if (slides) besideCandidates(l, step, gap) else besideCandidates(l, step, gap, NEAR_END_ALONG_STEPS)
             val centre = (0..2).firstNotNullOfOrNull { level ->
-                besideCandidates(l, step, gap).firstOrNull { fitsBeside(it, level) }?.centre
+                candidates.firstOrNull { fitsBeside(it, level) }?.centre
             } ?: l.defaultCentre
             placed += box(centre, l)
             return@map centre
@@ -255,6 +265,30 @@ internal class LabelCentresCache {
     }
 }
 
+/**
+ * The sizes in dp (rounded up to whole dp) of the START and END labels of [placements], measured at [sizes] (px),
+ * when they go beside their line ([endLabelPlacement]); otherwise none.
+ */
+internal fun endLabelSizes(
+    endLabelPlacement: EdgeLabelPlacement,
+    placements: List<EdgeTextPlacement>,
+    sizes: List<Pair<Int, Int>>,
+    density: Double
+): Map<String, EdgeEndLabelSizes> {
+    // Only labels beside their line need room between the lines.
+    if (EdgeLabelPlacement.BESIDE_LINE != endLabelPlacement) return emptyMap()
+    val result = mutableMapOf<String, EdgeEndLabelSizes>()
+    placements.forEachIndexed { i, p ->
+        if (!p.isMissing && EdgeContentPosition.MIDDLE != p.position) {
+            val (w, h) = sizes[i]
+            val size = GraphSize(ceilDp(w / density), ceilDp(h / density))
+            val sizes0 = result[p.edgeId] ?: EdgeEndLabelSizes()
+            result[p.edgeId] = if (EdgeContentPosition.START == p.position) sizes0.copy(start = size) else sizes0.copy(end = size)
+        }
+    }
+    return result
+}
+
 /** The edge labels, placed next to their edges (sliding along them when [avoidLabelOverlap] is set). */
 @Composable
 internal fun EdgeLabelsLayer(
@@ -268,6 +302,10 @@ internal fun EdgeLabelsLayer(
     totalHeight: Double,
     globalToViewportOffsetX: Double,
     globalToViewportOffsetY: Double,
+    /** What START and END labels beside their line do when there is no free place near their end. */
+    endLabelWithoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.OVERLAP_EDGES,
+    /** Gets the measured sizes (in dp, whole dp rounded up) of the START and END labels beside their line. */
+    onEndLabelsMeasured: (Map<String, EdgeEndLabelSizes>) -> Unit = {},
 ) {
     if (edgeTextPlacements.isNotEmpty()) {
         val labelCentresCache = remember { LabelCentresCache() }
@@ -291,11 +329,12 @@ internal fun EdgeLabelsLayer(
             val placeables = measurables.map { m ->
                 m.measure(Constraints(minWidth = 0, maxWidth = Constraints.Infinity, minHeight = 0, maxHeight = Constraints.Infinity))
             }
+            onEndLabelsMeasured(endLabelSizes(endLabelPlacement, edgeTextPlacements, placeables.map { it.width to it.height }, density.toDouble()))
             // Placing the labels (with overlap avoidance) is only redone when the layout,
             // the labels or their sizes change, not on every measure pass.
             val cacheKey = listOf(
                 layoutResult, edgeTextPlacements, placeables.map { it.width to it.height }, avoidLabelOverlap,
-                endLabelPlacement, middleLabelPlacement, density
+                endLabelPlacement, middleLabelPlacement, endLabelWithoutRoom, density
             )
             val centres = labelCentresCache.get(cacheKey) {
                 val edgeTextDistance = 18.dp.toPx()
@@ -319,7 +358,11 @@ internal fun EdgeLabelsLayer(
                         onLine
                     } else {
                         // Clear of the end symbol (half its width) and of the line, by a gap.
-                        val beside = onLine.copy(placement = EdgeLabelPlacement.BESIDE_LINE, clearance = (placement.symbolWidth / 2f).dp.toPx() + step)
+                        val beside = onLine.copy(
+                            placement = EdgeLabelPlacement.BESIDE_LINE,
+                            clearance = (placement.symbolWidth / 2f).dp.toPx() + step,
+                            withoutRoom = endLabelWithoutRoom
+                        )
                         beside.copy(defaultCentre = besideCandidates(beside, step, step).firstOrNull()?.centre ?: onLine.defaultCentre)
                     }
                 }

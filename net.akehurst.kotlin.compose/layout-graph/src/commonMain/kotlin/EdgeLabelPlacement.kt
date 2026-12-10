@@ -23,6 +23,29 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
+/**
+ * The measured sizes of the labels at the two ends of an edge, in dp (see
+ * [CompoundLayoutEngine.layout]'s `edgeEndLabelSizesById`); null where the end has no label.
+ */
+data class EdgeEndLabelSizes(
+    /** The size of the edge's [EdgeContentPosition.START] label (its texts there, one above the other). */
+    val start: GraphSize? = null,
+    /** The size of the edge's [EdgeContentPosition.END] label. */
+    val end: GraphSize? = null
+)
+
+/**
+ * What a START or END label beside its line does when there is no free place for it near its end, for example when
+ * the ends on a node side are too close together for the labels between them.
+ */
+enum class EdgeLabelWithoutRoom {
+    /** It stays beside its line near its end, over the other edges' lines there (not over nodes or other labels). */
+    OVERLAP_EDGES,
+
+    /** It slides along its line, away from its end, to the first place where it overlaps nothing. */
+    SLIDE_ALONG
+}
+
 /** How a label sits on its edge. */
 enum class EdgeLabelPlacement {
     /** Centred on the line, sliding along it to avoid other labels and nodes. */
@@ -47,9 +70,9 @@ private const val BESIDE_OUT_STEPS = 8
  * and hangs along the route away from the end; a MIDDLE label is centred on the middle. Places nearer that start come
  * first, counting a step of [step] along the route and a step further out from the line alike; at each place the
  * preferred side first (above a horizontal line, right of a vertical one), then the other. The label keeps at least
- * [EdgeLabelToPlace.clearance] from the line.
+ * [EdgeLabelToPlace.clearance] from the line. At most [maxAlongSteps] steps along are tried.
  */
-internal fun besideCandidates(l: EdgeLabelToPlace, step: Float, gap: Float): Sequence<BesidePlace> = sequence {
+internal fun besideCandidates(l: EdgeLabelToPlace, step: Float, gap: Float, maxAlongSteps: Int = BESIDE_ALONG_STEPS): Sequence<BesidePlace> = sequence {
     val route = if (EdgeContentPosition.END == l.position) l.route.asReversed() else l.route
     val length = routeLength(route)
     val safeStep = step.coerceAtLeast(1f).toDouble()
@@ -59,10 +82,10 @@ internal fun besideCandidates(l: EdgeLabelToPlace, step: Float, gap: Float): Seq
         middle -> listOf(length / 2.0 + k * safeStep, length / 2.0 - k * safeStep)
         else -> listOf(gap + k * safeStep)
     }
-    for (total in 0..(BESIDE_ALONG_STEPS + BESIDE_OUT_STEPS)) {
+    for (total in 0..(maxAlongSteps + BESIDE_OUT_STEPS)) {
         for (out in 0..min(total, BESIDE_OUT_STEPS)) {
             val k = total - out
-            if (BESIDE_ALONG_STEPS < k) continue
+            if (maxAlongSteps < k) continue
             alongs(k).filter { it in 0.0..length }.forEach { d -> yieldAll(besideAt(l, route, d, out * safeStep.toFloat(), middle)) }
         }
     }

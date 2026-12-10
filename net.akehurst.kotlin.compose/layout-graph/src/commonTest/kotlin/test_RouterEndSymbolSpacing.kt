@@ -65,6 +65,26 @@ class test_RouterEndSymbolSpacing {
     }
 
     @Test
+    fun an_inner_end_label_gets_room_beside_its_line_and_an_outer_one_needs_none() {
+        val label = GraphSize(30.0, 12.0)
+        val routes = OrthogonalEdgeRouter().route(
+            nodes,
+            listOf(
+                // Car.g is the first end on Vehicle's top: its label can go left, outside the ends.
+                RouterEdge("Car.g", "Car", "Vehicle", targetEndWidth = triangle, targetLabelSize = label),
+                RouterEdge("Bicycle.g", "Bicycle", "Vehicle", targetEndWidth = triangle),
+                // Owns is between them: its label goes right of its line, between it and Bicycle.g.
+                RouterEdge("Owns", "Person", "Vehicle", targetLabelSize = label),
+            )
+        )
+        val (car, owns, bicycle) = listOf("Car.g", "Owns", "Bicycle.g").map { routes.getValue(it).last().x }
+        assertTrue(owns - car >= triangle / 2.0 + 4.0 - 1e-6, "Car.g $car and Owns $owns are too close")
+        assertTrue(30.0 > owns - car, "Car.g $car and Owns $owns are spaced for a label that goes outside")
+        val wanted = 30.0 + 2 * 4.0 + triangle / 2.0
+        assertTrue(bicycle - owns >= wanted - 1e-6, "Owns $owns and Bicycle.g $bicycle leave no room for Owns' label ($wanted)")
+    }
+
+    @Test
     fun ends_without_symbols_keep_the_edge_spacing() {
         val xs = listOf("Car.g", "Owns", "Bicycle.g").map { route(0.0).getValue(it).last().x }
         assertEquals(listOf(142.0, 150.0, 158.0), xs)

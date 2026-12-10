@@ -69,7 +69,15 @@ data class RouterEdge(
      */
     val sourceEndLength: Double = 0.0,
     /** Length along the edge of the symbol drawn at the target end, in dp; 0 for none. */
-    val targetEndLength: Double = 0.0
+    val targetEndLength: Double = 0.0,
+    /**
+     * Size of the label drawn beside the line at the source end, in dp; null for none. Ends on one side of a node
+     * are spread so that the label fits between its line and the next one: right of a vertical line, above a
+     * horizontal one, as the view places it (see [OrthogonalEdgeRouter.endSymbolGap]).
+     */
+    val sourceLabelSize: GraphSize? = null,
+    /** Size of the label drawn beside the line at the target end, in dp; null for none. */
+    val targetLabelSize: GraphSize? = null
 )
 
 /**

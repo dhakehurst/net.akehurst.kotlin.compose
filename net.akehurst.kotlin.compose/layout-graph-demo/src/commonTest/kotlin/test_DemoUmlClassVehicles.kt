@@ -17,6 +17,7 @@
 package net.akehurst.kotlin.compose.layout.graph.demo
 
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine
+import net.akehurst.kotlin.compose.layout.graph.EdgeEndLabelSizes
 import net.akehurst.kotlin.compose.layout.graph.GraphPoint
 import net.akehurst.kotlin.compose.layout.graph.GraphSize
 import kotlin.math.abs
@@ -53,6 +54,31 @@ class test_DemoUmlClassVehicles {
         val bicycle = result.edgeRoutesByEdgeId.getValue("Bicycle.g")
         val crossing = car.zipWithNext().any { (a, b) -> bicycle.zipWithNext().any { (c, d) -> crosses(a, b, c, d) } }
         assertTrue(!crossing, "Car.g $car crosses Bicycle.g $bicycle")
+    }
+
+    @Test
+    fun car_end_of_car_engine_has_room_for_its_label() {
+        val label = GraphSize(30.0, 14.0)
+        val withLabels = DemoScenarios.umlClassVehicles.let { scenario ->
+            CompoundLayoutEngine().layout(
+                scenario.toCompoundGraphState(), emptyMap(), scenario.nodes.associate { it.id to GraphSize(81.0, 50.0) },
+                edgeEndLabelSizesById = mapOf("CarEngine" to EdgeEndLabelSizes(start = label))
+            )
+        }
+        val car = withLabels.nodeLayoutsById.getValue("Car")
+        val carBottom = car.globalY + car.height
+        // The ends on Car's bottom side, left to right.
+        val ends = listOf("Car.g", "Car.ir", "CarEngine")
+            .map { id -> id to withLabels.edgeRoutesByEdgeId.getValue(id).first() }
+            .filter { (_, p) -> abs(p.y - carBottom) < eps }
+            .sortedBy { (_, p) -> p.x }
+        val i = ends.indexOfFirst { (id, _) -> "CarEngine" == id }
+        assertTrue(0 <= i, "CarEngine does not leave Car's bottom: $ends")
+        // Its label goes right of its line, unless it is the last end there (then it needs no room).
+        if (i < ends.lastIndex) {
+            val room = ends[i + 1].second.x - ends[i].second.x
+            assertTrue(room >= 30.0 + 2 * 4.0 - eps, "only $room dp right of CarEngine for its 30 dp label: $ends")
+        }
     }
 
     @Test

@@ -138,6 +138,18 @@ class test_EdgeLabelsBeside {
     }
 
     @Test
+    fun end_label_that_does_not_slide_stays_at_its_end_over_another_line() {
+        // As above, but the label stays by its end, over the other line, rather than slide along its own.
+        val other = listOf(GraphPoint(8.0, 0.0), GraphPoint(8.0, 40.0), GraphPoint(200.0, 40.0))
+        val left = listOf(GraphPoint(-8.0, 0.0), GraphPoint(-8.0, 100.0))
+        val l = beside(down, EdgeContentPosition.START).copy(withoutRoom = EdgeLabelWithoutRoom.OVERLAP_EDGES)
+        val c = placeEdgeLabels(listOf(l), emptyList(), 4f, 18f, true, segmentsOf(down, other, left)).single()
+        val b = box(c, l)
+        assertTrue(12f >= b.top, "label $b slid away from its end")
+        assertTrue(0f < b.left, "label $b is not right of its own line")
+    }
+
+    @Test
     fun segments_cross() {
         assertTrue(segmentsCross(Offset(0f, 0f), Offset(10f, 0f), Offset(5f, -5f), Offset(5f, 5f)))
         assertFalse(segmentsCross(Offset(0f, 0f), Offset(10f, 0f), Offset(0f, -5f), Offset(0f, 5f)), "touching at an end")
