@@ -139,4 +139,18 @@ class test_EdgeHighlightOnLabelHover {
         waitForGraphLayout()
         assertEquals(0, shownHighlight().size, "e2 highlighted again after it was removed and added back")
     }
+
+    @Test
+    fun an_edge_whose_labels_are_removed_is_not_left_highlighted() = runComposeUiTest {
+        val s = state()
+        showGraph(s)
+        assertTrue(200 < hoverLabel("e2").size, "no highlight after hovering e2's label")
+
+        // e2 stays but loses its texts, with its label under the pointer: no pointer Exit reaches the label.
+        runOnIdle { s.addEdgeContent("e2", GraphLayoutEdgeContent()) }
+        waitForGraphLayout()
+        onNodeWithTag("root").performMouseInput { moveTo(Offset(1f, 1f)) }
+        waitForIdle()
+        assertEquals(0, shownHighlight().size, "e2 still highlighted after its labels were removed")
+    }
 }

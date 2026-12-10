@@ -343,14 +343,6 @@ private fun CompoundGraphLayoutViewContent(
     val sortedEdgeIds = remember(layoutResult) {
         layoutResult.edgeRoutesByEdgeId.keys.sorted()
     }
-    // A removed edge takes its labels with it, so no pointer Exit clears the hover: clear it here,
-    // or the edge would be highlighted again if one with the same id is added later.
-    LaunchedEffect(layoutResult) {
-        val hovered = hoveredLabelEdgeId
-        if (null != hovered && hovered !in layoutResult.edgeRoutesByEdgeId) {
-            hoveredLabelEdgeId = null
-        }
-    }
     // On a bus the symbol at the shared node is drawn once, by the bus's first edge.
     // Edge id to true when its start symbol is hidden, false when its end symbol is.
     val hiddenBusSymbolEnds = remember(layoutResult) {
@@ -540,6 +532,15 @@ private fun CompoundGraphLayoutViewContent(
                     )
                 }
             }
+        }
+    }
+    // A label that goes away (its edge removed, or its texts) takes no pointer Exit with it, so the hover
+    // would stay on, and come back if the edge or its texts are added again: clear it here.
+    val labelledEdgeIds = edgeTextPlacements.filterNot { it.isMissing }.mapTo(mutableSetOf()) { it.edgeId }
+    LaunchedEffect(labelledEdgeIds) {
+        val hovered = hoveredLabelEdgeId
+        if (null != hovered && hovered !in labelledEdgeIds) {
+            hoveredLabelEdgeId = null
         }
     }
 
