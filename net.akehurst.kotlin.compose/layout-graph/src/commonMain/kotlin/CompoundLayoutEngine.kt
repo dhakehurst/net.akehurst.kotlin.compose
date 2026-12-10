@@ -288,14 +288,23 @@ class CompoundLayoutEngine(
          * port ([GraphLayoutCompoundPort.labelPlacement]), keeps room for it and routes edges around it; the result
          * has its bounds in [CompoundLayoutResult.portLabelBoundsById].
          */
-        portLabelSizesById: Map<String, GraphSize> = emptyMap()
+        portLabelSizesById: Map<String, GraphSize> = emptyMap(),
+        /**
+         * The measured sizes of the START and END labels of edges, for labels drawn beside their line
+         * ([EdgeLabelPlacement.BESIDE_LINE]). `RECTILINEAR` routing spreads the ends on a side of a node far enough
+         * apart for each label to fit between its line and the next one (see [OrthogonalEdgeRouter.endSymbolGap]).
+         */
+        edgeEndLabelSizesById: Map<String, EdgeEndLabelSizes> = emptyMap()
     ): CompoundLayoutResult {
         val validation = state.validateInvariants()
         require(validation.isValid) { "Invalid compound graph state: ${validation.errors.joinToString()}" }
 
         val index = buildGraphIndex(state.root)
         if (index.borderHostByNodeId.isEmpty() && !hasEdgeIntoContainer(state.root, index)) {
-            return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous)
+            return layoutOnce(
+                state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous,
+                edgeEndLabelSizesById = edgeEndLabelSizesById
+            )
         }
         // The first pass chooses the free sides of border nodes from where the connected nodes are, and shows
         // on which side of a container the outside ends of the edges into it are; the second pass makes room
@@ -306,7 +315,10 @@ class CompoundLayoutEngine(
             .filter { it.borderHostId != null && it.borderSide != null }
             .associate { it.nodeId to it.borderSide!! }
         val centreXById = first.nodeLayoutsById.mapValues { (_, n) -> n.globalX + n.width / 2.0 }
-        return layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, sides, previous, centreXById)
+        return layoutOnce(
+            state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, sides, previous, centreXById,
+            edgeEndLabelSizesById = edgeEndLabelSizesById
+        )
     }
 
     /** Whether an edge goes from inside an expanded container to outside it. */
@@ -329,7 +341,8 @@ class CompoundLayoutEngine(
         /** Centre x of every node and port in an earlier pass (empty in the first pass). */
         earlierCentreXById: Map<String, Double> = emptyMap(),
         /** False for a pass whose edge routes are not used: RECTILINEAR and BUS edges are then not routed. */
-        routeEdges: Boolean = true
+        routeEdges: Boolean = true,
+        edgeEndLabelSizesById: Map<String, EdgeEndLabelSizes> = emptyMap()
     ): CompoundLayoutResult {
         val initialChildLayout = state.root.childLayout ?: config.defaultChildLayout
         val borderSizesById = mutableMapOf<String, GraphSize>()
@@ -423,7 +436,9 @@ class CompoundLayoutEngine(
                         sourceEndWidth = content?.startSymbol?.widthAcross() ?: 0.0,
                         targetEndWidth = content?.endSymbol?.widthAcross() ?: 0.0,
                         sourceEndLength = content?.startSymbol?.lengthAlong() ?: 0.0,
-                        targetEndLength = content?.endSymbol?.lengthAlong() ?: 0.0
+                        targetEndLength = content?.endSymbol?.lengthAlong() ?: 0.0,
+                        sourceLabelSize = edgeEndLabelSizesById[edgeId]?.start,
+                        targetLabelSize = edgeEndLabelSizesById[edgeId]?.end
                     )
                 )
                 return@forEach

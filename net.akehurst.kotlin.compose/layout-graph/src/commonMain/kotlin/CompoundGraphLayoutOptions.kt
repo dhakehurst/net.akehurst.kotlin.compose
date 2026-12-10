@@ -24,6 +24,13 @@ data class CompoundGraphLayoutOptions(
      * distance from the end.
      */
     val endLabelPlacement: EdgeLabelPlacement = EdgeLabelPlacement.BESIDE_LINE,
+    /**
+     * What a START or END label beside its line does when there is no free place for it near its end:
+     * [EdgeLabelWithoutRoom.OVERLAP_EDGES] (the default) keeps it there, over other edges' lines;
+     * [EdgeLabelWithoutRoom.SLIDE_ALONG] moves it along its line to a free place. `RECTILINEAR` routing makes room
+     * for these labels where a node side allows (see [CompoundLayoutEngine.layout]'s `edgeEndLabelSizesById`).
+     */
+    val endLabelWithoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.OVERLAP_EDGES,
     /** Where MIDDLE labels of edges go: on the line (the default) or beside it at its middle. */
     val middleLabelPlacement: EdgeLabelPlacement = EdgeLabelPlacement.ON_LINE,
     /**

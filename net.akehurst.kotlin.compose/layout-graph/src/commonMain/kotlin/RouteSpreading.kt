@@ -35,11 +35,20 @@ private const val MAX_END_PASSES = 4
 /** Groups of shared segments up to this size may be put in another order to keep them out of nodes. */
 private const val MAX_REORDERED_GROUP = 5
 
+/** Gap in dp the view leaves between a START or END label beside its line and the line ([END_LABEL_LINE_GAP]). */
+private val LABEL_NEAR_GAP: Double = END_LABEL_LINE_GAP.toDouble()
+
+/** Gap in dp kept between such a label and the next line, four times [LABEL_NEAR_GAP], so the label reads as its own line's. */
+private const val LABEL_FAR_GAP = 12.0
+
 /** A segment of an edge's route: its index in the route, whether it is horizontal, its line and its extent. */
 private data class Seg(val edgeId: String, val index: Int, val horizontal: Boolean, val coord: Double, val lo: Double, val hi: Double)
 
-/** One end of a route that leaves its node straight out through a side of the node's box. */
-private class RouteEnd(val edgeId: String, val isSource: Boolean, val along: Double, val width: Double)
+/** An edge end on a node side: where it is along the side, its symbol's width and its label's size across the line. */
+private class RouteEnd(val edgeId: String, val isSource: Boolean, val along: Double, val width: Double, val label: Double = 0.0) {
+    /** Whether the end needs room on the side: it has an end symbol or a label beside its line. */
+    val needsRoom get() = 0.0 < width || 0.0 < label
+}
 
 /**
  * The last steps of [OrthogonalEdgeRouter]: pushing apart segments that different edges share ([nudge]), and spacing
@@ -59,10 +68,13 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         rectById: Map<String, Rect>,
         keepOutById: Map<String, KeepOut>
     ): Map<String, List<GraphPoint>> {
-        if (edges.none { 0.0 < it.sourceEndWidth || 0.0 < it.targetEndWidth }) return routes
+        val anyRoom = edges.any {
+            0.0 < it.sourceEndWidth || 0.0 < it.targetEndWidth || null != it.sourceLabelSize || null != it.targetLabelSize
+        }
+        if (!anyRoom) return routes
         val mutable = routes.toMutableMap()
         val keys = endsBySide(routes, edges, rectById, keepOutById)
-            .filterValues { ends -> 2 <= ends.size && ends.any { 0.0 < it.width } }
+            .filterValues { ends -> 2 <= ends.size && ends.any { it.needsRoom } }
             .keys.sortedBy { "${it.first}:${it.second}" }
         // A straight route moves at both ends, so spreading one side can change another: the ends are read afresh
         // for each side, and the sides are spread again until nothing moves (a few passes at most).
@@ -93,18 +105,45 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         edges.sortedBy { it.id }.forEach { edge ->
             val pts = routes[edge.id]?.takeIf { 2 <= it.size && null != keepOutById[edge.id] } ?: return@forEach
             listOf(true, false).forEach { isSource ->
-                val nodeId = if (isSource) edge.sourceId else edge.targetId
-                val end = if (isSource) pts.first() else pts.last()
-                val next = if (isSource) pts[1] else pts[pts.size - 2]
-                val side = rectById[nodeId]?.let { sideLeft(it, end, next) }
-                if (null != side) {
-                    val along = if (BorderSide.TOP == side || BorderSide.BOTTOM == side) end.x else end.y
-                    val width = if (isSource) edge.sourceEndWidth else edge.targetEndWidth
-                    result.getOrPut(nodeId to side) { mutableListOf() }.add(RouteEnd(edge.id, isSource, along, width))
-                }
+                routeEnd(edge, isSource, pts, rectById)?.let { (key, end) -> result.getOrPut(key) { mutableListOf() }.add(end) }
             }
         }
         return result
+    }
+
+    /** The source or target end of [edge]'s route [pts], with its node and side; null if it does not leave a side straight. */
+    private fun routeEnd(edge: RouterEdge, isSource: Boolean, pts: List<GraphPoint>, rectById: Map<String, Rect>): Pair<Pair<String, BorderSide>, RouteEnd>? {
+        val nodeId = if (isSource) edge.sourceId else edge.targetId
+        val end = if (isSource) pts.first() else pts.last()
+        val next = if (isSource) pts[1] else pts[pts.size - 2]
+        val side = rectById[nodeId]?.let { sideLeft(it, end, next) } ?: return null
+        val acrossX = BorderSide.TOP == side || BorderSide.BOTTOM == side
+        val width = if (isSource) edge.sourceEndWidth else edge.targetEndWidth
+        // A label beside a vertical line (on a top or bottom side) takes its width across the line.
+        val label = (if (isSource) edge.sourceLabelSize else edge.targetLabelSize)?.let { if (acrossX) it.width else it.height } ?: 0.0
+        return (nodeId to side) to RouteEnd(edge.id, isSource, if (acrossX) end.x else end.y, width, label)
+    }
+
+    /**
+     * The distance wanted between neighbouring ends [a] and [b] (b further along the side). Symbols need half their
+     * widths plus [endSymbolGap]. A label goes right of a vertical line ([horizontal] side) or above a horizontal one,
+     * so it sits between [a] and [b] when it is [a]'s on a horizontal side, or [b]'s on a vertical side; but the
+     * label of the first or last end goes outside the ends ([aFirst], [bLast]), where it needs no room. A label needs
+     * its size across the line, [LABEL_NEAR_GAP] to its own line and [LABEL_FAR_GAP] (four times as much) to
+     * the next, so it reads as its own line's label, besides half of each neighbouring symbol.
+     */
+    private fun roomBetween(a: RouteEnd, b: RouteEnd, horizontal: Boolean, aFirst: Boolean, bLast: Boolean): Double {
+        val label = when {
+            horizontal && !aFirst -> a.label
+            !horizontal && !bLast -> b.label
+            else -> 0.0
+        }
+        val halves = (a.width + b.width) / 2.0
+        return when {
+            0.0 < label -> max(edgeSpacing, halves + LABEL_NEAR_GAP + label + LABEL_FAR_GAP)
+            0.0 < a.width || 0.0 < b.width -> max(edgeSpacing, halves + endSymbolGap)
+            else -> 0.0
+        }
     }
 
     /** Spreads the [ends] on one side of [r] (along x when [horizontal]), changing [routes]; whether any end moved. */
@@ -117,14 +156,13 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
     ): Boolean {
         var changed = false
         val sorted = ends.sortedWith(compareBy<RouteEnd>({ it.along }, { it.edgeId }, { it.isSource }))
-        val gaps = sorted.zipWithNext { a, b ->
-            if (0.0 == a.width && 0.0 == b.width) 0.0 else max(edgeSpacing, (a.width + b.width) / 2.0 + endSymbolGap)
-        }
+        val gaps = sorted.zipWithNext { a, b -> roomBetween(a, b, horizontal, a === sorted.first(), b === sorted.last()) }
         // Inside the side, keeping the first and last symbol on it where there is room.
         val lo = if (horizontal) r.left else r.top
         val hi = if (horizontal) r.right else r.bottom
-        val insetLo = lo + sorted.first().width / 2.0
-        val insetHi = hi - sorted.last().width / 2.0
+        // Half a symbol, and at least half of edgeSpacing, so no end sits on a corner of the node.
+        val insetLo = lo + max(sorted.first().width, edgeSpacing) / 2.0
+        val insetHi = hi - max(sorted.last().width, edgeSpacing) / 2.0
         val fitsInset = gaps.sum() <= insetHi - insetLo
         val wanted = spreadKeepingOrder(sorted.map { it.along }, gaps, if (fitsInset) insetLo else lo, if (fitsInset) insetHi else hi)
         sorted.forEachIndexed { i, end ->

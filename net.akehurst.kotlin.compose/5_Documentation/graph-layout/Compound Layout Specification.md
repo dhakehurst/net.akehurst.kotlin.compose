@@ -351,8 +351,9 @@ data class GraphLayoutEdgeContent(
 View options of `CompoundGraphLayoutView` (all default to the earlier look and behaviour):
 
 - `colors: CompoundGraphLayoutColors` — the colours the view draws itself: default edge line colour,
-  missing-content placeholders (`error`, `errorBackground`), tessellation dividers, and the debug and
-  content-origin overlays. Pass colours from the app theme to match light and dark themes.
+  the edge highlight (`edgeHighlight`: while the pointer is over an edge's label, a halo 6 dp wider than the line
+  under that edge and behind its labels; `Color.Transparent` turns it off), missing-content placeholders (`error`,
+  `errorBackground`), tessellation dividers, and the debug and content-origin overlays. Pass colours from the app theme to match light and dark themes.
 - `initialView: InitialViewPlacement` — `AS_GIVEN` (default: the view state is left as passed in),
   `CENTRE` (zoom 1, centred), or `FIT_AND_CENTRE` (zoomed out so the graph fits, never zoomed in beyond 1,
   and not below `minZoom`, then centred). The view calls `updateView` with the placement
@@ -365,12 +366,17 @@ View options of `CompoundGraphLayoutView` (all default to the earlier look and b
   tight layout a moved label can still cover part of another edge's line.
 - `options.endLabelPlacement: EdgeLabelPlacement = BESIDE_LINE` (since 2.4.10) — where `START` and `END` labels go.
   `BESIDE_LINE` puts each beside its line near its end, as UML draws association end texts (role names, multiplicities):
-  the label starts a small gap (4 dp) along the line from the end, keeps half the end symbol's width plus the gap
-  from the line, and goes above a horizontal line or right of a vertical one, else on the other side, else further out
+  the label starts a small gap (4 dp) along the line from the end, keeps half the end symbol's width plus 3 dp
+  from the line (close to its own line, so it reads as that line's label), and goes above a horizontal line or right of a vertical one, else on the other side, else further out
   or further along, wherever it crosses no edge segment (its own included), node or earlier label, and no other edge's
   line passes between it and its own line (so it is not read as that line's label). When the ends on a node side are
-  too close for that, it can slide far along its line; the layout does not yet make room for end labels. `ON_LINE`
-  keeps the earlier placement: on the line, 18 dp from the end.
+  too close for that, `endLabelWithoutRoom` decides. With `RECTILINEAR` routing the view passes the measured label
+  sizes to the layout (`CompoundLayoutEngine.layout(edgeEndLabelSizesById = ...)`), which makes room for them between
+  the ends on a node side (see 7.4). `ON_LINE` keeps the earlier placement: on the line, 18 dp from the end.
+- `options.endLabelWithoutRoom: EdgeLabelWithoutRoom = OVERLAP_EDGES` (since 2.4.10) — what a `START` or `END` label
+  beside its line does when no place near its end is free: `OVERLAP_EDGES` keeps it beside its line by its end (at
+  most one 4 dp step along), where it may cover other edges' lines but not nodes or other labels; `SLIDE_ALONG` moves
+  it along its line, away from its end, to the first place where it overlaps nothing.
 - `options.middleLabelPlacement: EdgeLabelPlacement = ON_LINE` (since 2.4.10) — where `MIDDLE` labels go: on the line
   at its middle (sliding with `avoidLabelOverlap`), or `BESIDE_LINE`, beside the middle by the same rules as end labels.
 - `options.directEdgeEndGap: Dp = 2.dp` — for `EdgeRouting.DIRECT`, the gap between each edge end and the drawn node border.
@@ -557,6 +563,7 @@ To keep endpoint clipping deterministic across JVM/JS/Wasm, use the following ru
 - Segments of different edges that lie on one line and overlap are spread `edgeSpacing` (8 dp) apart around the line. They are ordered so that the edges do not cross where they turn off the line: an edge that turns to the left (or up) goes on that side, the sooner it turns the further out; then by edge id.
 - Spreading never moves a segment, or the segments it joins, into a node (an obstacle of the edge, or its own source or target), off its end node, or out of the container it is routed in. The group is then shifted along the line, one `edgeSpacing` at a time, to the nearest place where nothing enters a node; for a group of up to 5 edges, other orders are tried next. Where nothing works, only the segments that can move do.
 - Edge ends with an end symbol that share a side of a node are at least half of each symbol's width (across the edge, stroke included) plus `endSymbolGap` (4 dp) apart, and at least `edgeSpacing`; pairs of ends without symbols keep their spacing. The ends move as little as possible along the side, in their order, and stay on it (the first and last symbol stay on the side where there is room); an end whose move would take its route into a node, or along another edge's route, stays where it is. A straight route moves at both ends, so the sides are spread again (a few passes at most) until no end moves. The engine passes the symbol widths from `GraphLayoutEdgeContent.startSymbol`/`endSymbol`, and `CompoundLayoutResult.edgeEndAnchorsByEdgeId` gives where anchored ends finally are.
+- Edge ends with a label beside their line (`edgeEndLabelSizesById`) get room for it. The label goes right of a vertical line and above a horizontal one, so on a top or bottom side it sits between its end and the next end along, and on a left or right side between its end and the one before. That pair of ends is then at least 3 dp (the label's gap to its own line) + the label's size across the line + 12 dp (four times as much to the next line, so the label reads as its own line's) + half of each end symbol's width apart. The label of the first or last end on a side goes outside the ends (the view's label placement tries the other side when the first one is not free), so it needs no room. Ends stay on the side, at least half of `edgeSpacing` (or half a symbol) from its corners; where the side is too short they are spread as far as it allows, and `endLabelWithoutRoom` decides what the label does. The labels are measured after the first layout, so a graph shown for the first time is laid out a second time with their sizes, and its edge ends can move once.
 - A route with an end symbol runs straight from that end for at least the symbol's length (along the edge, stroke included) plus `endSymbolGap` before it bends, so the symbol sits on a straight piece; the route search does not bend closer, and spreading does not shorten that segment below it (or below what it was). An edge between nested nodes (container to child) is not held to this.
 - After all edges are routed, each edge whose route crosses another edge's route is routed again with `crossingCost` (default 2 × `bendCost`, 80 dp of length) added for each crossing, for example to arrive on another side of its target. The new route is taken only when it crosses fewer routes and stays inside the box around all nodes and the old route, so avoiding a crossing never takes an edge round the outside of the diagram. To keep large layouts fast, only edges with one or two crossings are routed again, only route segments near the edge are charged, and a search that needs more than twice the work of the edge's first search keeps the old route. `crossingCost = 0` turns this off.
 - **Output normalization**: snap values with absolute magnitude `< epsilon` to `0.0` to reduce floating-point drift in snapshots.

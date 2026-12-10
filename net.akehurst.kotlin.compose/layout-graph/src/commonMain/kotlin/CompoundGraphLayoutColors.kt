@@ -15,6 +15,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+/** The default [CompoundGraphLayoutColors.edgeHighlight]: the tessellation blue at one third opacity. */
+private const val DEFAULT_EDGE_HIGHLIGHT = 0x553F7ACCL
+
 /**
  * Colours used by [CompoundGraphLayoutView] for the things it draws itself.
  * Node content and edge symbols/labels are drawn by the caller and keep their own colours.
@@ -24,6 +27,11 @@ import androidx.compose.ui.unit.dp
 data class CompoundGraphLayoutColors(
     /** Edge line colour, used when [GraphLayoutEdgeContent.lineColor] is null. */
     val edgeLine: Color = Color(0xFF444444),
+    /**
+     * While the pointer is over an edge's label, a halo of this colour is drawn under that edge's line and behind its
+     * labels, to show which edge the label belongs to. [Color.Transparent] turns it off.
+     */
+    val edgeHighlight: Color = Color(DEFAULT_EDGE_HIGHLIGHT),
     /** Text and border of the placeholder shown for a node or edge with no content. */
     val error: Color = Color(0xFFD32F2F),
     /** Background of the placeholder shown for a node or edge with no content. */
