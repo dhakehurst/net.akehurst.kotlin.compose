@@ -74,10 +74,10 @@ class test_DemoUmlClassVehicles {
             .sortedBy { (_, p) -> p.x }
         val i = ends.indexOfFirst { (id, _) -> "CarEngine" == id }
         assertTrue(0 <= i, "CarEngine does not leave Car's bottom: $ends")
-        // Its label goes right of its line, unless it is the last end there (then it needs no room).
-        if (i < ends.lastIndex) {
+        // Its label goes right of its line, unless it is the first or last end there (then it goes outside, needing no room).
+        if (i in 1 until ends.lastIndex) {
             val room = ends[i + 1].second.x - ends[i].second.x
-            assertTrue(room >= 30.0 + 2 * 4.0 - eps, "only $room dp right of CarEngine for its 30 dp label: $ends")
+            assertTrue(room >= 3.0 + 30.0 + 12.0 - eps, "only $room dp right of CarEngine for its 30 dp label: $ends")
         }
     }
 

@@ -1,22 +1,26 @@
 package net.akehurst.kotlin.compose.layout.graph
 
-import androidx.compose.runtime.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import kotlin.math.max
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.math.min
-import kotlin.math.abs
 
 @Composable
 internal fun EdgeTextBubble(text: GraphLayoutEdgeText) {
@@ -122,6 +126,9 @@ internal data class EdgeLabelToPlace(
     /** For a START or END label beside its line: what it does when there is no free place near its end. */
     val withoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.SLIDE_ALONG
 )
+
+/** Gap in dp between a START or END label beside its line and the line (beyond half the end symbol). */
+internal const val END_LABEL_LINE_GAP = 3f
 
 /** How many steps along its line a START or END label beside it may go when it does not slide. */
 private const val NEAR_END_ALONG_STEPS = 1
@@ -289,6 +296,30 @@ internal fun endLabelSizes(
     return result
 }
 
+/** The texts of one label of an edge, one above the other, faded by [alpha], on a [highlight] background if given. */
+@Composable
+private fun EdgeLabel(placement: EdgeTextPlacement, alpha: Float, highlight: Color?, onHover: (String?) -> Unit) {
+    val faded = if (1f > alpha) Modifier.graphicsLayer(alpha = alpha) else Modifier
+    val highlighted = highlight?.let { Modifier.background(it) } ?: Modifier
+    Column(faded.then(highlighted).labelHover(placement.edgeId, onHover)) {
+        placement.texts.forEach { text -> EdgeTextBubble(text) }
+    }
+}
+
+/** Reports to [onHover] when the pointer moves onto this label of [edgeId] (the id) and off it (null). */
+private fun Modifier.labelHover(edgeId: String, onHover: (String?) -> Unit): Modifier = pointerInput(edgeId) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            when (event.type) {
+                PointerEventType.Enter -> onHover(edgeId)
+                PointerEventType.Exit -> onHover(null)
+                else -> Unit
+            }
+        }
+    }
+}
+
 /** The edge labels, placed next to their edges (sliding along them when [avoidLabelOverlap] is set). */
 @Composable
 internal fun EdgeLabelsLayer(
@@ -306,6 +337,11 @@ internal fun EdgeLabelsLayer(
     endLabelWithoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.OVERLAP_EDGES,
     /** Gets the measured sizes (in dp, whole dp rounded up) of the START and END labels beside their line. */
     onEndLabelsMeasured: (Map<String, EdgeEndLabelSizes>) -> Unit = {},
+    /** The edge whose labels get a [highlightColor] background, if any. */
+    highlightedEdgeId: String? = null,
+    highlightColor: Color = Color.Transparent,
+    /** Called with an edge's id when the pointer moves onto one of its labels, and with null when it leaves. */
+    onLabelHover: (String?) -> Unit = {},
 ) {
     if (edgeTextPlacements.isNotEmpty()) {
         val labelCentresCache = remember { LabelCentresCache() }
@@ -316,11 +352,7 @@ internal fun EdgeLabelsLayer(
                     if (placement.isMissing) {
                         MissingEdgeContent(placement.edgeId)
                     } else {
-                        Column(if (labelAlpha < 1f) Modifier.graphicsLayer(alpha = labelAlpha) else Modifier) {
-                            placement.texts.forEach { text ->
-                                EdgeTextBubble(text)
-                            }
-                        }
+                        EdgeLabel(placement, labelAlpha, if (placement.edgeId == highlightedEdgeId) highlightColor else null, onLabelHover)
                     }
                 }
             }
@@ -357,10 +389,11 @@ internal fun EdgeLabelsLayer(
                     if (EdgeLabelPlacement.ON_LINE == placementHere || 2 > route.size) {
                         onLine
                     } else {
-                        // Clear of the end symbol (half its width) and of the line, by a gap.
+                        // Clear of the end symbol (half its width) and close to its own line, so it reads as that
+                        // line's label (the layout leaves a wider gap to the next line, see RouteSpreader).
                         val beside = onLine.copy(
                             placement = EdgeLabelPlacement.BESIDE_LINE,
-                            clearance = (placement.symbolWidth / 2f).dp.toPx() + step,
+                            clearance = (placement.symbolWidth / 2f + END_LABEL_LINE_GAP).dp.toPx(),
                             withoutRoom = endLabelWithoutRoom
                         )
                         beside.copy(defaultCentre = besideCandidates(beside, step, step).firstOrNull()?.centre ?: onLine.defaultCentre)

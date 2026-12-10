@@ -80,7 +80,8 @@ class test_RouterEndSymbolSpacing {
         val (car, owns, bicycle) = listOf("Car.g", "Owns", "Bicycle.g").map { routes.getValue(it).last().x }
         assertTrue(owns - car >= triangle / 2.0 + 4.0 - 1e-6, "Car.g $car and Owns $owns are too close")
         assertTrue(30.0 > owns - car, "Car.g $car and Owns $owns are spaced for a label that goes outside")
-        val wanted = 30.0 + 2 * 4.0 + triangle / 2.0
+        // 3 dp to its own line, 12 dp to the next one.
+        val wanted = 3.0 + 30.0 + 12.0 + triangle / 2.0
         assertTrue(bicycle - owns >= wanted - 1e-6, "Owns $owns and Bicycle.g $bicycle leave no room for Owns' label ($wanted)")
     }
 

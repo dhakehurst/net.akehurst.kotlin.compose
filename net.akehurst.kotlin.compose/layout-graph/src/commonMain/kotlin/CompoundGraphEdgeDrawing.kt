@@ -183,6 +183,9 @@ internal fun drawEdgeSymbol(
     }
 }
 
+/** How much wider, in dp, the highlight halo under an edge is than its line. */
+private const val EDGE_HIGHLIGHT_EXTRA_WIDTH = 6f
+
 /**
  * Draws the edge lines and their end symbols, the tessellation dividers and the debug overlays.
  * Route points are in layout global space; adding [globalToViewportOffsetX]/[globalToViewportOffsetY]
@@ -205,6 +208,8 @@ internal fun DrawScope.drawGraphEdges(
     colors: CompoundGraphLayoutColors,
     /** Outlines of the nodes and ports that are not rectangles, by id. */
     outlineById: Map<String, NodeOutline> = emptyMap(),
+    /** The edge to draw a [CompoundGraphLayoutColors.edgeHighlight] halo under, if any. */
+    highlightedEdgeId: String? = null,
 ) {
     // Draw tessellation separators once per tessellated graph to avoid doubled region borders.
     tessellationDividers.forEach { (start, end) ->
@@ -344,15 +349,20 @@ internal fun DrawScope.drawGraphEdges(
         val edgeContent = edgeContentById[edgeId]
         val edgeAlpha = edgeAlpha[edgeId] ?: 1f
         if (drawRoute.size >= 2) {
+            val path = Path().apply {
+                drawRoute.forEachIndexed { index, point ->
+                    val x = (point.x + globalToViewportOffsetX).toFloat()
+                    val y = (point.y + globalToViewportOffsetY).toFloat()
+                    if (0 == index) moveTo(x, y) else lineTo(x, y)
+                }
+            }
+            if (edgeId == highlightedEdgeId) {
+                val halo = (edgeContent?.lineWidth ?: GraphLayoutEdgeContent.DEFAULT_LINE_WIDTH) + EDGE_HIGHLIGHT_EXTRA_WIDTH
+                drawPath(path = path, color = colors.edgeHighlight, alpha = edgeAlpha, style = Stroke(width = halo.dp.toPx()))
+            }
             drawPath(
                 alpha = edgeAlpha,
-                path = Path().apply {
-                    drawRoute.forEachIndexed { index, point ->
-                        val x = (point.x + globalToViewportOffsetX).toFloat()
-                        val y = (point.y + globalToViewportOffsetY).toFloat()
-                        if (0 == index) moveTo(x, y) else lineTo(x, y)
-                    }
-                },
+                path = path,
                 color = edgeContent?.lineColor ?: colors.edgeLine,
                 style = Stroke(
                     width = (edgeContent?.lineWidth ?: GraphLayoutEdgeContent.DEFAULT_LINE_WIDTH).dp.toPx(),

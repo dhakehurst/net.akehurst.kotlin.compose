@@ -35,6 +35,12 @@ private const val MAX_END_PASSES = 4
 /** Groups of shared segments up to this size may be put in another order to keep them out of nodes. */
 private const val MAX_REORDERED_GROUP = 5
 
+/** Gap in dp the view leaves between a START or END label beside its line and the line ([END_LABEL_LINE_GAP]). */
+private val LABEL_NEAR_GAP: Double = END_LABEL_LINE_GAP.toDouble()
+
+/** Gap in dp kept between such a label and the next line, four times [LABEL_NEAR_GAP], so the label reads as its own line's. */
+private const val LABEL_FAR_GAP = 12.0
+
 /** A segment of an edge's route: its index in the route, whether it is horizontal, its line and its extent. */
 private data class Seg(val edgeId: String, val index: Int, val horizontal: Boolean, val coord: Double, val lo: Double, val hi: Double)
 
@@ -123,7 +129,8 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
      * widths plus [endSymbolGap]. A label goes right of a vertical line ([horizontal] side) or above a horizontal one,
      * so it sits between [a] and [b] when it is [a]'s on a horizontal side, or [b]'s on a vertical side; but the
      * label of the first or last end goes outside the ends ([aFirst], [bLast]), where it needs no room. A label needs
-     * its size across the line plus [endSymbolGap] on each side, besides half of each neighbouring symbol.
+     * its size across the line, [LABEL_NEAR_GAP] to its own line and [LABEL_FAR_GAP] (four times as much) to
+     * the next, so it reads as its own line's label, besides half of each neighbouring symbol.
      */
     private fun roomBetween(a: RouteEnd, b: RouteEnd, horizontal: Boolean, aFirst: Boolean, bLast: Boolean): Double {
         val label = when {
@@ -133,7 +140,7 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         }
         val halves = (a.width + b.width) / 2.0
         return when {
-            0.0 < label -> max(edgeSpacing, halves + label + 2 * endSymbolGap)
+            0.0 < label -> max(edgeSpacing, halves + LABEL_NEAR_GAP + label + LABEL_FAR_GAP)
             0.0 < a.width || 0.0 < b.width -> max(edgeSpacing, halves + endSymbolGap)
             else -> 0.0
         }
