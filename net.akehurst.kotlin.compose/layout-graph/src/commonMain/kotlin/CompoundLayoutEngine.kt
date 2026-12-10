@@ -166,7 +166,8 @@ data class CompoundLayoutResult(
     val edgeEndpointsByEdgeId: Map<String, Pair<String, String>> = emptyMap(),
     /**
      * Where the ends of edges at nodes that limit their sides ([GraphLayoutCompoundNode.incomingSides],
-     * [GraphLayoutCompoundNode.outgoingSides]) attach, by edge id. Edges without such an end are not in it.
+     * [GraphLayoutCompoundNode.outgoingSides]) attach, by edge id, after routing (the router can move an end along
+     * its side, see [OrthogonalEdgeRouter.endSymbolGap]). Edges without such an end are not in it.
      */
     val edgeEndAnchorsByEdgeId: Map<String, EdgeEndAnchors> = emptyMap(),
     /** For [EdgeRouting.BUS]: the edges drawn with a shared trunk and bus. */
@@ -415,7 +416,16 @@ class CompoundLayoutEngine(
             val anchors = anchorsByEdgeId[edgeId]
             if (state.routing == EdgeRouting.RECTILINEAR || state.routing == EdgeRouting.BUS) {
                 // All edges are routed together below, around unrelated nodes.
-                routerEdges.add(RouterEdge(edgeId, sourceId, targetId, anchors?.source, anchors?.target))
+                val content = state.edgeContentById[edgeId]
+                routerEdges.add(
+                    RouterEdge(
+                        edgeId, sourceId, targetId, anchors?.source, anchors?.target,
+                        sourceEndWidth = content?.startSymbol?.widthAcross() ?: 0.0,
+                        targetEndWidth = content?.endSymbol?.widthAcross() ?: 0.0,
+                        sourceEndLength = content?.startSymbol?.lengthAlong() ?: 0.0,
+                        targetEndLength = content?.endSymbol?.lengthAlong() ?: 0.0
+                    )
+                )
                 return@forEach
             }
             val isCrossBoundary =
@@ -490,7 +500,16 @@ class CompoundLayoutEngine(
                 }
             }
             if (orthogonalEdges.isNotEmpty()) {
-                edgeRoutesByEdgeId.putAll(config.edgeRouter.route(routerNodes, orthogonalEdges))
+                val routed = config.edgeRouter.route(routerNodes, orthogonalEdges)
+                edgeRoutesByEdgeId.putAll(routed)
+                // The router may have moved anchored ends along their side (shared segments, end symbols).
+                orthogonalEdges.filter { null != it.sourceAnchor || null != it.targetAnchor }.forEach { e ->
+                    val route = routed[e.id]?.takeIf { 2 <= it.size } ?: return@forEach
+                    anchorsByEdgeId[e.id] = EdgeEndAnchors(
+                        e.sourceAnchor?.copy(point = route.first()),
+                        e.targetAnchor?.copy(point = route.last())
+                    )
+                }
             }
         }
 

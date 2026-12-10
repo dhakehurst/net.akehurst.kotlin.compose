@@ -32,7 +32,9 @@ internal data class EdgeTextPlacement(
     val edgeId: String,
     val position: EdgeContentPosition,
     val texts: List<GraphLayoutEdgeText> = emptyList(),
-    val isMissing: Boolean = false
+    val isMissing: Boolean = false,
+    /** Width across the edge of the end symbol at this label's end (START or END), in dp; 0 for none. */
+    val symbolWidth: Float = 0f
 )
 
 internal fun routeAnchor(route: List<GraphPoint>, position: EdgeContentPosition): EdgeAnchor {
@@ -105,13 +107,18 @@ internal fun routeLength(route: List<GraphPoint>): Double = route.zipWithNext { 
     sqrt(dx * dx + dy * dy)
 }.sum()
 
-/** An edge label to place: its route, where on the route it goes, its size, and its usual centre. */
+/**
+ * An edge label to place: its route, where on the route it goes, its size, its usual centre, whether it sits on its
+ * line or beside it, and (beside it) how far it keeps from the line.
+ */
 internal data class EdgeLabelToPlace(
     val route: List<GraphPoint>,
     val position: EdgeContentPosition,
     val width: Float,
     val height: Float,
-    val defaultCentre: Offset
+    val defaultCentre: Offset,
+    val placement: EdgeLabelPlacement = EdgeLabelPlacement.ON_LINE,
+    val clearance: Float = 0f
 )
 
 /** How many steps further out than just clear of its route a label beside its route may go. */
@@ -120,11 +127,17 @@ private const val BESIDE_STEPS = 8
 /**
  * Centres for edge labels, in the coordinates of the routes.
  *
- * Each label goes at its usual centre unless there it overlaps a label placed before it, one of [obstacles]
- * (the nodes and container headers) or a bend of its own route. Then it slides along its own route, in steps of [step], to the
- * nearest centre where it overlaps none of these; where the route is too short for that (a short edge between
- * two nodes), it may also sit beside the route instead of on it. A bend is given up first, then the
- * nodes; if a label still finds no place it keeps its usual centre.
+ * A label [on its line][EdgeLabelPlacement.ON_LINE] goes at its usual centre unless there it overlaps a label placed
+ * before it, one of [obstacles] (the nodes and container headers) or a bend of its own route. Then it slides along its
+ * own route, in steps of [step], to the nearest centre where it overlaps none of these; where the route is too short
+ * for that (a short edge between two nodes), it may also sit beside the route instead of on it. A bend is given up
+ * first, then the nodes; if a label still finds no place it keeps its usual centre.
+ *
+ * A label [beside its line][EdgeLabelPlacement.BESIDE_LINE] takes the first of [besideCandidates] where it overlaps
+ * no label placed before it, none of [obstacles] and none of the [segments] of the edges (its own included; a segment
+ * keeps half of [step] from the label), and where no segment passes between it and its own line. The
+ * segments are given up first, then the obstacles; if it still finds no place it keeps its usual centre.
+ *
  * With [avoidOverlap] false every label keeps its usual centre.
  */
 internal fun placeEdgeLabels(
@@ -132,7 +145,8 @@ internal fun placeEdgeLabels(
     obstacles: List<Rect>,
     step: Float,
     edgeTextDistance: Float,
-    avoidOverlap: Boolean
+    avoidOverlap: Boolean,
+    segments: List<Pair<Offset, Offset>> = emptyList()
 ): List<Offset> {
     if (!avoidOverlap) return labels.map { it.defaultCentre }
     val placed = mutableListOf<Rect>()
@@ -143,6 +157,24 @@ internal fun placeEdgeLabels(
     fun Rect.holds(p: GraphPoint) = p.x > left + 0.5f && p.x < right - 0.5f && p.y > top + 0.5f && p.y < bottom - 0.5f
     val gap = step.coerceAtLeast(1f)
     return labels.map { l ->
+        if (EdgeLabelPlacement.BESIDE_LINE == l.placement) {
+            val near = segmentsNear(l, segments, gap)
+
+            // Free of labels, nodes and edges at level 0; of labels and nodes at 1; of labels at 2. At levels 0 and 1
+            // no other line may pass between the label and its own line, so it is not taken for that line's label.
+            fun fitsBeside(place: BesidePlace, level: Int): Boolean {
+                val b = box(place.centre, l)
+                return placed.none { it.hits(b) } &&
+                    (2 <= level || obstacles.none { it.hits(b) }) &&
+                    (1 <= level || near.none { (a, z) -> segmentCrossesBox(a, z, b.inflate(gap / 2f)) }) &&
+                    (2 <= level || near.none { (a, z) -> segmentsCross(place.onLine, place.centre, a, z) })
+            }
+            val centre = (0..2).firstNotNullOfOrNull { level ->
+                besideCandidates(l, step, gap).firstOrNull { fitsBeside(it, level) }?.centre
+            } ?: l.defaultCentre
+            placed += box(centre, l)
+            return@map centre
+        }
         val bends = if (l.route.size > 2) l.route.subList(1, l.route.lastIndex) else emptyList()
         // How strict a place must be: 0 = free of labels, nodes and bends; 1 = free of labels and nodes; 2 = free of labels.
         fun fits(b: Rect, level: Int) =
@@ -230,6 +262,8 @@ internal fun EdgeLabelsLayer(
     layoutResult: CompoundLayoutResult,
     edgeAlpha: Map<String, Float>,
     avoidLabelOverlap: Boolean,
+    endLabelPlacement: EdgeLabelPlacement,
+    middleLabelPlacement: EdgeLabelPlacement,
     totalWidth: Double,
     totalHeight: Double,
     globalToViewportOffsetX: Double,
@@ -259,14 +293,18 @@ internal fun EdgeLabelsLayer(
             }
             // Placing the labels (with overlap avoidance) is only redone when the layout,
             // the labels or their sizes change, not on every measure pass.
-            val cacheKey = listOf(layoutResult, edgeTextPlacements, placeables.map { it.width to it.height }, avoidLabelOverlap, density)
+            val cacheKey = listOf(
+                layoutResult, edgeTextPlacements, placeables.map { it.width to it.height }, avoidLabelOverlap,
+                endLabelPlacement, middleLabelPlacement, density
+            )
             val centres = labelCentresCache.get(cacheKey) {
                 val edgeTextDistance = 18.dp.toPx()
+                val step = 4.dp.toPx()
                 val labels = edgeTextPlacements.mapIndexed { index, placement ->
                     val route = layoutResult.edgeRoutesByEdgeId[placement.edgeId].orEmpty()
                     val anchor = routeAnchor(route, placement.position)
                     val textOffset = edgeTextOffset(placement.position, anchor.angleRadians, edgeTextDistance)
-                    EdgeLabelToPlace(
+                    val onLine = EdgeLabelToPlace(
                         route = route,
                         position = placement.position,
                         width = placeables[index].width.toFloat(),
@@ -276,6 +314,19 @@ internal fun EdgeLabelsLayer(
                             anchor.point.y.toFloat() + textOffset.y
                         )
                     )
+                    val placementHere = if (EdgeContentPosition.MIDDLE == placement.position) middleLabelPlacement else endLabelPlacement
+                    if (EdgeLabelPlacement.ON_LINE == placementHere || 2 > route.size) {
+                        onLine
+                    } else {
+                        // Clear of the end symbol (half its width) and of the line, by a gap.
+                        val beside = onLine.copy(placement = EdgeLabelPlacement.BESIDE_LINE, clearance = (placement.symbolWidth / 2f).dp.toPx() + step)
+                        beside.copy(defaultCentre = besideCandidates(beside, step, step).firstOrNull()?.centre ?: onLine.defaultCentre)
+                    }
+                }
+                val segments = layoutResult.edgeRoutesByEdgeId.keys.sorted().flatMap { id ->
+                    layoutResult.edgeRoutesByEdgeId.getValue(id).zipWithNext { a, b ->
+                        Offset(a.x.toFloat(), a.y.toFloat()) to Offset(b.x.toFloat(), b.y.toFloat())
+                    }
                 }
                 // Leaf nodes, and the part of an expanded container above its child area (its header).
                 val nodeRects = layoutResult.nodeLayoutsById.values
@@ -286,7 +337,7 @@ internal fun EdgeLabelsLayer(
                         if (bottom <= it.globalY) null
                         else Rect(it.globalX.toFloat(), it.globalY.toFloat(), (it.globalX + it.width).toFloat(), bottom.toFloat())
                     }
-                placeEdgeLabels(labels, nodeRects, 4.dp.toPx(), edgeTextDistance, avoidLabelOverlap)
+                placeEdgeLabels(labels, nodeRects, step, edgeTextDistance, avoidLabelOverlap, segments)
             }
             layout(viewportWidth, viewportHeight) {
                 centres.forEachIndexed { index, centre ->
