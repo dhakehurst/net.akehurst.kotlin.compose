@@ -227,9 +227,23 @@ private fun permutations(n: Int): Sequence<List<Int>> = sequence {
 }
 
 /**
+ * Whether the first and last segment of [after] stay long enough for the end symbols ([KeepOut.sourceEndLength],
+ * [KeepOut.targetEndLength]), or no shorter than they were in [before].
+ */
+private fun endsLongEnough(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>): Boolean {
+    fun length(p: GraphPoint, q: GraphPoint) = abs(p.x - q.x) + abs(p.y - q.y)
+    val n = after.size
+    if (2 > n) return true
+    val firstOk = length(after[0], after[1]) >= min(keepOut.sourceEndLength, length(before[0], before[1])) - EPS
+    val lastOk = length(after[n - 2], after[n - 1]) >= min(keepOut.targetEndLength, length(before[n - 2], before[n - 1])) - EPS
+    return firstOk && lastOk
+}
+
+/**
  * Whether [after], a changed copy of the route [before] whose segments [from] to [to] (clamped) changed, stays out
  * of the nodes of [keepOut] (it may still cross a node that [before] crosses there, such as the fallback route does,
- * but no other), keeps its ends on its nodes and stays in its confining container.
+ * but no other), keeps its ends on its nodes, keeps its first and last segment long enough for the end symbols
+ * ([KeepOut.sourceEndLength], [KeepOut.targetEndLength]) and stays in its confining container.
  */
 private fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>, from: Int, to: Int): Boolean {
     val first = max(0, from)
@@ -237,7 +251,7 @@ private fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<Gra
     fun crossed(pts: List<GraphPoint>) = (first..last).flatMap { j -> keepOut.rects.filter { it.crossedBy(pts[j], pts[j + 1], EPS) } }.toSet()
     fun endsOn(pts: List<GraphPoint>) = keepOut.source.containsClosed(pts.first(), EPS) && keepOut.target.containsClosed(pts.last(), EPS)
     fun confined(pts: List<GraphPoint>) = keepOut.confine?.let { c -> (first..last + 1).all { c.containsClosed(pts[it], EPS) } } ?: true
-    return crossed(before).containsAll(crossed(after)) &&
+    return crossed(before).containsAll(crossed(after)) && endsLongEnough(keepOut, before, after) &&
         (endsOn(after) || !endsOn(before)) &&
         (confined(after) || !confined(before))
 }

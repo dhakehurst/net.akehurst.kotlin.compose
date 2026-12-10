@@ -111,6 +111,13 @@ data class GraphLayoutEdgeSymbol(
 )
 
 /**
+ * How long the symbol is along its edge, in dp: the extent of [GraphLayoutEdgeSymbol.pathPoints] along it, plus the
+ * stroke. The router keeps the end segment at least this long, plus [OrthogonalEdgeRouter.endSymbolGap].
+ */
+internal fun GraphLayoutEdgeSymbol.lengthAlong(): Double =
+    if (pathPoints.isEmpty()) 0.0 else (pathPoints.maxOf { it.x } - pathPoints.minOf { it.x } + strokeWidth).toDouble()
+
+/**
  * How wide the symbol is across its edge, in dp: the extent of [GraphLayoutEdgeSymbol.pathPoints] across the forward
  * direction, plus the stroke. The router keeps neighbouring edge ends apart by this (see
  * [OrthogonalEdgeRouter.endSymbolGap]).

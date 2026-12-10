@@ -135,7 +135,7 @@ private const val BESIDE_STEPS = 8
  *
  * A label [beside its line][EdgeLabelPlacement.BESIDE_LINE] takes the first of [besideCandidates] where it overlaps
  * no label placed before it, none of [obstacles] and none of the [segments] of the edges (its own included; a segment
- * keeps half of [step] from the label). The
+ * keeps half of [step] from the label), and where no segment passes between it and its own line. The
  * segments are given up first, then the obstacles; if it still finds no place it keeps its usual centre.
  *
  * With [avoidOverlap] false every label keeps its usual centre.
@@ -160,12 +160,17 @@ internal fun placeEdgeLabels(
         if (EdgeLabelPlacement.BESIDE_LINE == l.placement) {
             val near = segmentsNear(l, segments, gap)
 
-            // Free of labels, nodes and edges at level 0; of labels and nodes at 1; of labels at 2.
-            fun fitsBeside(b: Rect, level: Int) = placed.none { it.hits(b) } &&
-                (2 <= level || obstacles.none { it.hits(b) }) &&
-                (1 <= level || near.none { (a, z) -> segmentCrossesBox(a, z, b.inflate(gap / 2f)) })
+            // Free of labels, nodes and edges at level 0; of labels and nodes at 1; of labels at 2. At levels 0 and 1
+            // no other line may pass between the label and its own line, so it is not taken for that line's label.
+            fun fitsBeside(place: BesidePlace, level: Int): Boolean {
+                val b = box(place.centre, l)
+                return placed.none { it.hits(b) } &&
+                    (2 <= level || obstacles.none { it.hits(b) }) &&
+                    (1 <= level || near.none { (a, z) -> segmentCrossesBox(a, z, b.inflate(gap / 2f)) }) &&
+                    (2 <= level || near.none { (a, z) -> segmentsCross(place.onLine, place.centre, a, z) })
+            }
             val centre = (0..2).firstNotNullOfOrNull { level ->
-                besideCandidates(l, step, gap).firstOrNull { fitsBeside(box(it, l), level) }
+                besideCandidates(l, step, gap).firstOrNull { fitsBeside(it, level) }?.centre
             } ?: l.defaultCentre
             placed += box(centre, l)
             return@map centre
@@ -315,7 +320,7 @@ internal fun EdgeLabelsLayer(
                     } else {
                         // Clear of the end symbol (half its width) and of the line, by a gap.
                         val beside = onLine.copy(placement = EdgeLabelPlacement.BESIDE_LINE, clearance = (placement.symbolWidth / 2f).dp.toPx() + step)
-                        beside.copy(defaultCentre = besideCandidates(beside, step, step).firstOrNull() ?: onLine.defaultCentre)
+                        beside.copy(defaultCentre = besideCandidates(beside, step, step).firstOrNull()?.centre ?: onLine.defaultCentre)
                     }
                 }
                 val segments = layoutResult.edgeRoutesByEdgeId.keys.sorted().flatMap { id ->

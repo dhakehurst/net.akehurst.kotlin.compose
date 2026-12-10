@@ -64,6 +64,8 @@ private data class LayoutInputs(
     val density: Float,
     /** The ports that have label content, with the label's measured size (zero until it is measured). */
     val portLabelSizes: Map<String, GraphSize> = emptyMap(),
+    /** The end symbols of the edges that have them: the layout spaces edge ends and keeps end segments long by them. */
+    val edgeEndSymbols: Map<String, GraphLayoutEdgeContent> = emptyMap(),
 )
 
 /**
@@ -215,7 +217,11 @@ private fun CompoundGraphLayoutViewContent(
     val density = LocalDensity.current.density
     // The layout is computed off the UI thread (it can take a while for large graphs). Until a new one is
     // ready, the previous layout of this graph stays on screen; before the first one, [layingOutPlaceholder].
-    val layoutInputs = LayoutInputs(model, state.routing, measuredContainerMetrics, measuredContentSizes, density, portLabelSizes)
+    // Only the symbols: a change to an edge's texts or colours needs no new layout.
+    val edgeEndSymbols = state.edgeContentById
+        .filterValues { null != it.startSymbol || null != it.endSymbol }
+        .mapValues { (_, content) -> GraphLayoutEdgeContent(startSymbol = content.startSymbol, endSymbol = content.endSymbol) }
+    val layoutInputs = LayoutInputs(model, state.routing, measuredContainerMetrics, measuredContentSizes, density, portLabelSizes, edgeEndSymbols)
     var computedLayout by remember(state.id) { mutableStateOf<Pair<LayoutInputs, CompoundLayoutResult>?>(null) }
     // The exception of the latest layout, when it failed; null once a layout succeeds.
     var layoutError by remember(state.id) { mutableStateOf<Throwable?>(null) }
@@ -228,6 +234,7 @@ private fun CompoundGraphLayoutViewContent(
         newestLayoutInputs.value = layoutInputs
         // The copy of the graph, so the caller can change the graph while the layout runs.
         val snapshot = GraphLayoutCompoundGraphState(id = state.id, routing = layoutInputs.routing, root = layoutInputs.model.root)
+        snapshot.edgeContentById.putAll(layoutInputs.edgeEndSymbols)
         val previous = if (stableRelayout) computedLayout?.second else null
         val result = try {
             withContext(Dispatchers.Default) {

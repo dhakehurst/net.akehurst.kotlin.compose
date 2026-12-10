@@ -61,7 +61,15 @@ data class RouterEdge(
     /** Width across the edge of the symbol drawn at the source end, in dp; 0 for none. See [OrthogonalEdgeRouter.endSymbolGap]. */
     val sourceEndWidth: Double = 0.0,
     /** Width across the edge of the symbol drawn at the target end, in dp; 0 for none. */
-    val targetEndWidth: Double = 0.0
+    val targetEndWidth: Double = 0.0,
+    /**
+     * Length along the edge of the symbol drawn at the source end, in dp; 0 for none. The route runs straight out of
+     * the source for at least this plus [OrthogonalEdgeRouter.endSymbolGap] before it bends, so the symbol sits on a
+     * straight piece.
+     */
+    val sourceEndLength: Double = 0.0,
+    /** Length along the edge of the symbol drawn at the target end, in dp; 0 for none. */
+    val targetEndLength: Double = 0.0
 )
 
 /**
@@ -86,9 +94,16 @@ class OrthogonalEdgeRouter(
     /**
      * Smallest gap between the end symbols of neighbouring edge ends on one side of a node. Where an end has a symbol
      * ([RouterEdge.sourceEndWidth], [RouterEdge.targetEndWidth]), it and its neighbour on that side are at least half of
-     * each symbol's width plus this gap apart, and at least [edgeSpacing].
+     * each symbol's width plus this gap apart, and at least [edgeSpacing]. A route also runs straight for at least
+     * the symbol's length ([RouterEdge.sourceEndLength], [RouterEdge.targetEndLength]) plus this gap before it bends.
      */
-    val endSymbolGap: Double = 4.0
+    val endSymbolGap: Double = 4.0,
+    /**
+     * Extra cost of a route crossing another edge's route, in dp of route length. After all edges are routed, each
+     * edge that crosses another is routed again with this cost, so it goes round where that is cheaper, for example
+     * into another side of its target. 0 routes each edge on its own.
+     */
+    val crossingCost: Double = 2 * bendCost
 ) {
 
     private val eps = 1e-6
@@ -117,7 +132,30 @@ class OrthogonalEdgeRouter(
      * Where an edge's route may not go when its segments are pushed apart: through [rects] (the nodes it went
      * around, and its own source and target), with its ends off [source] and [target], or out of [confine].
      */
-    internal class KeepOut(val rects: List<Rect>, val source: Rect, val target: Rect, val confine: Rect?)
+    internal class KeepOut(
+        val rects: List<Rect>,
+        val source: Rect,
+        val target: Rect,
+        val confine: Rect?,
+        /** Shortest first and last segment wanted (for the end symbols); 0 for no limit. */
+        val sourceEndLength: Double = 0.0,
+        val targetEndLength: Double = 0.0
+    )
+
+    /** What [findPath] needs to route one edge, worked out once and used again for a second pass. */
+    private class Job(
+        val edge: RouterEdge,
+        val source: Rect,
+        val target: Rect,
+        val obstacles: List<Rect>,
+        val bands: List<Pair<Rect, Rect>>,
+        val nested: Boolean,
+        val sourceDir: Int?,
+        val targetDir: Int?,
+        val confine: Rect?,
+        val sourceLength: Double,
+        val targetLength: Double
+    )
 
     /**
      * Routes [edges] around [nodes] and returns each route, from source to target, in the coordinates of the nodes.
@@ -149,6 +187,7 @@ class OrthogonalEdgeRouter(
         val routes = mutableMapOf<String, List<GraphPoint>>()
         val keepOutById = mutableMapOf<String, KeepOut>()
         val scratch = SearchScratch()
+        val jobs = mutableListOf<Job>()
         edges.sortedBy { it.id }.forEach { edge ->
             val source = rectById[edge.sourceId] ?: return@forEach
             val target = rectById[edge.targetId] ?: return@forEach
@@ -190,24 +229,20 @@ class OrthogonalEdgeRouter(
             val confine = (inside(edge.sourceId, edge.targetId) intersect inside(edge.targetId, edge.sourceId))
                 .mapNotNull { rectById[it] }
                 .minByOrNull { it.width() * it.height() }
-            val path = findPath(
-                source, target, obstacles, bands,
-                sourceNested.contains(edge.targetId) || targetNested.contains(edge.sourceId),
+            val nested = sourceNested.contains(edge.targetId) || targetNested.contains(edge.sourceId)
+            val job = Job(
+                edge, source, target, obstacles, bands, nested,
                 edge.sourceAnchor?.let { dirOf(it.side) } ?: exitDirection(edge.sourceId, edge.targetId),
                 edge.targetAnchor?.let { dirOf(it.side) } ?: exitDirection(edge.targetId, edge.sourceId),
                 confine,
-                scratch,
-                edge.sourceAnchor?.point, edge.targetAnchor?.point
+                sourceLength = if (0.0 < edge.sourceEndLength) edge.sourceEndLength + endSymbolGap else 0.0,
+                targetLength = if (0.0 < edge.targetEndLength) edge.targetEndLength + endSymbolGap else 0.0
             )
-            routes[edge.id] = path
-            val nested = sourceNested.contains(edge.targetId) || targetNested.contains(edge.sourceId)
-            keepOutById[edge.id] = KeepOut(
-                rects = if (nested) obstacles else obstacles + source + target,
-                source = source,
-                target = target,
-                confine = confine
-            )
+            jobs.add(job)
+            routes[edge.id] = findPath(job, scratch, emptyList())
+            keepOutById[edge.id] = keepOutOf(job)
         }
+        rerouteCrossing(jobs, routes, scratch, rectById.values)
         val spreader = RouteSpreader(edgeSpacing, endSymbolGap)
         return spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, rectById, keepOutById)
     }
@@ -324,6 +359,61 @@ class OrthogonalEdgeRouter(
     private fun stub(r: Rect, dir: Int, distance: Double, at: GraphPoint? = null): GraphPoint =
         sideMiddle(r, dir, at).let { (x, y) -> GraphPoint(x + dxs[dir] * distance, y + dys[dir] * distance) }
 
+    private fun findPath(job: Job, scratch: SearchScratch, crossings: List<Pair<GraphPoint, GraphPoint>>): List<GraphPoint> = findPath(
+        job.source, job.target, job.obstacles, job.bands, job.nested, job.sourceDir, job.targetDir, job.confine, scratch,
+        job.edge.sourceAnchor?.point, job.edge.targetAnchor?.point, job.sourceLength, job.targetLength, crossings
+    )
+
+    /** What the spreading of [job]'s route must keep: out of the nodes, on its ends, inside its container. */
+    private fun keepOutOf(job: Job) = KeepOut(
+        rects = if (job.nested) job.obstacles else job.obstacles + job.source + job.target,
+        source = job.source,
+        target = job.target,
+        confine = job.confine,
+        sourceEndLength = job.sourceLength,
+        targetEndLength = job.targetLength
+    )
+
+    /**
+     * A second pass: each edge of [jobs] that crosses others in [routes] is routed again, with a cost for each
+     * crossing. The new route is taken only when it crosses fewer edges and stays within the box around the [nodes]
+     * and the old route, so avoiding a crossing never takes an edge round the outside of the diagram.
+     */
+    private fun rerouteCrossing(jobs: List<Job>, routes: MutableMap<String, List<GraphPoint>>, scratch: SearchScratch, nodes: Collection<Rect>) {
+        if (0.0 >= crossingCost || 2 > jobs.size || nodes.isEmpty()) return
+        val nodeBox = Rect(nodes.minOf { it.left }, nodes.minOf { it.top }, nodes.maxOf { it.right }, nodes.maxOf { it.bottom })
+        jobs.forEach { job ->
+            val old = routes.getValue(job.edge.id)
+            val others = routes.filterKeys { it != job.edge.id }.values.flatMap { it.zipWithNext() }
+            val crossings = crossingCount(old, others)
+            if (0 < crossings) {
+                val box = Rect(
+                    min(nodeBox.left, old.minOf { it.x }), min(nodeBox.top, old.minOf { it.y }),
+                    max(nodeBox.right, old.maxOf { it.x }), max(nodeBox.bottom, old.maxOf { it.y })
+                )
+                val new = findPath(job, scratch, others)
+                if (crossingCount(new, others) < crossings && new.all { box.containsClosed(it, eps) }) routes[job.edge.id] = new
+            }
+        }
+    }
+
+    /** How many times [route] properly crosses one of [others] (horizontal and vertical segments only). */
+    private fun crossingCount(route: List<GraphPoint>, others: List<Pair<GraphPoint, GraphPoint>>): Int =
+        route.zipWithNext().sumOf { (a, b) -> others.count { (c, d) -> crosses(a, b, c, d) } }
+
+    /** Whether the horizontal or vertical segments [a]-[b] and [c]-[d] cross, each passing strictly through the other. */
+    private fun crosses(a: GraphPoint, b: GraphPoint, c: GraphPoint, d: GraphPoint): Boolean {
+        val abHorizontal = abs(a.y - b.y) < eps
+        val cdHorizontal = abs(c.y - d.y) < eps
+        if (abHorizontal == cdHorizontal) return false
+        val (h, v) = if (abHorizontal) (a to b) to (c to d) else (c to d) to (a to b)
+        val (h1, h2) = h
+        val (v1, v2) = v
+        return abs(v1.x - v2.x) < eps &&
+            v1.x > min(h1.x, h2.x) + eps && v1.x < max(h1.x, h2.x) - eps &&
+            h1.y > min(v1.y, v2.y) + eps && h1.y < max(v1.y, v2.y) - eps
+    }
+
     /**
      * [sourceDir] and [targetDir], when given, fix the direction the route leaves the source in and
      * the direction it leaves the target in (so it arrives the opposite way). The route then starts
@@ -343,7 +433,13 @@ class OrthogonalEdgeRouter(
         /** With [sourceDir]: the route starts here instead of the middle of the side. */
         sourceAt: GraphPoint? = null,
         /** With [targetDir]: the route ends here instead of the middle of the side. */
-        targetAt: GraphPoint? = null
+        targetAt: GraphPoint? = null,
+        /** The route runs straight out of the source at least this far before it bends; 0 for no limit. */
+        sourceLength: Double = 0.0,
+        /** The route runs straight into the target at least this far after its last bend; 0 for no limit. */
+        targetLength: Double = 0.0,
+        /** Segments of other routes: crossing one costs [crossingCost]. */
+        crossings: List<Pair<GraphPoint, GraphPoint>> = emptyList()
     ): List<GraphPoint> {
         val inflated = obstacles.map { it.inflate(margin) }
         val xs = mutableSetOf<Double>()
@@ -359,6 +455,12 @@ class OrthogonalEdgeRouter(
         val targetStub = targetDir?.let { stub(target, it, 2 * margin, targetAt) }
         listOfNotNull(sourceStub, targetStub, startPoint, endPoint)
             .forEach { (x, y) -> xs.add(x); ys.add(y) }
+        // Lines where a route may first bend after an end symbol.
+        listOf(source to sourceLength, target to targetLength).filter { 0.0 < it.second }.forEach { (r, l) ->
+            xs.add(r.left - l); xs.add(r.right + l); ys.add(r.top - l); ys.add(r.bottom + l)
+        }
+        sourceDir?.takeIf { 0.0 < sourceLength }?.let { stub(source, it, sourceLength, sourceAt) }?.let { (x, y) -> xs.add(x); ys.add(y) }
+        targetDir?.takeIf { 0.0 < targetLength }?.let { stub(target, it, targetLength, targetAt) }?.let { (x, y) -> xs.add(x); ys.add(y) }
         inflated.forEach { r -> xs.add(r.left); xs.add(r.right); ys.add(r.top); ys.add(r.bottom) }
         bands.forEach { (outer, inner) ->
             // Lines just inside the child area and just outside the border, so routes can keep clear of both.
@@ -404,6 +506,42 @@ class OrthogonalEdgeRouter(
                 outsideConfine(xArr[xi1], yMid[j]) || vMidInObstacle[xi1 * yMid.size + j]
             }
             return midBlocked || blockedGridPoint(xi1, yi1) || blockedGridPoint(xi2, yi2)
+        }
+
+        // Crossings of other routes, per grid step: horizontal steps (x_i to x_i+1 at y_j) and vertical ones.
+        val crossH = IntArray(max(0, xArr.size - 1) * yArr.size)
+        val crossV = IntArray(xArr.size * max(0, yArr.size - 1))
+        crossings.forEach { (c, d) ->
+            if (abs(c.x - d.x) < eps && abs(c.y - d.y) > eps) {
+                val i = firstIndex(xArr) { it >= c.x - eps } - 1
+                if (i in 0 until xArr.size - 1) {
+                    yArr.indices.filter { yArr[it] > min(c.y, d.y) + eps && yArr[it] < max(c.y, d.y) - eps }
+                        .forEach { j -> crossH[i * yArr.size + j]++ }
+                }
+            } else if (abs(c.y - d.y) < eps && abs(c.x - d.x) > eps) {
+                val j = firstIndex(yArr) { it >= c.y - eps } - 1
+                if (j in 0 until yArr.size - 1) {
+                    xArr.indices.filter { xArr[it] > min(c.x, d.x) + eps && xArr[it] < max(c.x, d.x) - eps }
+                        .forEach { i -> crossV[i * (yArr.size - 1) + j]++ }
+                }
+            }
+        }
+        // Whether a bend at (x, y) from dir to nd leaves too short a straight piece at an end with a symbol: the
+        // piece just come out of the source, or the one about to go into the target.
+        fun tooShortBend(x: Double, y: Double, dir: Int, nd: Int): Boolean {
+            fun within(r: Rect, d: Int, l: Double): Boolean {
+                val distance = when (d) {
+                    0 -> r.left - x
+                    1 -> r.top - y
+                    2 -> x - r.right
+                    else -> y - r.bottom
+                }
+                val across = if (0 == d % 2) y > r.top + eps && y < r.bottom - eps else x > r.left + eps && x < r.right - eps
+                return across && distance > eps && distance < l - eps
+            }
+            // Heading nd towards the target, or having come in direction dir from the source (behind, opposite dir).
+            return (0.0 < targetLength && within(target, nd, targetLength)) ||
+                (0.0 < sourceLength && within(source, (dir + 2) % 4, sourceLength))
         }
 
         val sx = xList.indexOf(startPoint.x)
@@ -467,9 +605,11 @@ class OrthogonalEdgeRouter(
                     // Inside the source or target, stay on its centre lines so the edge meets the border at a side centre.
                     if (offCentreInside(source, x1, y1, x2, y2) || offCentreInside(target, x1, y1, x2, y2)) continue
                 }
+                if (nd != dir && !nested && tooShortBend(x1, y1, dir, nd)) continue
                 val length = abs(x2 - x1) + abs(y2 - y1)
+                val crossed = if (yi == nyi) crossH.getOrElse(min(xi, nxi) * ny + yi) { 0 } else crossV.getOrElse(xi * (ny - 1) + min(yi, nyi)) { 0 }
                 // Crossing a band is fine; running along it is expensive.
-                val step = length + lengthAlongBands(x1, y1, x2, y2) * (bandCostFactor - 1.0)
+                val step = length + lengthAlongBands(x1, y1, x2, y2) * (bandCostFactor - 1.0) + crossed * crossingCost
                 val turn = if (nd != dir) bendCost else 0.0
                 val next = (nxi * ny + nyi) * 4 + nd
                 val nc = cost + step + turn

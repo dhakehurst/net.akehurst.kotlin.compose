@@ -421,7 +421,9 @@ class CompoundLayoutEngine(
                     RouterEdge(
                         edgeId, sourceId, targetId, anchors?.source, anchors?.target,
                         sourceEndWidth = content?.startSymbol?.widthAcross() ?: 0.0,
-                        targetEndWidth = content?.endSymbol?.widthAcross() ?: 0.0
+                        targetEndWidth = content?.endSymbol?.widthAcross() ?: 0.0,
+                        sourceEndLength = content?.startSymbol?.lengthAlong() ?: 0.0,
+                        targetEndLength = content?.endSymbol?.lengthAlong() ?: 0.0
                     )
                 )
                 return@forEach

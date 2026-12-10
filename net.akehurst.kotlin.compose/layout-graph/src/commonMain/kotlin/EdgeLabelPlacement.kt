@@ -49,7 +49,7 @@ private const val BESIDE_OUT_STEPS = 8
  * preferred side first (above a horizontal line, right of a vertical one), then the other. The label keeps at least
  * [EdgeLabelToPlace.clearance] from the line.
  */
-internal fun besideCandidates(l: EdgeLabelToPlace, step: Float, gap: Float): Sequence<Offset> = sequence {
+internal fun besideCandidates(l: EdgeLabelToPlace, step: Float, gap: Float): Sequence<BesidePlace> = sequence {
     val route = if (EdgeContentPosition.END == l.position) l.route.asReversed() else l.route
     val length = routeLength(route)
     val safeStep = step.coerceAtLeast(1f).toDouble()
@@ -68,8 +68,11 @@ internal fun besideCandidates(l: EdgeLabelToPlace, step: Float, gap: Float): Seq
     }
 }
 
+/** A place for a label beside its line: the label's centre, and the point on the line it belongs to. */
+internal data class BesidePlace(val centre: Offset, val onLine: Offset)
+
 /** The two places beside [route] at [d] along it, [extra] further out than [EdgeLabelToPlace.clearance], preferred side first. */
-private fun besideAt(l: EdgeLabelToPlace, route: List<GraphPoint>, d: Double, extra: Float, middle: Boolean): List<Offset> {
+private fun besideAt(l: EdgeLabelToPlace, route: List<GraphPoint>, d: Double, extra: Float, middle: Boolean): List<BesidePlace> {
     val (p, angle) = pointAlongRoute(route, d)
     val tx = cos(angle)
     val ty = sin(angle)
@@ -80,7 +83,8 @@ private fun besideAt(l: EdgeLabelToPlace, route: List<GraphPoint>, d: Double, ex
     val sides = if (preferredFirst) listOf(normal, -normal) else listOf(-normal, normal)
     return sides.map { n ->
         val out = l.clearance + extra + abs(n.x) * l.width / 2f + abs(n.y) * l.height / 2f
-        Offset(p.x.toFloat() + tx * alongShift + n.x * out, p.y.toFloat() + ty * alongShift + n.y * out)
+        val onLine = Offset(p.x.toFloat() + tx * alongShift, p.y.toFloat() + ty * alongShift)
+        BesidePlace(Offset(onLine.x + n.x * out, onLine.y + n.y * out), onLine)
     }
 }
 
@@ -129,4 +133,15 @@ internal fun segmentsNear(l: EdgeLabelToPlace, segments: List<Pair<Offset, Offse
     return segments.filter { (a, b) ->
         minOf(a.x, b.x) <= right && maxOf(a.x, b.x) >= left && minOf(a.y, b.y) <= bottom && maxOf(a.y, b.y) >= top
     }
+}
+
+/** Whether the segments [a]-[b] and [c]-[d] cross at a point inside both (touching at an end does not count). */
+internal fun segmentsCross(a: Offset, b: Offset, c: Offset, d: Offset): Boolean {
+    fun side(p: Offset, q: Offset, r: Offset) = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+    val e = 1e-3f
+    val d1 = side(c, d, a)
+    val d2 = side(c, d, b)
+    val d3 = side(a, b, c)
+    val d4 = side(a, b, d)
+    return ((e < d1 && -e > d2) || (-e > d1 && e < d2)) && ((e < d3 && -e > d4) || (-e > d3 && e < d4))
 }

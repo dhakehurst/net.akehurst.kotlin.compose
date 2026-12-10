@@ -105,4 +105,16 @@ class test_RouterEndSymbolSpacing {
         assertTrue(atA >= wanted - 1e-6, "ends at A's bottom are $atA apart: $result")
         assertTrue(atB >= wanted - 1e-6, "ends at B's top are $atB apart: $result")
     }
+
+    @Test
+    fun last_segment_is_at_least_the_symbol_length_plus_the_gap() {
+        // The usual route turns 12 (the margin) above B; with a 15.5 long symbol it must turn at least 19.5 above.
+        val nodes = listOf(RouterNode("A", 0.0, 0.0, 60.0, 30.0, null), RouterNode("B", 200.0, 200.0, 60.0, 30.0, null))
+        val plain = OrthogonalEdgeRouter().route(nodes, listOf(RouterEdge("e", "A", "B"))).getValue("e")
+        val withSymbol = OrthogonalEdgeRouter().route(nodes, listOf(RouterEdge("e", "A", "B", targetEndWidth = triangle, targetEndLength = 15.5)))
+            .getValue("e")
+        fun lastLength(r: List<GraphPoint>) = abs(r[r.size - 1].x - r[r.size - 2].x) + abs(r[r.size - 1].y - r[r.size - 2].y)
+        assertTrue(3 <= plain.size, "expected a bend: $plain")
+        assertTrue(lastLength(withSymbol) >= 15.5 + 4.0 - 1e-6, "last segment of $withSymbol is too short")
+    }
 }

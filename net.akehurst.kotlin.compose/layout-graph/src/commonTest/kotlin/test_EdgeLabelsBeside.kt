@@ -28,7 +28,7 @@ class test_EdgeLabelsBeside {
 
     private fun beside(route: List<GraphPoint>, position: EdgeContentPosition, w: Float = 30f, h: Float = 10f, clearance: Float = 4f): EdgeLabelToPlace {
         val l = EdgeLabelToPlace(route, position, w, h, Offset.Zero, EdgeLabelPlacement.BESIDE_LINE, clearance)
-        return l.copy(defaultCentre = besideCandidates(l, 4f, 4f).first())
+        return l.copy(defaultCentre = besideCandidates(l, 4f, 4f).first().centre)
     }
 
     private fun box(c: Offset, l: EdgeLabelToPlace) = Rect(c.x - l.width / 2, c.y - l.height / 2, c.x + l.width / 2, c.y + l.height / 2)
@@ -122,5 +122,25 @@ class test_EdgeLabelsBeside {
         assertTrue(segmentCrossesBox(Offset(-5f, -5f), Offset(15f, 15f), r))
         assertFalse(segmentCrossesBox(Offset(-5f, 12f), Offset(15f, 12f), r))
         assertFalse(segmentCrossesBox(Offset(10f, -5f), Offset(10f, 15f), r), "touching the border is not crossing")
+    }
+
+    @Test
+    fun end_label_does_not_jump_over_another_line() {
+        // Another edge runs 8 to the right of the line, only near its end: the label must not sit beyond it.
+        val other = listOf(GraphPoint(8.0, 0.0), GraphPoint(8.0, 40.0), GraphPoint(200.0, 40.0))
+        val left = listOf(GraphPoint(-8.0, 0.0), GraphPoint(-8.0, 100.0))
+        val l = beside(down, EdgeContentPosition.START)
+        val c = placeEdgeLabels(listOf(l), emptyList(), 4f, 18f, true, segmentsOf(down, other, left)).single()
+        val b = box(c, l)
+        assertTrue((0f < b.left && 8f > b.left) || 40f < b.top, "label $b is beyond the other line or not near its own")
+        assertTrue(40f < b.top, "label $b is not below where the other line turns away")
+        assertTrue(0f < b.left, "label $b is not right of its own line")
+    }
+
+    @Test
+    fun segments_cross() {
+        assertTrue(segmentsCross(Offset(0f, 0f), Offset(10f, 0f), Offset(5f, -5f), Offset(5f, 5f)))
+        assertFalse(segmentsCross(Offset(0f, 0f), Offset(10f, 0f), Offset(0f, -5f), Offset(0f, 5f)), "touching at an end")
+        assertFalse(segmentsCross(Offset(0f, 0f), Offset(10f, 0f), Offset(12f, -5f), Offset(12f, 5f)))
     }
 }
