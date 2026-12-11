@@ -26,13 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import net.akehurst.kotlin.compose.layout.graph.CompoundGraphLayoutOptions
 import net.akehurst.kotlin.compose.layout.graph.CompoundGraphLayoutView
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine
 import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState
-import net.akehurst.kotlin.compose.layout.graph.collapsibleChildGraphs
 import net.akehurst.kotlin.compose.layout.graph.InitialViewPlacement
+import net.akehurst.kotlin.compose.layout.graph.LineCrossingStyle
+import net.akehurst.kotlin.compose.layout.graph.collapsibleChildGraphs
 import net.akehurst.kotlin.compose.layout.ladder.LadderLayoutView
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -52,6 +54,8 @@ fun DemoApp() {
     var compare by remember { mutableStateOf(false) }
     var presetB by remember { mutableStateOf(DemoLayoutPresets.compact) }
     var routingB by remember { mutableStateOf<EdgeRouting?>(null) }
+    // Marks at line crossings and bus junctions, for both views.
+    var viewOptions by remember { mutableStateOf(CompoundGraphLayoutOptions()) }
 
     // Collapse choices made in the sidebar, kept per scenario, so that view A, view B and a newly chosen preset
     // all show the same containers collapsed.
@@ -106,6 +110,15 @@ fun DemoApp() {
                 PresetChooser(presetB, routingB, { presetB = it }, { routingB = it })
             }
 
+            Text("Line crossings", style = MaterialTheme.typography.titleMedium)
+            LineCrossingStyle.entries.forEach { style ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = style == viewOptions.lineCrossings, onClick = { viewOptions = viewOptions.copy(lineCrossings = style) })
+                    Text(style.name.lowercase(), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            DebugToggle("Junction dots (bus routing)", viewOptions.junctionDots) { viewOptions = viewOptions.copy(junctionDots = it) }
+
             Text("Debug overlay", style = MaterialTheme.typography.titleMedium)
             DebugToggle("Rendered bounds + endpoints", overlay.showBounds) { overlay = overlay.copy(showBounds = it) }
             DebugToggle("Ports", overlay.showPorts) { overlay = overlay.copy(showPorts = it) }
@@ -150,7 +163,8 @@ fun DemoApp() {
                             title = "A: ${presetA.title}, ${routingTitle(routingA)}",
                             scenarioId = selectedScenario.id,
                             compoundState = compoundState,
-                            overlay = overlay
+                            overlay = overlay,
+                            options = viewOptions
                         )
                     }
                     Box(Modifier.weight(1f).fillMaxSize()) {
@@ -158,16 +172,20 @@ fun DemoApp() {
                             title = "B: ${presetB.title}, ${routingTitle(routingB)}",
                             scenarioId = selectedScenario.id,
                             compoundState = compoundStateB,
-                            overlay = overlay
+                            overlay = overlay,
+                            options = viewOptions
                         )
                     }
                 }
-            } else LiveLayoutCanvas(
-                title = selectedScenario.title,
-                scenarioId = selectedScenario.id,
-                compoundState = compoundState,
-                overlay = overlay
-            )
+            } else {
+                LiveLayoutCanvas(
+                    title = selectedScenario.title,
+                    scenarioId = selectedScenario.id,
+                    compoundState = compoundState,
+                    overlay = overlay,
+                    options = viewOptions
+                )
+            }
         }
     }
 }
@@ -212,7 +230,8 @@ private fun LiveLayoutCanvas(
     title: String,
     scenarioId: String,
     compoundState: GraphLayoutCompoundGraphState,
-    overlay: DebugOverlaySettings
+    overlay: DebugOverlaySettings,
+    options: CompoundGraphLayoutOptions
 ) {
     var viewState by remember(scenarioId, compoundState) { mutableStateOf(GraphLayoutViewState()) }
     compoundState.showContentOrigins.value = overlay.showContentOrigins
@@ -237,7 +256,8 @@ private fun LiveLayoutCanvas(
             updateView = { offset: Offset, zoom: Float ->
                 viewState = GraphLayoutViewState(zoom = zoom, offset = offset)
             },
-            modifier = Modifier.weight(1f).fillMaxSize()
+            modifier = Modifier.weight(1f).fillMaxSize(),
+            options = options
         )
     }
 }

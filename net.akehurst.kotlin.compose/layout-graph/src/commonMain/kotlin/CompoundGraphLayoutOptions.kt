@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.Dp
 
 /**
  * Options of [CompoundGraphLayoutView]: label placement, the gap at DIRECT edge ends, what happens when a new
- * layout replaces the one shown, and the zoom range. The defaults give the view's usual look and behaviour;
+ * layout replaces the one shown, the zoom range, and marks at line crossings and bus junctions. The defaults give the view's usual look and behaviour;
  * set only the options you need, for example `CompoundGraphLayoutOptions(focusNodeId = "a")`, and change one
  * with `copy`, for example `options.copy(stableRelayout = true)`.
  */
@@ -67,4 +67,21 @@ data class CompoundGraphLayoutOptions(
     val minZoom: Float? = null,
     /** The largest zoom the user can zoom in to (pinch or scroll wheel). */
     val maxZoom: Float = DEFAULT_MAX_ZOOM,
+    /**
+     * How the places where two edge lines cross without joining are marked, so they cannot be mistaken for
+     * junctions: [LineCrossingStyle.NONE] (the default) not at all, [LineCrossingStyle.ARC] or
+     * [LineCrossingStyle.V] by a small hop of one line over the other. The more horizontal line hops (for
+     * equally steep lines, the edge drawn later); lines that only touch, end on another line or lie on top of
+     * each other (a shared bus line) get no hop, nor does a line within its end symbol's length of its end. Hops
+     * closer together than [lineCrossingSize] merge into one.
+     */
+    val lineCrossings: LineCrossingStyle = LineCrossingStyle.NONE,
+    /** Half the width, and the height, of a hop drawn for [lineCrossings]. It zooms with the diagram. */
+    val lineCrossingSize: Dp = DEFAULT_LINE_CROSSING_SIZE,
+    /**
+     * For [EdgeRouting.BUS]: when true, a dot marks each point where the lines of a bus really join (where a
+     * branch leaves the bus line, or the trunk meets it), in the line colour of the bus. False (the default)
+     * draws no dots.
+     */
+    val junctionDots: Boolean = false,
 )

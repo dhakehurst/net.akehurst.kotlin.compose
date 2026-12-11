@@ -413,6 +413,18 @@ Since 2.4.10:
   `FIT_AND_CENTRE`. Null `minZoom` is the zoom at which the whole graph fits, or 0.5 for a graph smaller than that,
   so a large graph can always be zoomed out to be seen whole. (Before 2.4.10 the range was fixed at 0.5 to 5.)
   `LadderLayoutView` has the same two parameters.
+- `options.lineCrossings: LineCrossingStyle = NONE`, `options.lineCrossingSize: Dp = 4.dp` — marks where two edge
+  lines cross without joining, so a crossing is not mistaken for a junction: `ARC` (a small semicircle) or `V` (a
+  small V) of one line over the other, `lineCrossingSize` wide either side of the crossing and as high. The more
+  horizontal line hops (with `DIRECT` routing, the flatter one; for equally steep lines, the edge drawn later). Only
+  real crossings get a hop: not lines that end on another line (bus branches, edges ending on edges), touch it at a
+  bend or lie on top of it (a shared bus line); nor a hop that would not fit on its segment or would come within
+  the end symbol's length of the route's end. Hops closer together than `lineCrossingSize` merge into one flat-topped
+  hop. Hops are part of the line, so dashes and the label-hover highlight follow them. They are computed from the
+  drawn routes once per layout (again on each frame of a relayout transition), not on pan or zoom.
+- `options.junctionDots: Boolean = false` — with `BUS` routing, a dot (twice the line width in radius, in the
+  line colour of the bus's first edge) at each point where the lines of a bus really join: a bend of a bus route
+  from which lines go out in three or more directions.
 - Scroll-wheel zoom consumes the scroll event, so a scrolling parent does not scroll as well.
 - The options marked `options.` above are fields of one parameter, `options: CompoundGraphLayoutOptions`
   (a data class; all fields have defaults), instead of separate parameters. Before 2.4.10 `avoidLabelOverlap`
