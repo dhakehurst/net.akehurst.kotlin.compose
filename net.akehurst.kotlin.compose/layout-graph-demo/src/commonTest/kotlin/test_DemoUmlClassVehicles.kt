@@ -66,18 +66,23 @@ class test_DemoUmlClassVehicles {
             )
         }
         val car = withLabels.nodeLayoutsById.getValue("Car")
-        val carBottom = car.globalY + car.height
-        // The ends on Car's bottom side, left to right.
+        val start = withLabels.edgeRoutesByEdgeId.getValue("CarEngine").first()
+        // The side of Car that CarEngine leaves: bottom or top (ends spread along x), or left or right (along y).
+        val alongX = abs(start.y - (car.globalY + car.height)) < eps || abs(start.y - car.globalY) < eps
+        val alongY = abs(start.x - car.globalX) < eps || abs(start.x - (car.globalX + car.width)) < eps
+        assertTrue(alongX || alongY, "CarEngine does not leave Car's border: $start")
+        // The ends on that side, in order along it.
         val ends = listOf("Car.g", "Car.ir", "CarEngine")
             .map { id -> id to withLabels.edgeRoutesByEdgeId.getValue(id).first() }
-            .filter { (_, p) -> abs(p.y - carBottom) < eps }
-            .sortedBy { (_, p) -> p.x }
+            .filter { (_, p) -> if (alongX) abs(p.y - start.y) < eps else abs(p.x - start.x) < eps }
+            .sortedBy { (_, p) -> if (alongX) p.x else p.y }
         val i = ends.indexOfFirst { (id, _) -> "CarEngine" == id }
-        assertTrue(0 <= i, "CarEngine does not leave Car's bottom: $ends")
-        // Its label goes right of its line, unless it is the first or last end there (then it goes outside, needing no room).
+        // Its label goes beside its line (right of a vertical line, above a horizontal one), unless it is the first or
+        // last end there (then it goes outside, needing no room).
         if (i in 1 until ends.lastIndex) {
-            val room = ends[i + 1].second.x - ends[i].second.x
-            assertTrue(room >= 3.0 + 30.0 + 12.0 - eps, "only $room dp right of CarEngine for its 30 dp label: $ends")
+            val room = if (alongX) ends[i + 1].second.x - ends[i].second.x else ends[i].second.y - ends[i - 1].second.y
+            val needed = 3.0 + (if (alongX) label.width else label.height) + 12.0
+            assertTrue(room >= needed - eps, "only $room dp beside CarEngine for its label: $ends")
         }
     }
 

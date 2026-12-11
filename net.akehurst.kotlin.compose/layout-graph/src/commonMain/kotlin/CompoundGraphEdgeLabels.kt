@@ -140,10 +140,12 @@ private const val BESIDE_STEPS = 8
  * Centres for edge labels, in the coordinates of the routes.
  *
  * A label [on its line][EdgeLabelPlacement.ON_LINE] goes at its usual centre unless there it overlaps a label placed
- * before it, one of [obstacles] (the nodes and container headers) or a bend of its own route. Then it slides along its
- * own route, in steps of [step], to the nearest centre where it overlaps none of these; where the route is too short
- * for that (a short edge between two nodes), it may also sit beside the route instead of on it. A bend is given up
- * first, then the nodes; if a label still finds no place it keeps its usual centre.
+ * before it, one of [obstacles] (the nodes and container headers), a bend of its own route or one of the [segments]
+ * of the other edges. Then it slides along its own route, in steps of [step], to the nearest centre where it overlaps
+ * none of these. When there is none, the other edges are given up: it keeps its usual centre if that is free of the
+ * rest, or slides to the nearest centre that is; where the route is too short for that (a short edge between two
+ * nodes), it may also sit beside the route instead of on it. The bends are given up next, then the nodes; if a label
+ * still finds no place it keeps its usual centre.
  *
  * A label [beside its line][EdgeLabelPlacement.BESIDE_LINE] takes the first of [besideCandidates] where it overlaps
  * no label placed before it, none of [obstacles] and none of the [segments] of the edges (its own included; a segment
@@ -193,11 +195,16 @@ internal fun placeEdgeLabels(
             return@map centre
         }
         val bends = if (l.route.size > 2) l.route.subList(1, l.route.lastIndex) else emptyList()
-        // How strict a place must be: 0 = free of labels, nodes and bends; 1 = free of labels and nodes; 2 = free of labels.
-        fun fits(b: Rect, level: Int) =
+        val ownSegments = l.route.zipWithNext { a, b -> Offset(a.x.toFloat(), a.y.toFloat()) to Offset(b.x.toFloat(), b.y.toFloat()) }.toSet()
+        val otherLines = segmentsNear(l, segments, gap).filter { it !in ownSegments }
+
+        // How strict a place must be: 0 = free of labels, nodes and bends (and of other lines when [clearOfLines]);
+        // 1 = free of labels and nodes; 2 = free of labels.
+        fun fits(b: Rect, level: Int, clearOfLines: Boolean = false) =
             placed.none { it.hits(b) } &&
                 (level >= 2 || obstacles.none { it.hits(b) }) &&
-                (level >= 1 || bends.none { b.holds(it) })
+                (level >= 1 || bends.none { b.holds(it) }) &&
+                (!clearOfLines || otherLines.none { (a, z) -> segmentCrossesBox(a, z, b) })
         val default = box(l.defaultCentre, l)
         val length = routeLength(l.route)
         val d0 = when (l.position) {
@@ -209,8 +216,8 @@ internal fun placeEdgeLabels(
         val maxK = (length / safeStep).toInt() + 1
         // Places in order of preference: on the route, nearest first; then beside it, closest to it first
         // (up to [BESIDE_STEPS] steps further out than just clear of the line).
-        fun candidates(): Sequence<Offset> = sequence {
-            for (out in -1..BESIDE_STEPS) {
+        fun candidates(onLineOnly: Boolean = false): Sequence<Offset> = sequence {
+            for (out in -1..(if (onLineOnly) -1 else BESIDE_STEPS)) {
                 for (k in 0..maxK) {
                     for (sign in if (k == 0) intArrayOf(1) else intArrayOf(1, -1)) {
                         val d = d0 + sign * k * safeStep
@@ -232,11 +239,13 @@ internal fun placeEdgeLabels(
                 }
             }
         }
-        val centre = if (fits(default, 0)) {
-            l.defaultCentre
-        } else {
-            (0..2).firstNotNullOfOrNull { level -> candidates().firstOrNull { fits(box(it, l), level) } } ?: l.defaultCentre
-        }
+        // First on its own line, nearest first, clear of other lines too; else as near as it can be.
+        val centre = candidates(onLineOnly = true).firstOrNull { fits(box(it, l), 0, clearOfLines = true) }
+            ?: if (fits(default, 0)) {
+                l.defaultCentre
+            } else {
+                (0..2).firstNotNullOfOrNull { level -> candidates().firstOrNull { fits(box(it, l), level) } } ?: l.defaultCentre
+            }
         placed += box(centre, l)
         centre
     }

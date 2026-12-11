@@ -155,4 +155,14 @@ class test_EdgeLabelsBeside {
         assertFalse(segmentsCross(Offset(0f, 0f), Offset(10f, 0f), Offset(0f, -5f), Offset(0f, 5f)), "touching at an end")
         assertFalse(segmentsCross(Offset(0f, 0f), Offset(10f, 0f), Offset(12f, -5f), Offset(12f, 5f)))
     }
+
+    @Test
+    fun middle_label_on_its_line_moves_off_where_another_line_crosses() {
+        // A horizontal line (a bus) crosses the vertical edge exactly at its middle.
+        val bus = listOf(GraphPoint(-100.0, 50.0), GraphPoint(100.0, 50.0))
+        val l = EdgeLabelToPlace(down, EdgeContentPosition.MIDDLE, 30f, 10f, Offset(0f, 50f))
+        val c = placeEdgeLabels(listOf(l), emptyList(), 4f, 18f, true, segmentsOf(down, bus)).single()
+        assertEquals(0f, c.x, "stays on its line: $c")
+        assertFalse(segmentCrossesBox(Offset(-100f, 50f), Offset(100f, 50f), box(c, l)), "label at $c is on the crossing line")
+    }
 }
