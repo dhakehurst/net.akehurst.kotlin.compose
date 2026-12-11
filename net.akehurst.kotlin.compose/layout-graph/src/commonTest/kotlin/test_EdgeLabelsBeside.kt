@@ -18,6 +18,7 @@ package net.akehurst.kotlin.compose.layout.graph
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -164,5 +165,15 @@ class test_EdgeLabelsBeside {
         val c = placeEdgeLabels(listOf(l), emptyList(), 4f, 18f, true, segmentsOf(down, bus)).single()
         assertEquals(0f, c.x, "stays on its line: $c")
         assertFalse(segmentCrossesBox(Offset(-100f, 50f), Offset(100f, 50f), box(c, l)), "label at $c is on the crossing line")
+    }
+
+    @Test
+    fun middle_label_on_its_line_stays_near_its_middle_when_lines_cross_most_of_it() {
+        // A long vertical edge, crossed every 10 dp from 100 to 300: the only places free of lines are near its ends.
+        val long = listOf(GraphPoint(0.0, 0.0), GraphPoint(0.0, 400.0))
+        val crossing = (100..300 step 10).map { y -> listOf(GraphPoint(-100.0, y.toDouble()), GraphPoint(100.0, y.toDouble())) }
+        val l = EdgeLabelToPlace(long, EdgeContentPosition.MIDDLE, 30f, 10f, Offset(0f, 200f))
+        val c = placeEdgeLabels(listOf(l), emptyList(), 4f, 18f, true, segmentsOf(long, *crossing.toTypedArray())).single()
+        assertTrue(100f >= abs(c.y - 200f), "label at $c is far from the middle of its edge")
     }
 }
