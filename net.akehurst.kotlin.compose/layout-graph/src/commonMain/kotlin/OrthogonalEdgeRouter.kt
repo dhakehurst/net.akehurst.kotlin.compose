@@ -348,7 +348,8 @@ class OrthogonalEdgeRouter(
      * Routes for the self loops among [loops] (edges whose source is their target), given the [routes] of the
      * [others] edges: a small loop out of one side of the node and back, on the side with the fewest other edge ends
      * that has room for it (see [SelfLoopPlacer]). When [keepOutById] is given, what the spreading of each loop must
-     * keep is put in it: out of the other nodes, its ends on its node, inside its node's container.
+     * keep is put in it: out of the other nodes, its ends on its node, inside its node's container, and its first and
+     * last segments long enough for its end symbols.
      */
     internal fun selfLoopRoutes(
         nodes: List<RouterNode>,
@@ -376,7 +377,12 @@ class OrthogonalEdgeRouter(
             loops.filter { it.id in placed }.forEach { loop ->
                 val r = rectById.getValue(loop.sourceId)
                 val rects = rectById.filterKeys { !related(loop.sourceId, it) }.values.toList() + r
-                keepOuts[loop.id] = KeepOut(rects, r, r, nodesById[loop.sourceId]?.containerId?.let { rectById[it] })
+                // The same shortest end segments as an ordinary edge's job gets for its end symbols.
+                keepOuts[loop.id] = KeepOut(
+                    rects, r, r, nodesById[loop.sourceId]?.containerId?.let { rectById[it] },
+                    sourceEndLength = if (0.0 < loop.sourceEndLength) loop.sourceEndLength + endSymbolGap else 0.0,
+                    targetEndLength = if (0.0 < loop.targetEndLength) loop.targetEndLength + endSymbolGap else 0.0
+                )
             }
         }
         return placed
