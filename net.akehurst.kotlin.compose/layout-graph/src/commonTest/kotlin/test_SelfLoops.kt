@@ -16,6 +16,7 @@
 
 package net.akehurst.kotlin.compose.layout.graph
 
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -104,5 +105,33 @@ class test_SelfLoops {
         root.children["K"] = inner
         val r = layout(root, EdgeRouting.RECTILINEAR)
         assertNull(r.edgeRoutesByEdgeId["aa"], "a loop inside a collapsed container is hidden with it")
+    }
+
+    @Test
+    fun loop_keeps_clear_of_a_route_passing_beside_the_node() {
+        // A at the origin; B above and C below, both a little right of A, so the edge from B to C runs straight down
+        // past A's right side, closer than a loop there would reach.
+        val router = OrthogonalEdgeRouter()
+        val nodes = listOf(
+            RouterNode("A", 0.0, 100.0, 100.0, 50.0, null),
+            RouterNode("B", 80.0, 0.0, 60.0, 30.0, null),
+            RouterNode("C", 80.0, 230.0, 60.0, 30.0, null)
+        )
+        val edges = listOf(RouterEdge("bc", "B", "C"), RouterEdge("aa", "A", "A"))
+        val routes = router.route(nodes, edges)
+        val bc = assertNotNull(routes["bc"])
+        val aa = assertNotNull(routes["aa"])
+        assertTrue(bc.all { 100.0 < it.x && 100.0 + 2 * router.margin > it.x }, "bc passes beside A, inside a loop's reach: $bc")
+        segmentsOf(aa).forEach { s ->
+            segmentsOf(bc).forEach { t -> assertFalse(crosses(s, t), "the loop crosses bc: $aa $bc") }
+        }
+    }
+
+    /** Whether segments [s] and [t] (one horizontal, one vertical) cross. */
+    private fun crosses(s: Pair<GraphPoint, GraphPoint>, t: Pair<GraphPoint, GraphPoint>): Boolean {
+        val (h, v) = if (1e-6 > abs(s.first.y - s.second.y)) s to t else t to s
+        val hx = minOf(h.first.x, h.second.x)..maxOf(h.first.x, h.second.x)
+        val vy = minOf(v.first.y, v.second.y)..maxOf(v.first.y, v.second.y)
+        return v.first.x in hx && h.first.y in vy
     }
 }

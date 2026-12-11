@@ -18,6 +18,7 @@ package net.akehurst.kotlin.compose.layout.graph
 
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 
 private typealias EndRect = OrthogonalEdgeRouter.Rect
 private typealias EndJob = OrthogonalEdgeRouter.Job
@@ -30,8 +31,11 @@ private const val DIR_DOWN = 1
 private const val DIR_LEFT = 2
 private const val DIR_UP = 3
 
-/** A node side shorter than this many times the router's margin is too short to spread a fork's ends (see [RouteEndAdjuster.splitForks]). */
+/** A node side shorter than this many times the router's margin always has its forks split (see [RouteEndAdjuster.splitForks]). */
 private const val SMALL_SIDE_MARGINS = 4.0
+
+/** How far, in router margins, around the old route and its ends a split route is searched for. */
+private const val SPLIT_REGION_MARGINS = 4.0
 
 /** An end of a route that leaves its node free (no anchor, not a port): the end, its first point and its node. */
 private class FreeEnd(val job: EndJob, val atSource: Boolean, val points: List<GraphPoint>) {
@@ -47,6 +51,43 @@ private fun freeEnds(job: EndJob, route: List<GraphPoint>): List<FreeEnd> = list
     FreeEnd(job, false, route.asReversed()).takeIf { null == job.targetDir }
 )
 
+/**
+ * [end] as part of a fork (see [RouteEndAdjuster.splitForks]), when it runs straight out of its node for more than
+ * twice [margin] before it turns, and its node side is small or its other end lies beyond the side it turns towards;
+ * else null.
+ */
+private fun forkEnd(end: FreeEnd, margin: Double): ForkEnd? {
+    val pts = end.points
+    val out = directionOf(pts[0], pts[1])
+    val turn = directionOf(pts[1], pts[2])
+    if (null == out || null == turn) return null
+    val r = end.rect
+    val sideLength = if (0 == out % 2) r.bottom - r.top else r.right - r.left
+    val runsTogether = abs(pts[1].x - pts[0].x) + abs(pts[1].y - pts[0].y) > 2 * margin + END_EPS
+    val small = sideLength < SMALL_SIDE_MARGINS * margin
+    return ForkEnd(end, out, turn).takeIf { runsTogether && (small || faces(r, sideOf(turn), end.other)) }
+}
+
+/**
+ * [job] (of [router]) searching only near its [old] route and its ends (within [SPLIT_REGION_MARGINS] margins), with only the
+ * nodes and container bands there: a split route costs at most one bend more than the old one, so it stays close,
+ * and the search is much smaller.
+ */
+private fun nearOldRoute(router: OrthogonalEdgeRouter, job: EndJob, old: List<GraphPoint>): EndJob {
+    val region = router.boundsOf(old, job.source, job.target).inflate(SPLIT_REGION_MARGINS * router.margin)
+    fun meets(r: EndRect) = r.left < region.right && region.left < r.right && r.top < region.bottom && region.top < r.bottom
+    val confine = job.confine?.let { c ->
+        EndRect(max(c.left, region.left), max(c.top, region.top), min(c.right, region.right), min(c.bottom, region.bottom))
+    } ?: region
+    return job.copy(obstacles = job.obstacles.filter { meets(it) }, bands = job.bands.filter { meets(it.first) }, confine = confine)
+}
+
+/** The free ends of [job]'s [route], and those in [preAnchored] (by edge id and at source), source first. */
+private fun movableEnds(job: EndJob, route: List<GraphPoint>, preAnchored: Set<Pair<String, Boolean>>): List<FreeEnd> = listOfNotNull(
+    FreeEnd(job, true, route).takeIf { null == job.sourceDir || (job.edge.id to true) in preAnchored },
+    FreeEnd(job, false, route.asReversed()).takeIf { null == job.targetDir || (job.edge.id to false) in preAnchored }
+)
+
 /** A free end that leaves its node in direction [out] and turns to [turn]. */
 private class ForkEnd(val end: FreeEnd, val out: Int, val turn: Int)
 
@@ -56,18 +97,64 @@ private class ForkEnd(val end: FreeEnd, val out: Int, val turn: Int)
  */
 internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, private val fixed: FixedLines) {
 
+    /** The ends ([Edge id][RouterEdge.id], at source) that [anchorClearOfFixed] anchored: [splitForks] may still move them. */
+    private val preAnchored = mutableSetOf<Pair<String, Boolean>>()
+
     /**
-     * Edges that leave (or enter) a small node at the same point and run along the same line, then turn opposite
-     * ways, are a fork: their lines lie on top of each other until they part, and the side is too short to spread
-     * them. Each such edge is routed again out of the side it turns towards, so the edges part at the node. A node is
-     * small when the side is shorter than [SMALL_SIDE_MARGINS] times the margin; the edges run together when their
-     * first piece is longer than twice the margin. The new route is taken when it costs at most one bend more and
-     * crosses no more edges. Ends with a fixed side (anchors, ports) and edges to a node inside the other keep theirs.
+     * Edges that leave (or enter) a node at the same point and run along the same line, then turn opposite
+     * ways, are a fork: their lines lie on top of each other until they part, or run close beside each other once
+     * spread. Each such edge is routed again out of the side it turns towards, so the edges part at the node (clear of
+     * fixed lines that meet that side, see [splitEnd]); ends that [anchorClearOfFixed] anchored count as free. This is
+     * done when the side is shorter than [SMALL_SIDE_MARGINS] times the margin, or when the edge's other end lies
+     * wholly beyond the side it turns towards (at any size of node); the edges run together when their first piece is
+     * longer than twice the margin. The new route is taken when it costs at most one bend more and crosses no more
+     * edges (it is searched for near the old route, in at most a few times the states of the edge's first search,
+     * [pollsById]); its job then replaces the old one in [jobs] and [keepOutById], so later steps keep the split.
+     * Ends with a fixed side (anchors, ports) and edges to a node inside the other keep theirs.
      */
-    fun splitForks(jobs: List<EndJob>, routes: MutableMap<String, List<GraphPoint>>, scratch: OrthogonalEdgeRouter.SearchScratch) {
+    fun splitForks(
+        jobs: MutableList<EndJob>,
+        routes: MutableMap<String, List<GraphPoint>>,
+        scratch: OrthogonalEdgeRouter.SearchScratch,
+        keepOutById: MutableMap<String, OrthogonalEdgeRouter.KeepOut>,
+        pollsById: Map<String, Int>
+    ) {
+        val split = forkSplits(jobs, routes)
+        if (split.isEmpty()) return
+        // Each route's segments with their bounding box, kept up to date as routes change.
+        val segmentsById = routes.mapValuesTo(mutableMapOf()) { (_, r) -> router.boxedSegments(r) }
+        fun othersNear(id: String, region: EndRect) = segmentsById.asSequence()
+            .filter { (other, _) -> other != id }
+            .flatMap { (_, segments) -> segments.asSequence() }
+            .filter { (box, _) -> box.left <= region.right && region.left <= box.right && box.top <= region.bottom && region.top <= box.bottom }
+            .map { (_, segment) -> segment }
+            .toList()
+        split.keys.sorted().forEach { id ->
+            val old = routes.getValue(id)
+            val job = split.getValue(id)
+            scratch.pollLimit = OrthogonalEdgeRouter.REROUTE_POLL_FACTOR * (pollsById[id] ?: 0) + OrthogonalEdgeRouter.REROUTE_POLL_FACTOR
+            val new = router.findPath(nearOldRoute(router, job, old), scratch, emptyList())
+            scratch.pollLimit = Int.MAX_VALUE
+            val cheapEnough = 2 <= new.size && routeCost(new) <= routeCost(old) + router.bendCost + END_EPS
+            val others = if (cheapEnough) othersNear(id, router.boundsOf(old + new)) else emptyList()
+            if (cheapEnough && router.crossingCount(new, others) <= router.crossingCount(old, others)) {
+                routes[id] = new
+                segmentsById[id] = router.boxedSegments(new)
+                // Later steps (clearFixedEnds) see the split end as fixed, so they keep it.
+                jobs[jobs.indexOfFirst { it.edge.id == id }] = job
+                keepOutById[id] = router.keepOutOf(job)
+            }
+        }
+    }
+
+    /**
+     * The jobs, by edge id, that split the forks among [routes] (see [splitForks]): each end that turns opposite to
+     * another at the same point leaves through the side it turns towards.
+     */
+    private fun forkSplits(jobs: List<EndJob>, routes: Map<String, List<GraphPoint>>): Map<String, EndJob> {
         val endsByPoint = jobs.filter { !it.nested }
-            .flatMap { job -> routes[job.edge.id]?.takeIf { 3 <= it.size }?.let { freeEnds(job, it) }.orEmpty() }
-            .mapNotNull { forkEnd(it) }
+            .flatMap { job -> routes[job.edge.id]?.takeIf { 3 <= it.size }?.let { movableEnds(job, it, preAnchored) }.orEmpty() }
+            .mapNotNull { forkEnd(it, router.margin) }
             .groupBy { it.end.nodeId to it.end.points[0] }
         val split = mutableMapOf<String, EndJob>()
         endsByPoint.keys.sortedWith(compareBy({ it.first }, { it.second.x }, { it.second.y })).forEach { key ->
@@ -76,30 +163,31 @@ internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, privat
             ends.filter { e -> ends.any { o -> opposed(e, o) } }.forEach { e ->
                 val id = e.end.job.edge.id
                 val base = split[id] ?: e.end.job
-                split[id] = if (e.end.atSource) base.copy(sourceDir = e.turn) else base.copy(targetDir = e.turn)
+                splitEnd(base, e)?.let { split[id] = it }
             }
         }
-        split.keys.sorted().forEach { id ->
-            val old = routes.getValue(id)
-            val new = router.findPath(split.getValue(id), scratch, emptyList())
-            val others = routes.filterKeys { it != id }.values.flatMap { it.zipWithNext() }
-            val cheapEnough = routeCost(new) <= routeCost(old) + router.bendCost + END_EPS
-            if (2 <= new.size && cheapEnough && router.crossingCount(new, others) <= router.crossingCount(old, others)) {
-                routes[id] = new
-            }
-        }
+        return split
     }
 
-    /** [end] as part of a fork, when it leaves a small node and runs straight for a while before it turns; else null. */
-    private fun forkEnd(end: FreeEnd): ForkEnd? {
-        val pts = end.points
-        val out = directionOf(pts[0], pts[1])
-        val turn = directionOf(pts[1], pts[2])
-        if (null == out || null == turn) return null
-        val r = end.rect
-        val sideLength = if (0 == out % 2) r.bottom - r.top else r.right - r.left
-        val runsTogether = abs(pts[1].x - pts[0].x) + abs(pts[1].y - pts[0].y) > 2 * router.margin + END_EPS
-        return ForkEnd(end, out, turn).takeIf { sideLength < SMALL_SIDE_MARGINS * router.margin && runsTogether }
+    /**
+     * [job] with [fork]'s end leaving through the side it turns towards: anywhere on it, or, where fixed lines meet
+     * that side, at the place nearest its middle that is clear of them (null when there is none).
+     */
+    private fun splitEnd(job: EndJob, fork: ForkEnd): EndJob? {
+        val end = fork.end
+        val side = sideOf(fork.turn)
+        val fixedEnds = fixed.endsByNodeId[end.nodeId].orEmpty().filter { it.side == side }
+        val anchor = if (fixedEnds.isEmpty()) {
+            null
+        } else {
+            val middle = router.sideMiddle(end.rect, fork.turn)
+            clearAlong(end.rect, side, middle, fixedEnds, end.width)?.let { EdgeEndAnchor(it, side) } ?: return null
+        }
+        return if (end.atSource) {
+            job.copy(edge = job.edge.copy(sourceAnchor = anchor), sourceDir = fork.turn)
+        } else {
+            job.copy(edge = job.edge.copy(targetAnchor = anchor), targetDir = fork.turn)
+        }
     }
 
     /**
@@ -120,6 +208,8 @@ internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, privat
                 if (null != at && !router.same(at, middle)) result = candidates(result, atSource, EdgeEndAnchor(at, side)).last()
             }
         }
+        if (null == job.sourceDir && null != result.sourceDir) preAnchored.add(job.edge.id to true)
+        if (null == job.targetDir && null != result.targetDir) preAnchored.add(job.edge.id to false)
         return result
     }
 
@@ -265,6 +355,14 @@ private fun clearFrom(start: Double, spans: List<Pair<Double, Double>>, range: P
         blocking = spans.filter { a > it.first + END_EPS && a < it.second - END_EPS }
     }
     return a.takeIf { blocking.isEmpty() && it > range.first + END_EPS && it < range.second - END_EPS }
+}
+
+/** The side of a node that faces direction [dir] (as [directionOf] numbers them). */
+private fun sideOf(dir: Int): BorderSide = when (dir) {
+    DIR_RIGHT -> BorderSide.RIGHT
+    DIR_DOWN -> BorderSide.BOTTOM
+    DIR_LEFT -> BorderSide.LEFT
+    else -> BorderSide.TOP
 }
 
 /** The direction (0 = +x, 1 = +y, 2 = -x, 3 = -y) from [a] to [b] when they differ along one axis only, else null. */

@@ -209,9 +209,9 @@ class OrthogonalEdgeRouter(
             keepOutById[edge.id] = keepOutOf(job)
         }
         rerouteCrossing(jobs, routes, scratch, graph.rectById.values, pollsById)
-        ends.splitForks(jobs, routes, scratch)
+        ends.splitForks(jobs, routes, scratch, keepOutById, pollsById)
         ends.clearFixedEnds(jobs, routes, scratch, keepOutById, pollsById)
-        routes.putAll(selfLoopRoutes(nodes, loops.filter { it.sourceId in graph.rectById }, jobs.map { it.edge }, routes, fixed))
+        routes.putAll(selfLoopRoutes(nodes, loops.filter { it.sourceId in graph.rectById }, jobs.map { it.edge }, routes, fixed, keepOutById))
         val spreader = RouteSpreader(edgeSpacing, endSymbolGap)
         return spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, graph.rectById, keepOutById)
     }
@@ -347,14 +347,16 @@ class OrthogonalEdgeRouter(
     /**
      * Routes for the self loops among [loops] (edges whose source is their target), given the [routes] of the
      * [others] edges: a small loop out of one side of the node and back, on the side with the fewest other edge ends
-     * that has room for it (see [SelfLoopPlacer]).
+     * that has room for it (see [SelfLoopPlacer]). When [keepOutById] is given, what the spreading of each loop must
+     * keep is put in it: out of the other nodes, its ends on its node, inside its node's container.
      */
     internal fun selfLoopRoutes(
         nodes: List<RouterNode>,
         loops: List<RouterEdge>,
         others: List<RouterEdge>,
         routes: Map<String, List<GraphPoint>>,
-        fixed: FixedLines = FixedLines.NONE
+        fixed: FixedLines = FixedLines.NONE,
+        keepOutById: MutableMap<String, KeepOut>? = null
     ): Map<String, List<GraphPoint>> {
         if (loops.isEmpty()) return emptyMap()
         val nodesById = nodes.associateBy { it.id }
@@ -369,7 +371,15 @@ class OrthogonalEdgeRouter(
         // A node is no obstacle to a loop on itself, a node it contains, or a node it is inside. Ports are obstacles.
         fun related(loopNodeId: String, otherId: String): Boolean = loopNodeId in chain(otherId) || otherId in chain(loopNodeId)
         val fixedEnds = fixed.endsByNodeId.flatMap { (id, ends) -> ends.map { id to it.side } }
-        return SelfLoopPlacer(margin, edgeSpacing).place(loops, others, routes, rectById, ::related, fixedEnds)
+        val placed = SelfLoopPlacer(margin, edgeSpacing).place(loops, others, routes, rectById, ::related, fixedEnds)
+        keepOutById?.let { keepOuts ->
+            loops.filter { it.id in placed }.forEach { loop ->
+                val r = rectById.getValue(loop.sourceId)
+                val rects = rectById.filterKeys { !related(loop.sourceId, it) }.values.toList() + r
+                keepOuts[loop.id] = KeepOut(rects, r, r, nodesById[loop.sourceId]?.containerId?.let { rectById[it] })
+            }
+        }
+        return placed
     }
 
     /**
@@ -501,12 +511,12 @@ class OrthogonalEdgeRouter(
     }
 
     /** The segments of [route], each with its bounding box. */
-    private fun boxedSegments(route: List<GraphPoint>) = route.zipWithNext { a, b ->
+    internal fun boxedSegments(route: List<GraphPoint>) = route.zipWithNext { a, b ->
         Rect(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y)) to (a to b)
     }
 
     /** The box around [points] and [rects]. */
-    private fun boundsOf(points: List<GraphPoint>, vararg rects: Rect): Rect = Rect(
+    internal fun boundsOf(points: List<GraphPoint>, vararg rects: Rect): Rect = Rect(
         min(points.minOf { it.x }, rects.minOfOrNull { it.left } ?: Double.MAX_VALUE),
         min(points.minOf { it.y }, rects.minOfOrNull { it.top } ?: Double.MAX_VALUE),
         max(points.maxOf { it.x }, rects.maxOfOrNull { it.right } ?: -Double.MAX_VALUE),

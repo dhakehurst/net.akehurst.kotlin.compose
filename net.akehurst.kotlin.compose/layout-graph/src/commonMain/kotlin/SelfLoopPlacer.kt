@@ -29,8 +29,9 @@ private const val LOOP_MAX_SPAN = 0.8
 
 /**
  * Places self loops (edges whose source and target are the same node): each is a small rectangular loop out of one
- * side of its node and back into it. The side is the one with the fewest other edge ends that has room for the loops
- * (no other node within them); on ties right, left, bottom, top. Several loops on one node nest, each [edgeSpacing]
+ * side of its node and back into it. The side is one that has room for the loops (no other node within them), then
+ * one that the fewest other routes pass through, then the one with the fewest other edge ends; on ties right, left,
+ * bottom, top. Several loops on one node nest, each [edgeSpacing]
  * further out and wider than the one inside it.
  */
 internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacing: Double) {
@@ -60,6 +61,7 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
             rectById[e.sourceId]?.let { sideLeft(it, r.first(), r[1]) }?.let { count(e.sourceId to it) }
             rectById[e.targetId]?.let { sideLeft(it, r.last(), r[r.size - 2]) }?.let { count(e.targetId to it) }
         }
+        val segments = others.flatMap { e -> routes[e.id].orEmpty().zipWithNext() }
         val result = mutableMapOf<String, List<GraphPoint>>()
         val loopsByNode = loops.filter { it.sourceId == it.targetId }.groupBy { it.sourceId }
         loopsByNode.keys.sorted().forEach { nodeId ->
@@ -70,6 +72,7 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
             val side = LOOP_SIDES.sortedWith(
                 compareBy(
                     { side -> obstacles.any { o -> overlaps(loopArea(r, side, sorted.size), o) } },
+                    { side -> loopArea(r, side, sorted.size).let { area -> segments.count { (a, b) -> overlaps(area, segmentBox(a, b)) } } },
                     { side -> endsByNodeSide[nodeId to side] ?: 0 }
                 )
             ).first()
@@ -93,6 +96,9 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
         val m = margin / 2.0
         return LoopRect(pts.minOf { it.x } - m, pts.minOf { it.y } - m, pts.maxOf { it.x } + m, pts.maxOf { it.y } + m)
     }
+
+    /** The box of the segment from [a] to [b] (a line, so zero wide or high). */
+    private fun segmentBox(a: GraphPoint, b: GraphPoint) = LoopRect(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y))
 
     private fun overlaps(a: LoopRect, b: LoopRect) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
