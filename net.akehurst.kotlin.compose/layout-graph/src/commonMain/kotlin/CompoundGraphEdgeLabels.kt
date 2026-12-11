@@ -302,7 +302,7 @@ private fun EdgeLabel(placement: EdgeTextPlacement, alpha: Float, highlight: Col
     val faded = if (1f > alpha) Modifier.graphicsLayer(alpha = alpha) else Modifier
     val highlighted = highlight?.let { Modifier.background(it) } ?: Modifier
     Column(faded.then(highlighted).labelHover(placement.edgeId, onHover)) {
-        placement.texts.forEach { text -> EdgeTextBubble(text) }
+        placement.texts.forEach { text -> key(text.compositionKey) { EdgeTextBubble(text) } }
     }
 }
 

@@ -174,4 +174,69 @@ class test_LabelStateFollowsLabel {
         assertSwitch("p2", "off")
         assertSwitch("p3", "on")
     }
+
+    /** Texts at one position: t1 then t2, each a switch. */
+    private fun twoTexts(withIds: Boolean) = listOf("t1", "t2").map { id ->
+        GraphLayoutEdgeText(EdgeContentPosition.MIDDLE, id = if (withIds) id else null) { Switch(id) }
+    }
+
+    private fun ComposeUiTest.edgeTextsKeepTheirState(withIds: Boolean) {
+        val root = GraphLayoutCompoundGraph("root")
+        val s = GraphLayoutCompoundGraphState(id = "edge-texts-state-$withIds", root = root)
+        listOf("A", "B").forEach { id ->
+            root.nodes[id] = GraphLayoutCompoundNode(id)
+            s.addNodeContent(id) { _ -> Box(Modifier.size(80.dp, 30.dp).border(1.dp, Color.Black)) }
+        }
+        root.edges["e"] = GraphLayoutCompoundEdge("e", "A", "B")
+        val texts = twoTexts(withIds)
+        s.addEdgeContent("e", GraphLayoutEdgeContent(texts = texts))
+        showGraph(s)
+        switchOn("t2")
+
+        // With ids the texts may be new objects; without, the caller keeps the same text object.
+        val kept = if (withIds) twoTexts(true).drop(1) else texts.drop(1)
+        runOnIdle { s.addEdgeContent("e", GraphLayoutEdgeContent(texts = kept)) }
+        waitForGraphLayout()
+        assertSwitch("t2", "on")
+    }
+
+    @Test
+    fun edge_text_with_an_id_keeps_its_state() = runComposeUiTest { edgeTextsKeepTheirState(withIds = true) }
+
+    @Test
+    fun edge_text_object_kept_by_the_caller_keeps_its_state() = runComposeUiTest { edgeTextsKeepTheirState(withIds = false) }
+
+    @Test
+    fun rung_text_with_an_id_keeps_its_state() = runComposeUiTest {
+        val model = LadderModel(rails = listOf(LadderRail("a"), LadderRail("b")), events = listOf(LadderRung("r", "a", "b")))
+        val s = LadderLayoutState("ladder-texts-state", model)
+        s.addRungContent("r", GraphLayoutEdgeContent(texts = twoTexts(true)))
+        setContent {
+            Box(Modifier.size(500.dp, 400.dp)) {
+                LadderLayoutView(s, GraphLayoutViewState(zoom = 1f, offset = Offset(20f, 20f)), { _, _ -> }, Modifier.fillMaxSize())
+            }
+        }
+        waitForIdle()
+        switchOn("t2")
+
+        runOnIdle { s.addRungContent("r", GraphLayoutEdgeContent(texts = twoTexts(true).drop(1))) }
+        waitForIdle()
+        assertSwitch("t2", "on")
+    }
+
+    @Test
+    fun texts_with_the_same_id_are_still_drawn() = runComposeUiTest {
+        val root = GraphLayoutCompoundGraph("root")
+        val s = GraphLayoutCompoundGraphState(id = "same-ids", root = root)
+        listOf("A", "B").forEach { id ->
+            root.nodes[id] = GraphLayoutCompoundNode(id)
+            s.addNodeContent(id) { _ -> Box(Modifier.size(80.dp, 30.dp).border(1.dp, Color.Black)) }
+        }
+        root.edges["e"] = GraphLayoutCompoundEdge("e", "A", "B")
+        val texts = listOf("t1", "t2").map { id -> GraphLayoutEdgeText(EdgeContentPosition.MIDDLE, id = "same") { Switch(id) } }
+        s.addEdgeContent("e", GraphLayoutEdgeContent(texts = texts))
+        showGraph(s)
+        assertSwitch("t1", "off")
+        assertSwitch("t2", "off")
+    }
 }

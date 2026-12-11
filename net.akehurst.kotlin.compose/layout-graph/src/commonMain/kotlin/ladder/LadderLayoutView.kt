@@ -47,6 +47,7 @@ import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState
 import net.akehurst.kotlin.compose.layout.graph.InitialViewPlacement
 import net.akehurst.kotlin.compose.layout.graph.applyPanAndZoomGesture
+import net.akehurst.kotlin.compose.layout.graph.compositionKey
 import net.akehurst.kotlin.compose.layout.graph.drawEdgeSymbol
 import net.akehurst.kotlin.compose.layout.graph.effectiveMinZoom
 import net.akehurst.kotlin.compose.layout.graph.initialViewState
@@ -234,7 +235,7 @@ fun LadderLayoutView(
                                 MissingContent(slot.rungId, colors)
                             } else {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    slot.content.texts.filter { it.position == slot.position }.forEach { it.content() }
+                                    slot.content.texts.filter { it.position == slot.position }.forEach { key(it.compositionKey) { it.content() } }
                                 }
                             }
                         }
