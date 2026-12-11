@@ -408,7 +408,10 @@ class CompoundLayoutEngine(
             val descriptor = edgeDescriptorsById.getValue(edgeId)
             val sourceId = collapsedRedirectMap[descriptor.sourceId] ?: descriptor.sourceId
             val targetId = collapsedRedirectMap[descriptor.targetId] ?: descriptor.targetId
-            if (sourceId != targetId && null != nodeLayouts[sourceId] && null != nodeLayouts[targetId]) {
+            // An edge between two nodes hidden in the same collapsed container is hidden too; a self loop is kept.
+            val selfLoop = descriptor.sourceId == descriptor.targetId && sourceId == descriptor.sourceId
+            val shown = sourceId != targetId || selfLoop
+            if (shown && null != nodeLayouts[sourceId] && null != nodeLayouts[targetId]) {
                 resolvedEdgeEndpointsById[edgeId] = sourceId to targetId
             }
         }
@@ -421,6 +424,7 @@ class CompoundLayoutEngine(
         }
 
         val routerEdges = mutableListOf<RouterEdge>()
+        val directLoops = mutableListOf<RouterEdge>()
         resolvedEdgeEndpointsById.keys.sorted().forEach { edgeId ->
             val descriptor = edgeDescriptorsById.getValue(edgeId)
             val (sourceId, targetId) = resolvedEdgeEndpointsById.getValue(edgeId)
@@ -441,6 +445,11 @@ class CompoundLayoutEngine(
                         targetLabelSize = edgeEndLabelSizesById[edgeId]?.end
                     )
                 )
+                return@forEach
+            }
+            if (sourceId == targetId) {
+                // Self loops are placed below, after the other edges, on a free side of their node.
+                directLoops.add(RouterEdge(edgeId, sourceId, targetId))
                 return@forEach
             }
             val isCrossBoundary =
@@ -477,9 +486,16 @@ class CompoundLayoutEngine(
                 )
             } + portLabelRouterNodes(portLabelBounds, index, nodeLayouts, graphLayouts)
         }
+        if (directLoops.isNotEmpty()) {
+            val others = resolvedEdgeEndpointsById
+                .filter { (id, ends) -> id in edgeRoutesByEdgeId && ends.first != ends.second }
+                .map { (id, ends) -> RouterEdge(id, ends.first, ends.second) }
+            edgeRoutesByEdgeId.putAll(config.edgeRouter.selfLoopRoutes(routerNodes, directLoops, others, edgeRoutesByEdgeId))
+        }
         if (routeEdges && routerEdges.isNotEmpty()) {
             edgeRoutesByEdgeId.keys.removeAll(routerEdges.map { it.id }.toSet())
             var orthogonalEdges: List<RouterEdge> = routerEdges
+            var fixedLines = FixedLines.NONE
             if (state.routing == EdgeRouting.BUS) {
                 val edgesById = allEdges.associateBy { it.id }
                 val busResult = config.busRouter.route(
@@ -510,12 +526,13 @@ class CompoundLayoutEngine(
                         )
                     )
                 }
+                fixedLines = fixedLinesOf(busResult.routesByEdgeId, routerEdges, nodeLayouts)
                 orthogonalEdges = routerEdges.filter { it.id in unrouted }.map { e ->
                     anchorsByEdgeId[e.id]?.let { e.copy(sourceAnchor = it.source, targetAnchor = it.target) } ?: e
                 }
             }
             if (orthogonalEdges.isNotEmpty()) {
-                val routed = config.edgeRouter.route(routerNodes, orthogonalEdges)
+                val routed = config.edgeRouter.route(routerNodes, orthogonalEdges, fixedLines)
                 edgeRoutesByEdgeId.putAll(routed)
                 // The router may have moved anchored ends along their side (shared segments, end symbols).
                 orthogonalEdges.filter { null != it.sourceAnchor || null != it.targetAnchor }.forEach { e ->
@@ -810,6 +827,29 @@ class CompoundLayoutEngine(
             outline.pointOnSide(OutlineBox(host.globalX, host.globalY, host.width, host.height), side, along)
         }
         return p?.let { if (horizontal) it.y else it.x }
+    }
+
+    /**
+     * The bus [routes] as lines the other edges keep clear of: their segments, and where they meet node sides, with
+     * the width of the end symbol there (from [edges]).
+     */
+    private fun fixedLinesOf(routes: Map<String, List<GraphPoint>>, edges: List<RouterEdge>, nodeLayouts: Map<String, CompoundNodeLayout>): FixedLines {
+        val edgesById = edges.associateBy { it.id }
+        val ends = mutableMapOf<String, MutableSet<FixedEnd>>()
+        routes.keys.sorted().forEach { id ->
+            val route = routes.getValue(id).takeIf { 2 <= it.size } ?: return@forEach
+            val edge = edgesById[id] ?: return@forEach
+            listOf(true, false).forEach { atSource ->
+                val nodeId = if (atSource) edge.sourceId else edge.targetId
+                val n = nodeLayouts[nodeId] ?: return@forEach
+                val rect = OrthogonalEdgeRouter.Rect(n.globalX, n.globalY, n.globalX + n.width, n.globalY + n.height)
+                val (end, next) = if (atSource) route[0] to route[1] else route.last() to route[route.size - 2]
+                val side = sideLeft(rect, end, next) ?: return@forEach
+                ends.getOrPut(nodeId) { mutableSetOf() }.add(FixedEnd(side, end, if (atSource) edge.sourceEndWidth else edge.targetEndWidth))
+            }
+        }
+        val segments = routes.keys.sorted().flatMap { id -> routes.getValue(id).zipWithNext() }.distinct()
+        return FixedLines(segments, ends.mapValues { it.value.toList() })
     }
 
     /** The bus hints of a plan and all the plans inside it. */

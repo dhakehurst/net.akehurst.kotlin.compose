@@ -116,12 +116,18 @@ class OrthogonalEdgeRouter(
 
     private val eps = 1e-6
 
-    private companion object {
+    internal companion object {
         /** Extra room on each side of a corridor to a port, so its centre line is clearly outside obstacles. */
         const val CORRIDOR_SLACK = 0.5
 
         /** How many times the states of an edge's first search its search in the crossing pass may take. */
         const val REROUTE_POLL_FACTOR = 2
+
+        /** Directions are numbered 0 to 3: right (+x), down (+y), left (-x), up (-y); opposite ones are 2 apart. */
+        const val DIRECTIONS = 4
+
+        /** Index of the bottom inset in [RouterNode.childAreaInsets]. */
+        const val BOTTOM_INSET = 3
 
         /**
          * Only an edge with at most this many crossings is routed again: in a dense diagram an edge that crosses
@@ -160,7 +166,7 @@ class OrthogonalEdgeRouter(
     )
 
     /** What [findPath] needs to route one edge, worked out once and used again for a second pass. */
-    private class Job(
+    internal data class Job(
         val edge: RouterEdge,
         val source: Rect,
         val target: Rect,
@@ -171,54 +177,83 @@ class OrthogonalEdgeRouter(
         val targetDir: Int?,
         val confine: Rect?,
         val sourceLength: Double,
-        val targetLength: Double
+        val targetLength: Double,
+        /** Lines drawn already (see [FixedLines]) that the route should not run along. */
+        val along: FixedIndex = FixedIndex.NONE
     )
 
     /**
      * Routes [edges] around [nodes] and returns each route, from source to target, in the coordinates of the nodes.
      * Edges whose ends are not in [nodes] are left out.
      */
-    fun route(nodes: List<RouterNode>, edges: List<RouterEdge>): Map<String, List<GraphPoint>> {
-        val nodesById = nodes.associateBy { it.id }
-        val rectById = nodes.associate { it.id to Rect(it.x, it.y, it.x + it.width, it.y + it.height) }
+    fun route(nodes: List<RouterNode>, edges: List<RouterEdge>): Map<String, List<GraphPoint>> = route(nodes, edges, FixedLines.NONE)
 
-        val ancestorsById = mutableMapOf<String, Set<String>>()
-        fun ancestors(id: String): Set<String> = ancestorsById.getOrPut(id) {
-            val result = mutableSetOf<String>()
-            var current = nodesById[id]?.containerId
-            while (current != null && result.add(current)) {
-                current = nodesById[current]?.containerId
-            }
-            result
-        }
-
-        // The direction an edge leaves a border node in, or null for an ordinary node.
-        fun exitDirection(id: String, otherId: String): Int? {
-            val n = nodesById[id] ?: return null
-            val host = n.borderHostId ?: return null
-            val outward = dirOf(n.borderSide ?: return null)
-            val inward = otherId == host || host in ancestors(otherId)
-            return if (inward) (outward + 2) % 4 else outward
-        }
-
+    /**
+     * As [route], keeping clear of [fixed] lines drawn already (for example buses): the routes avoid running along
+     * them, and an end does not meet a node side next to where a fixed line meets it.
+     */
+    internal fun route(nodes: List<RouterNode>, edges: List<RouterEdge>, fixed: FixedLines): Map<String, List<GraphPoint>> {
+        val graph = JobBuilder(nodes, FixedIndex.of(fixed.segments))
+        val ends = RouteEndAdjuster(this, fixed)
         val routes = mutableMapOf<String, List<GraphPoint>>()
         val keepOutById = mutableMapOf<String, KeepOut>()
         val scratch = SearchScratch()
         val jobs = mutableListOf<Job>()
         val pollsById = mutableMapOf<String, Int>()
-        edges.sortedBy { it.id }.forEach { edge ->
-            val source = rectById[edge.sourceId] ?: return@forEach
-            val target = rectById[edge.targetId] ?: return@forEach
-            if (edge.sourceId == edge.targetId) {
-                routes[edge.id] = selfLoop(source)
-                return@forEach
+        val (loops, others) = edges.sortedBy { it.id }.partition { it.sourceId == it.targetId }
+        others.forEach { edge ->
+            val job = graph.jobFor(edge)?.let { ends.anchorClearOfFixed(it) } ?: return@forEach
+            jobs.add(job)
+            routes[edge.id] = findPath(job, scratch, emptyList())
+            pollsById[edge.id] = scratch.polls
+            keepOutById[edge.id] = keepOutOf(job)
+        }
+        rerouteCrossing(jobs, routes, scratch, graph.rectById.values, pollsById)
+        ends.splitForks(jobs, routes, scratch)
+        ends.clearFixedEnds(jobs, routes, scratch, keepOutById, pollsById)
+        routes.putAll(selfLoopRoutes(nodes, loops.filter { it.sourceId in graph.rectById }, jobs.map { it.edge }, routes, fixed))
+        val spreader = RouteSpreader(edgeSpacing, endSymbolGap)
+        return spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, graph.rectById, keepOutById)
+    }
+
+    /** The [nodes] as the searches see them, and the [Job] for routing an edge among them. */
+    private inner class JobBuilder(private val nodes: List<RouterNode>, private val along: FixedIndex) {
+        private val nodesById = nodes.associateBy { it.id }
+        val rectById = nodes.associate { it.id to Rect(it.x, it.y, it.x + it.width, it.y + it.height) }
+        private val ancestorsById = mutableMapOf<String, Set<String>>()
+
+        fun ancestors(id: String): Set<String> = ancestorsById.getOrPut(id) {
+            val result = mutableSetOf<String>()
+            var current = nodesById[id]?.containerId
+            while (null != current && result.add(current)) {
+                current = nodesById[current]?.containerId
             }
+            result
+        }
+
+        /** The direction an edge leaves a border node in, or null for an ordinary node. */
+        fun exitDirection(id: String, otherId: String): Int? {
+            val n = nodesById[id]
+            val host = n?.borderHostId
+            val side = n?.borderSide
+            if (null == host || null == side) return null
+            val outward = dirOf(side)
+            val inward = otherId == host || host in ancestors(otherId)
+            return if (inward) (outward + 2) % DIRECTIONS else outward
+        }
+
+        /** The containers that [id] is inside of. A border node whose edge goes inwards (to [otherId]) counts as inside its host. */
+        private fun inside(id: String, otherId: String): Set<String> {
+            val host = nodesById[id]?.borderHostId
+            val inward = null != host && (otherId == host || host in ancestors(otherId))
+            return if (inward) ancestors(id) + host else ancestors(id)
+        }
+
+        /** The nodes [edge] goes around. A node inside its source or target is not one either (edge to/from a container). */
+        private fun obstacles(edge: RouterEdge): List<Rect> {
             val sourceAncestors = ancestors(edge.sourceId)
             val targetAncestors = ancestors(edge.targetId)
-            val sourceNested = sourceAncestors + edge.sourceId
-            val targetNested = targetAncestors + edge.targetId
-            // A node inside the source or target is not an obstacle either (edge to/from a container).
-            val obstacles = nodes
+            return nodes
                 .filter { n ->
                     n.id != edge.sourceId && n.id != edge.targetId &&
                         n.id !in sourceAncestors && n.id !in targetAncestors &&
@@ -230,40 +265,38 @@ class OrthogonalEdgeRouter(
                         ?: trimmedHost(nodesById[edge.targetId], n.id, rectById)
                         ?: listOf(rectById.getValue(n.id))
                 }
-            // Containers the edge is inside of: it may cross their band, but should not run along it.
-            val bands = (sourceAncestors + targetAncestors).sorted().mapNotNull { id ->
-                val n = nodesById[id] ?: return@mapNotNull null
-                val outer = rectById.getValue(id)
-                val i = n.childAreaInsets
-                outer to Rect(outer.left + i[0], outer.top + i[1], outer.right - i[2], outer.bottom - i[3])
-            }
-            // The route stays inside the innermost container holding both ends. A border node whose
-            // edge goes inwards counts as inside its host.
-            fun inside(id: String, otherId: String): Set<String> {
-                val host = nodesById[id]?.borderHostId
-                val inward = host != null && (otherId == host || host in ancestors(otherId))
-                return if (inward) ancestors(id) + host else ancestors(id)
-            }
+        }
+
+        /** The [containers] an edge is inside of, each with its child area: it may cross their band, but should not run along it. */
+        private fun bands(containers: Set<String>): List<Pair<Rect, Rect>> = containers.sorted().mapNotNull { id ->
+            val n = nodesById[id] ?: return@mapNotNull null
+            val outer = rectById.getValue(id)
+            val i = n.childAreaInsets
+            outer to Rect(outer.left + i[0], outer.top + i[1], outer.right - i[2], outer.bottom - i[BOTTOM_INSET])
+        }
+
+        /** The job for routing [edge], or null when one of its ends is not a node. */
+        fun jobFor(edge: RouterEdge): Job? {
+            val source = rectById[edge.sourceId]
+            val target = rectById[edge.targetId]
+            if (null == source || null == target) return null
+            val sourceAncestors = ancestors(edge.sourceId)
+            val targetAncestors = ancestors(edge.targetId)
+            // The route stays inside the innermost container holding both ends.
             val confine = (inside(edge.sourceId, edge.targetId) intersect inside(edge.targetId, edge.sourceId))
                 .mapNotNull { rectById[it] }
                 .minByOrNull { it.width() * it.height() }
-            val nested = sourceNested.contains(edge.targetId) || targetNested.contains(edge.sourceId)
-            val job = Job(
-                edge, source, target, obstacles, bands, nested,
+            val nested = edge.targetId in sourceAncestors || edge.sourceId in targetAncestors
+            return Job(
+                edge, source, target, obstacles(edge), bands(sourceAncestors + targetAncestors), nested,
                 edge.sourceAnchor?.let { dirOf(it.side) } ?: exitDirection(edge.sourceId, edge.targetId),
                 edge.targetAnchor?.let { dirOf(it.side) } ?: exitDirection(edge.targetId, edge.sourceId),
                 confine,
                 sourceLength = if (0.0 < edge.sourceEndLength) edge.sourceEndLength + endSymbolGap else 0.0,
-                targetLength = if (0.0 < edge.targetEndLength) edge.targetEndLength + endSymbolGap else 0.0
+                targetLength = if (0.0 < edge.targetEndLength) edge.targetEndLength + endSymbolGap else 0.0,
+                along = along
             )
-            jobs.add(job)
-            routes[edge.id] = findPath(job, scratch, emptyList())
-            pollsById[edge.id] = scratch.polls
-            keepOutById[edge.id] = keepOutOf(job)
         }
-        rerouteCrossing(jobs, routes, scratch, rectById.values, pollsById)
-        val spreader = RouteSpreader(edgeSpacing, endSymbolGap)
-        return spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, rectById, keepOutById)
     }
 
     /**
@@ -311,10 +344,32 @@ class OrthogonalEdgeRouter(
         )
     }
 
-    private fun selfLoop(r: Rect): List<GraphPoint> {
-        val d = margin * 2
-        val x1 = r.right - r.width() / 4
-        return listOf(GraphPoint(x1, r.top), GraphPoint(x1, r.top - d), GraphPoint(r.right + d, r.top - d), GraphPoint(r.right + d, r.top + r.height() / 4), GraphPoint(r.right, r.top + r.height() / 4))
+    /**
+     * Routes for the self loops among [loops] (edges whose source is their target), given the [routes] of the
+     * [others] edges: a small loop out of one side of the node and back, on the side with the fewest other edge ends
+     * that has room for it (see [SelfLoopPlacer]).
+     */
+    internal fun selfLoopRoutes(
+        nodes: List<RouterNode>,
+        loops: List<RouterEdge>,
+        others: List<RouterEdge>,
+        routes: Map<String, List<GraphPoint>>,
+        fixed: FixedLines = FixedLines.NONE
+    ): Map<String, List<GraphPoint>> {
+        if (loops.isEmpty()) return emptyMap()
+        val nodesById = nodes.associateBy { it.id }
+        val rectById = nodes.associate { it.id to Rect(it.x, it.y, it.x + it.width, it.y + it.height) }
+        fun chain(id: String): Set<String> {
+            val result = mutableSetOf(id)
+            var current = nodesById[id]?.containerId
+            while (null != current && result.add(current)) current = nodesById[current]?.containerId
+            return result
+        }
+
+        // A node is no obstacle to a loop on itself, a node it contains, or a node it is inside. Ports are obstacles.
+        fun related(loopNodeId: String, otherId: String): Boolean = loopNodeId in chain(otherId) || otherId in chain(loopNodeId)
+        val fixedEnds = fixed.endsByNodeId.flatMap { (id, ends) -> ends.map { id to it.side } }
+        return SelfLoopPlacer(margin, edgeSpacing).place(loops, others, routes, rectById, ::related, fixedEnds)
     }
 
     /**
@@ -335,7 +390,7 @@ class OrthogonalEdgeRouter(
     }
 
     /** Arrays for the searches of one [route] call, grown as needed and reused from edge to edge. */
-    private class SearchScratch {
+    internal class SearchScratch {
         var stamps = IntArray(0)
         var dist = DoubleArray(0)
         var prev = IntArray(0)
@@ -365,7 +420,7 @@ class OrthogonalEdgeRouter(
     private val dys = intArrayOf(0, 1, 0, -1)
 
     /** The direction going out of [side]. */
-    private fun dirOf(side: BorderSide): Int = when (side) {
+    internal fun dirOf(side: BorderSide): Int = when (side) {
         BorderSide.RIGHT -> 0
         BorderSide.BOTTOM -> 1
         BorderSide.LEFT -> 2
@@ -373,7 +428,7 @@ class OrthogonalEdgeRouter(
     }
 
     /** The middle of the side of [r] that faces [dir], or the point of that side in front of [at] when given. */
-    private fun sideMiddle(r: Rect, dir: Int, at: GraphPoint? = null): GraphPoint = when (dir) {
+    internal fun sideMiddle(r: Rect, dir: Int, at: GraphPoint? = null): GraphPoint = when (dir) {
         0 -> GraphPoint(r.right, at?.y ?: r.cy)
         1 -> GraphPoint(at?.x ?: r.cx, r.bottom)
         2 -> GraphPoint(r.left, at?.y ?: r.cy)
@@ -384,13 +439,13 @@ class OrthogonalEdgeRouter(
     private fun stub(r: Rect, dir: Int, distance: Double, at: GraphPoint? = null): GraphPoint =
         sideMiddle(r, dir, at).let { (x, y) -> GraphPoint(x + dxs[dir] * distance, y + dys[dir] * distance) }
 
-    private fun findPath(job: Job, scratch: SearchScratch, crossings: List<Pair<GraphPoint, GraphPoint>>): List<GraphPoint> = findPath(
+    internal fun findPath(job: Job, scratch: SearchScratch, crossings: List<Pair<GraphPoint, GraphPoint>>): List<GraphPoint> = findPath(
         job.source, job.target, job.obstacles, job.bands, job.nested, job.sourceDir, job.targetDir, job.confine, scratch,
-        job.edge.sourceAnchor?.point, job.edge.targetAnchor?.point, job.sourceLength, job.targetLength, crossings
+        job.edge.sourceAnchor?.point, job.edge.targetAnchor?.point, job.sourceLength, job.targetLength, crossings, job.along
     )
 
     /** What the spreading of [job]'s route must keep: out of the nodes, on its ends, inside its container. */
-    private fun keepOutOf(job: Job) = KeepOut(
+    internal fun keepOutOf(job: Job) = KeepOut(
         rects = if (job.nested) job.obstacles else job.obstacles + job.source + job.target,
         source = job.source,
         target = job.target,
@@ -459,7 +514,7 @@ class OrthogonalEdgeRouter(
     )
 
     /** How many times [route] properly crosses one of [others] (horizontal and vertical segments only). */
-    private fun crossingCount(route: List<GraphPoint>, others: List<Pair<GraphPoint, GraphPoint>>): Int =
+    internal fun crossingCount(route: List<GraphPoint>, others: List<Pair<GraphPoint, GraphPoint>>): Int =
         route.zipWithNext().sumOf { (a, b) -> others.count { (c, d) -> crosses(a, b, c, d) } }
 
     /** Whether the horizontal or vertical segments [a]-[b] and [c]-[d] cross, each passing strictly through the other. */
@@ -500,7 +555,9 @@ class OrthogonalEdgeRouter(
         /** The route runs straight into the target at least this far after its last bend; 0 for no limit. */
         targetLength: Double = 0.0,
         /** Segments of other routes: crossing one costs [crossingCost]. */
-        crossings: List<Pair<GraphPoint, GraphPoint>> = emptyList()
+        crossings: List<Pair<GraphPoint, GraphPoint>> = emptyList(),
+        /** Fixed lines: running along one costs as much as running along a container's border band. */
+        along: FixedIndex = FixedIndex.NONE
     ): List<GraphPoint> {
         val inflated = obstacles.map { it.inflate(margin) }
         val xs = mutableSetOf<Double>()
@@ -684,8 +741,9 @@ class OrthogonalEdgeRouter(
                     yi == nyi -> crossed[min(xi, nxi) * ny + yi] ?: 0
                     else -> crossed[-1 - (xi * (ny - 1) + min(yi, nyi))] ?: 0
                 }
-                // Crossing a band is fine; running along it is expensive.
-                val step = length + lengthAlongBands(x1, y1, x2, y2) * (bandCostFactor - 1.0) + crossCount * crossingCost
+                // Crossing a band or a fixed line is fine; running along it is expensive.
+                val alongLength = lengthAlongBands(x1, y1, x2, y2) + along.lengthAlong(x1, y1, x2, y2)
+                val step = length + alongLength * (bandCostFactor - 1.0) + crossCount * crossingCost
                 val turn = if (nd != dir) bendCost else 0.0
                 val next = (nxi * ny + nyi) * 4 + nd
                 val nc = cost + step + turn
@@ -794,7 +852,7 @@ class OrthogonalEdgeRouter(
         return result
     }
 
-    private fun same(a: GraphPoint, b: GraphPoint) = abs(a.x - b.x) < eps && abs(a.y - b.y) < eps
+    internal fun same(a: GraphPoint, b: GraphPoint) = abs(a.x - b.x) < eps && abs(a.y - b.y) < eps
 
     /**
      * Moves the first and last point from the node centres to the node borders. An end with a fixed
