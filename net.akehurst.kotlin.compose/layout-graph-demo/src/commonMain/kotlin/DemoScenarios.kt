@@ -856,6 +856,47 @@ object DemoScenarios {
     )
 
     /**
+     * A class diagram with [EdgeRouting.BUS]: the generalisations share a trunk into Vehicle, and the association
+     * from Person (in another bus group), straight above Vehicle, keeps clear of it.
+     */
+    val umlClassVehiclesBus = DemoScenario(
+        id = "uml_class_vehicles_bus",
+        title = "UML class with bus routing: an association beside a generalisation trunk",
+        routing = EdgeRouting.BUS,
+        nodes = listOf(
+            DemoNode("Person", content = { Class("Person") }),
+            DemoNode("Bicycle", content = { Class("Bicycle") }),
+            DemoNode("Truck", content = { Class("Truck") }),
+            DemoNode("Vehicle", content = { Class("Vehicle") }),
+        ),
+        edges = listOf(
+            DemoEdge("Truck.g", "Truck", "Vehicle", content = GraphLayoutEdgeContent(endSymbol = openTriangleHead(umlStroke)), busGroup = "generalization"),
+            DemoEdge("Bicycle.g", "Bicycle", "Vehicle", content = GraphLayoutEdgeContent(endSymbol = openTriangleHead(umlStroke)), busGroup = "generalization"),
+            DemoEdge("Owns", "Person", "Vehicle", content = association("owner 0..1", "vehicles *", "owns"), busGroup = "association"),
+        )
+    )
+
+    /**
+     * A UML communication diagram: messages between objects, numbered, and a message an object sends to itself, drawn
+     * as a small loop with its label beside it.
+     */
+    val umlCommunicationSelfMessages = DemoScenario(
+        id = "uml_communication_self_messages",
+        title = "UML communication: messages to self",
+        nodes = listOf(
+            DemoNode("ui", content = { Class(":Window") }),
+            DemoNode("ctl", content = { Class(":Controller") }),
+            DemoNode("db", content = { Class(":Store") }),
+        ),
+        edges = listOf(
+            flow("m1", "ui", "ctl", "1: save()"),
+            flow("m1_1", "ctl", "ctl", "1.1: validate()"),
+            flow("m1_2", "ctl", "db", "1.2: write()"),
+            flow("m2", "ui", "ui", "2: refresh()"),
+        )
+    )
+
+    /**
      * UML classes whose attribute and operation compartments collapse and expand on a click. The compartments are
      * plain Compose inside a leaf node ([ClassWithCompartments]); when a class changes size the view lays the
      * diagram out again. Engine's attributes start collapsed.
@@ -944,7 +985,9 @@ object DemoScenarios {
         edgesOnEdgesRectilinear,
         edgesOnEdgesDirect,
         umlClassVehicles,
-        umlClassCompartments
+        umlClassCompartments,
+        umlClassVehiclesBus,
+        umlCommunicationSelfMessages
     )
 
     /**

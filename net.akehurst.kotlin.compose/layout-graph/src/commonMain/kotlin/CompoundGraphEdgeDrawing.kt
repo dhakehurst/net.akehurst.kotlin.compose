@@ -236,8 +236,8 @@ internal fun DrawScope.drawGraphEdges(
             val sourceCoords = nodeCoordinatesById[sourceNodeId]
             val targetCoords = nodeCoordinatesById[targetNodeId]
 
-            if (null != onEdges) {
-                // An edge on an edge: its ends are placed below, after the edges it is on.
+            if (null != onEdges || sourceNodeId == targetNodeId) {
+                // An edge on an edge: its ends are placed below, after the edges it is on. A self loop keeps its shape.
                 route
             } else if (sourceCoords != null && targetCoords != null) {
                 // nodeBoundsInLayer returns bounds in canvas/viewport space.

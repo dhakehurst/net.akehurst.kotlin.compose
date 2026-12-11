@@ -521,6 +521,7 @@ Containment must be explicit and acyclic.
 - When several sides would do, the side with the most edges wins, then the target end, then the widest gap.
 - The symbol at the shared node is drawn once, by the first edge of the bus (`CompoundLayoutResult.edgeBuses`).
 - Edges whose trunk, bus or branch would cross another node (including the node at the end of another branch of the same bus), self loops, port edges, and edges between a container and its contents are routed as `RECTILINEAR`.
+- Those edges keep clear of the buses: running along a trunk, bus or branch costs as much as running along a container's border band, and an end does not meet a node side within `edgeSpacing` (and half of both end symbols plus `endSymbolGap`) of where a bus line meets it. When a bus line takes the middle of the side facing the other end, the edge ends at the nearest clear place on that side, and starts straight across from it when the other end faces that side.
 - Not supported: one connector joining many nodes (a hyperedge); an edge in buses at both ends.
 
 Endpoint boundary attachment contract:
@@ -540,7 +541,8 @@ Region routing refinement:
 - (historical) region containers used to opt out of boundary routing with `routeBoundary = false`. Boundary points are no longer added (§13, Q2), so the option was removed in 2.4.10.
 
 ### 7.3 Edge handling rules
-- self-loops should be local and readable
+- self-loops should be local and readable. A self loop (source and target the same node) is a small rectangular loop out of one side of its node and back, with all routings: on the side with the fewest other edge ends that has no other node within the loop (on ties right, left, bottom, top). Several loops on a node nest, each `edgeSpacing` further out. A self loop's MIDDLE label goes beside the loop, whatever `middleLabelPlacement` says. A self loop of a node hidden in a collapsed container is hidden too.
+- `RECTILINEAR` and `BUS`: two edges that leave (or enter) a small node (side shorter than four router margins, for example a decision diamond) at the same point, run together and then turn opposite ways, leave through the sides they turn towards instead, when that costs at most one bend more and crosses no more edges. Ends with a fixed side (side rules, ports) keep it.
 - long edges should use dummy nodes
 - internal edges should stay inside the container if possible
 - external edges should leave and enter via container boundaries

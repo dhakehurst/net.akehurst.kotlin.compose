@@ -295,7 +295,7 @@ private fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<Gra
 }
 
 /** The side of [r] that [end] is on, when the route leaves it from there straight outwards towards [next]. */
-private fun sideLeft(r: Rect, end: GraphPoint, next: GraphPoint): BorderSide? {
+internal fun sideLeft(r: OrthogonalEdgeRouter.Rect, end: GraphPoint, next: GraphPoint): BorderSide? {
     val dx = next.x - end.x
     val dy = next.y - end.y
     val side = when {

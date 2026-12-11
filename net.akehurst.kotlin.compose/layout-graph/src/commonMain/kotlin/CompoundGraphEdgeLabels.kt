@@ -320,6 +320,24 @@ private fun Modifier.labelHover(edgeId: String, onHover: (String?) -> Unit): Mod
     }
 }
 
+/**
+ * How [placement]'s label sits on its edge: [endLabelPlacement] for a START or END label, [middleLabelPlacement] for a
+ * MIDDLE one; but the middle label of a self loop goes beside the loop, which is too small to hold it.
+ */
+private fun labelPlacementOf(
+    placement: EdgeTextPlacement,
+    layoutResult: CompoundLayoutResult,
+    endLabelPlacement: EdgeLabelPlacement,
+    middleLabelPlacement: EdgeLabelPlacement
+): EdgeLabelPlacement {
+    val selfLoop = layoutResult.edgeEndpointsByEdgeId[placement.edgeId]?.let { (s, t) -> s == t } ?: false
+    return when {
+        EdgeContentPosition.MIDDLE != placement.position -> endLabelPlacement
+        selfLoop -> EdgeLabelPlacement.BESIDE_LINE
+        else -> middleLabelPlacement
+    }
+}
+
 /** The edge labels, placed next to their edges (sliding along them when [avoidLabelOverlap] is set). */
 @Composable
 internal fun EdgeLabelsLayer(
@@ -388,7 +406,7 @@ internal fun EdgeLabelsLayer(
                             anchor.point.y.toFloat() + textOffset.y
                         )
                     )
-                    val placementHere = if (EdgeContentPosition.MIDDLE == placement.position) middleLabelPlacement else endLabelPlacement
+                    val placementHere = labelPlacementOf(placement, layoutResult, endLabelPlacement, middleLabelPlacement)
                     if (EdgeLabelPlacement.ON_LINE == placementHere || 2 > route.size) {
                         onLine
                     } else {
