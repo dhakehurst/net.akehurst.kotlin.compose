@@ -348,11 +348,14 @@ internal fun EdgeLabelsLayer(
         Layout(
             content = {
                 edgeTextPlacements.forEach { placement ->
-                    val labelAlpha = edgeAlpha[placement.edgeId] ?: 1f
-                    if (placement.isMissing) {
-                        MissingEdgeContent(placement.edgeId)
-                    } else {
-                        EdgeLabel(placement, labelAlpha, if (placement.edgeId == highlightedEdgeId) highlightColor else null, onLabelHover)
+                    // Keyed by edge and position, so state remembered in a label stays with it when other labels come or go.
+                    key(placement.edgeId, placement.position) {
+                        val labelAlpha = edgeAlpha[placement.edgeId] ?: 1f
+                        if (placement.isMissing) {
+                            MissingEdgeContent(placement.edgeId)
+                        } else {
+                            EdgeLabel(placement, labelAlpha, if (placement.edgeId == highlightedEdgeId) highlightColor else null, onLabelHover)
+                        }
                     }
                 }
             }

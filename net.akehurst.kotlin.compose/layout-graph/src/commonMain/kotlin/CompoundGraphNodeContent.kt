@@ -108,9 +108,12 @@ internal fun PortLabels(
     Layout(
         content = {
             labels.forEach { (portId, _) ->
-                val alpha = nodeAlpha[portId] ?: 1f
-                Box(if (1f > alpha) Modifier.graphicsLayer(alpha = alpha) else Modifier) {
-                    state.portLabelContentById[portId]?.invoke()
+                // Keyed by port id, so state remembered in a label stays with it when other labels come or go.
+                key(portId) {
+                    val alpha = nodeAlpha[portId] ?: 1f
+                    Box(if (1f > alpha) Modifier.graphicsLayer(alpha = alpha) else Modifier) {
+                        state.portLabelContentById[portId]?.invoke()
+                    }
                 }
             }
         },

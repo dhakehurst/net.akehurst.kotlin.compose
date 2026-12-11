@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -40,17 +41,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import net.akehurst.kotlin.compose.layout.graph.DEFAULT_MAX_ZOOM
 import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutViewState
 import net.akehurst.kotlin.compose.layout.graph.InitialViewPlacement
 import net.akehurst.kotlin.compose.layout.graph.applyPanAndZoomGesture
 import net.akehurst.kotlin.compose.layout.graph.drawEdgeSymbol
+import net.akehurst.kotlin.compose.layout.graph.effectiveMinZoom
 import net.akehurst.kotlin.compose.layout.graph.initialViewState
 import net.akehurst.kotlin.compose.layout.graph.routeAnchor
 import net.akehurst.kotlin.compose.layout.graph.zoomAboutPointer
-import net.akehurst.kotlin.compose.layout.graph.effectiveMinZoom
-import net.akehurst.kotlin.compose.layout.graph.DEFAULT_MAX_ZOOM
 import net.akehurst.kotlin.compose.layout.graph.zoomFactorFromScrollDelta
 import kotlin.math.roundToInt
 
@@ -219,25 +220,35 @@ fun LadderLayoutView(
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
                     .drawBehind { layoutPx?.let { drawLadder(it, rungContent, colors, style, config.tabCorner.toFloat()) } },
                 content = {
+                    // Each label is keyed by what it belongs to, so state remembered in a label stays with it
+                    // when other labels come or go.
                     railIds.forEach { id ->
-                        val header = state.railHeaderById[id]
-                        Box { if (header != null) header() else MissingContent("rail $id", colors) }
+                        key(RAIL_KEY, id) {
+                            val header = state.railHeaderById[id]
+                            Box { if (header != null) header() else MissingContent("rail $id", colors) }
+                        }
                     }
                     rungLabelSlots.forEach { slot ->
-                        if (slot.content == null) {
-                            MissingContent(slot.rungId, colors)
-                        } else {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                slot.content.texts.filter { it.position == slot.position }.forEach { it.content() }
+                        key(RUNG_KEY, slot.rungId, slot.position) {
+                            if (slot.content == null) {
+                                MissingContent(slot.rungId, colors)
+                            } else {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    slot.content.texts.filter { it.position == slot.position }.forEach { it.content() }
+                                }
                             }
                         }
                     }
                     groups.forEach { g ->
-                        val label = state.groupLabelById[g.id]
-                        Box { if (label != null) label() else MissingContent(g.id, colors) }
+                        key(GROUP_KEY, g.id) {
+                            val label = state.groupLabelById[g.id]
+                            Box { if (label != null) label() else MissingContent(g.id, colors) }
+                        }
                     }
                     parts.forEach { p ->
-                        Box { state.groupPartLabelById[p.id]?.invoke() }
+                        key(PART_KEY, p.id) {
+                            Box { state.groupPartLabelById[p.id]?.invoke() }
+                        }
                     }
                 }
             ) { measurables, _ ->
@@ -285,6 +296,12 @@ fun LadderLayoutView(
         }
     }
 }
+
+// Kinds of label, in the keys of the labels' composition groups: ids of different kinds may be equal.
+private const val RAIL_KEY = "rail"
+private const val RUNG_KEY = "rung"
+private const val GROUP_KEY = "group"
+private const val PART_KEY = "part"
 
 private data class RungLabelSlot(val rungId: String, val position: EdgeContentPosition, val content: GraphLayoutEdgeContent?)
 
