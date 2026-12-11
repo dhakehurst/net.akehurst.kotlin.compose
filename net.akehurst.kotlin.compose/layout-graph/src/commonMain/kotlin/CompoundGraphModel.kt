@@ -131,9 +131,20 @@ internal fun GraphLayoutEdgeSymbol.widthAcross(): Double =
 data class GraphLayoutEdgeText(
     /** Where along the edge the text goes. */
     val position: EdgeContentPosition = EdgeContentPosition.MIDDLE,
+    /**
+     * Identifies the text among the texts at the same [position] of its edge, so state remembered in its [content]
+     * stays with it when another text there is added or removed. The label's string will do, for example
+     * `id = "car 1"`; if it changes, the state starts again. Use a stable id (such as the model element's) to keep
+     * state across such changes. When null the text object itself is used, which keeps the state as long as the
+     * caller keeps the same [GraphLayoutEdgeText] object.
+     */
+    val id: String? = null,
     /** The text's Compose content, measured and placed by the view. */
     val content: @Composable () -> Unit
 )
+
+/** What a text's composition is keyed by among the texts at its position: its [GraphLayoutEdgeText.id], or itself. */
+internal val GraphLayoutEdgeText.compositionKey: Any get() = id ?: this
 
 /**
  * Caller-facing edge rendering description.
