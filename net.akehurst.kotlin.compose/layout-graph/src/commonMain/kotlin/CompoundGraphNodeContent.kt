@@ -310,17 +310,20 @@ internal fun NodeContent(
                     Layout(
                         content = {
                             childNodes.forEach { childNode ->
-                                NodeContent(
-                                    node = childNode,
-                                    state = state,
-                                    layoutResult = layoutResult,
-                                    portsByHostId = portsByHostId,
-                                    nodeCoordinatesById = nodeCoordinatesById,
-                                    onChildHostMeasured = onChildHostMeasured,
-                                    onContentMeasured = onContentMeasured,
-                                    nodeAlpha = nodeAlpha,
-                                    reportMetricsFor = reportMetricsFor,
-                                )
+                                // Keyed by node id, so state remembered in a node's content stays with that node when others come or go.
+                                key(childNode.nodeId) {
+                                    NodeContent(
+                                        node = childNode,
+                                        state = state,
+                                        layoutResult = layoutResult,
+                                        portsByHostId = portsByHostId,
+                                        nodeCoordinatesById = nodeCoordinatesById,
+                                        onChildHostMeasured = onChildHostMeasured,
+                                        onContentMeasured = onContentMeasured,
+                                        nodeAlpha = nodeAlpha,
+                                        reportMetricsFor = reportMetricsFor,
+                                    )
+                                }
                             }
                         },
                         measurePolicy = withoutIntrinsicSize(composeLayout(node.nodeId, childNodes, contentOriginX, contentOriginY, onContentMeasured))
