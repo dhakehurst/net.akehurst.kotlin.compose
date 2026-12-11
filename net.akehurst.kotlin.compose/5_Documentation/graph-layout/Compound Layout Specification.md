@@ -335,7 +335,8 @@ data class GraphLayoutEdgeSymbol(
 
 data class GraphLayoutEdgeText(
     val position: EdgeContentPosition = EdgeContentPosition.MIDDLE,
-    val id: String? = null,         // keeps remembered state with this text among texts at the same position; null: the text object
+    val id: String? = null,         // keeps remembered state with this text among texts at the same position; null: the text itself
+                                    // (equals: same position and content lambda); give an id when texts are made inside a composable
     val content: @Composable () -> Unit
 )
 

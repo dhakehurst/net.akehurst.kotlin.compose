@@ -135,8 +135,11 @@ data class GraphLayoutEdgeText(
      * Identifies the text among the texts at the same [position] of its edge, so state remembered in its [content]
      * stays with it when another text there is added or removed. The label's string will do, for example
      * `id = "car 1"`; if it changes, the state starts again. Use a stable id (such as the model element's) to keep
-     * state across such changes. When null the text object itself is used, which keeps the state as long as the
-     * caller keeps the same [GraphLayoutEdgeText] object.
+     * state across such changes. When null the text itself is the key, compared with `equals`: the state is kept
+     * while the caller passes the same (or an equal) text, that is the same [position] and the same [content]
+     * lambda instance. Give an id when the texts are created inside a composable, for example in a loop: Compose may
+     * reuse a lambda instance by its place in the loop, so after an earlier text is removed the state could follow
+     * the lambda to another text.
      */
     val id: String? = null,
     /** The text's Compose content, measured and placed by the view. */
