@@ -587,17 +587,20 @@ private fun CompoundGraphLayoutViewContent(
                 Layout(
                     content = {
                         rootNodes.forEach { node ->
-                            NodeContent(
-                                node = node,
-                                state = state,
-                                layoutResult = layoutResult,
-                                portsByHostId = portsByHost,
-                                nodeCoordinatesById = nodeCoordinatesById,
-                                onChildHostMeasured = onChildHostMeasured,
-                                onContentMeasured = onContentMeasured,
-                                nodeAlpha = drawn.nodeAlpha,
-                                reportMetricsFor = if (animating) null else targetLayout,
-                            )
+                            // Keyed by node id, so state remembered in a node's content stays with that node when others come or go.
+                            key(node.nodeId) {
+                                NodeContent(
+                                    node = node,
+                                    state = state,
+                                    layoutResult = layoutResult,
+                                    portsByHostId = portsByHost,
+                                    nodeCoordinatesById = nodeCoordinatesById,
+                                    onChildHostMeasured = onChildHostMeasured,
+                                    onContentMeasured = onContentMeasured,
+                                    nodeAlpha = drawn.nodeAlpha,
+                                    reportMetricsFor = if (animating) null else targetLayout,
+                                )
+                            }
                         }
                     },
                     measurePolicy = composeLayout("root", rootNodes, -globalToViewportOffsetX, -globalToViewportOffsetY, onContentMeasured)
