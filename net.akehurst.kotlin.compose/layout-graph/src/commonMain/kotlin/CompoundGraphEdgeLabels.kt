@@ -133,6 +133,9 @@ internal const val END_LABEL_LINE_GAP = 3f
 /** How many steps along its line a START or END label beside it may go when it does not slide. */
 private const val NEAR_END_ALONG_STEPS = 1
 
+/** How far along its route, as a part of the route's length, a label on its line may slide to keep off other lines. */
+private const val LINE_FREE_REACH = 0.25
+
 /** How many steps further out than just clear of its route a label beside its route may go. */
 private const val BESIDE_STEPS = 8
 
@@ -142,9 +145,9 @@ private const val BESIDE_STEPS = 8
  * A label [on its line][EdgeLabelPlacement.ON_LINE] goes at its usual centre unless there it overlaps a label placed
  * before it, one of [obstacles] (the nodes and container headers), a bend of its own route or one of the [segments]
  * of the other edges. Then it slides along its own route, in steps of [step], to the nearest centre where it overlaps
- * none of these. When there is none, the other edges are given up: it keeps its usual centre if that is free of the
- * rest, or slides to the nearest centre that is; where the route is too short for that (a short edge between two
- * nodes), it may also sit beside the route instead of on it. The bends are given up next, then the nodes; if a label
+ * none of these, at most a quarter of the route's length away. When there is none, the other edges are given up: it
+ * keeps its usual centre if that is free of the rest, or slides to the nearest centre that is; where the route is too
+ * short for that (a short edge between two nodes), it may also sit beside the route instead of on it. The bends are given up next, then the nodes; if a label
  * still finds no place it keeps its usual centre.
  *
  * A label [beside its line][EdgeLabelPlacement.BESIDE_LINE] takes the first of [besideCandidates] where it overlaps
@@ -216,9 +219,12 @@ internal fun placeEdgeLabels(
         val maxK = (length / safeStep).toInt() + 1
         // Places in order of preference: on the route, nearest first; then beside it, closest to it first
         // (up to [BESIDE_STEPS] steps further out than just clear of the line).
+        // On its line only, at most [LINE_FREE_REACH] of the route's length from its usual centre: a label that slides
+        // off other lines stays near where it belongs.
+        val lineFreeK = (LINE_FREE_REACH * length / safeStep).toInt()
         fun candidates(onLineOnly: Boolean = false): Sequence<Offset> = sequence {
             for (out in -1..(if (onLineOnly) -1 else BESIDE_STEPS)) {
-                for (k in 0..maxK) {
+                for (k in 0..(if (onLineOnly) lineFreeK else maxK)) {
                     for (sign in if (k == 0) intArrayOf(1) else intArrayOf(1, -1)) {
                         val d = d0 + sign * k * safeStep
                         if (d < 0.0 || d > length) continue

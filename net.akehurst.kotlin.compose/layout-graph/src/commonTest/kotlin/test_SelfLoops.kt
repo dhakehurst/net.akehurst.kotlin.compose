@@ -127,6 +127,39 @@ class test_SelfLoops {
         }
     }
 
+    @Test
+    fun loop_side_counts_routes_not_their_pieces() {
+        // Right of A one route zigzags through where a loop would go (five pieces); left of A two straight routes pass;
+        // above and below A one straight route each. The loop takes the right: one route, the fewest, on the first side.
+        val a = OrthogonalEdgeRouter.Rect(0.0, 0.0, 100.0, 50.0)
+        val far = OrthogonalEdgeRouter.Rect(1000.0, 1000.0, 1010.0, 1010.0)
+        fun p(x: Double, y: Double) = GraphPoint(x, y)
+        val routes = mapOf(
+            "zigzag" to listOf(p(110.0, -100.0), p(110.0, 20.0), p(120.0, 20.0), p(120.0, 30.0), p(110.0, 30.0), p(110.0, 200.0)),
+            "left1" to listOf(p(-10.0, -100.0), p(-10.0, 200.0)),
+            "left2" to listOf(p(-15.0, -100.0), p(-15.0, 200.0)),
+            "above" to listOf(p(-200.0, -10.0), p(300.0, -10.0)),
+            "below" to listOf(p(-200.0, 60.0), p(300.0, 60.0))
+        )
+        val others = routes.keys.map { RouterEdge(it, "F", "F") }
+        val loop = RouterEdge("aa", "A", "A")
+        val placed = SelfLoopPlacer(12.0, 8.0).place(listOf(loop), others, routes, mapOf("A" to a, "F" to far), { n, o -> n == o })
+        val route = assertNotNull(placed["aa"])
+        assertTrue(route.all { 100.0 <= it.x }, "loop on A's right side: $route")
+    }
+
+    @Test
+    fun loop_keeps_room_for_its_end_symbol_when_spread() {
+        // An arrowhead 14 dp long at the loop's target end: like any edge, its last segment must keep that plus the gap.
+        val router = OrthogonalEdgeRouter()
+        val keepOuts = mutableMapOf<String, OrthogonalEdgeRouter.KeepOut>()
+        val loop = RouterEdge("aa", "A", "A", targetEndLength = 14.0)
+        router.selfLoopRoutes(listOf(RouterNode("A", 0.0, 0.0, 100.0, 50.0, null)), listOf(loop), emptyList(), emptyMap(), keepOutById = keepOuts)
+        val keepOut = assertNotNull(keepOuts["aa"])
+        assertEquals(0.0, keepOut.sourceEndLength)
+        assertEquals(14.0 + router.endSymbolGap, keepOut.targetEndLength)
+    }
+
     /** Whether segments [s] and [t] (one horizontal, one vertical) cross. */
     private fun crosses(s: Pair<GraphPoint, GraphPoint>, t: Pair<GraphPoint, GraphPoint>): Boolean {
         val (h, v) = if (1e-6 > abs(s.first.y - s.second.y)) s to t else t to s

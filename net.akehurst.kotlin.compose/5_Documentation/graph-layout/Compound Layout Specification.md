@@ -362,7 +362,7 @@ View options of `CompoundGraphLayoutView` (all default to the earlier look and b
   until the user pans or zooms.
 - `options.avoidLabelOverlap: Boolean = true` — an edge label on its line that would overlap an earlier edge label, a
   node, a container header, a bend of its own edge or another edge's line slides along its own edge to the nearest
-  place where it overlaps none of these. Where there is none, the other edges' lines are given up first (it stays where
+  place where it overlaps none of these, at most a quarter of the edge's length away. Where there is none, the other edges' lines are given up first (it stays where
   it was if that is otherwise free); on an edge too short for that it may sit beside the line instead. A bend is given
   up next, then the nodes; a label that still finds no place stays where it was. Labels that do not overlap are not moved. A label
   beside its line moves as described under `endLabelPlacement`. The layout does not reserve space for labels, so in a
@@ -556,7 +556,7 @@ Region routing refinement:
 - (historical) region containers used to opt out of boundary routing with `routeBoundary = false`. Boundary points are no longer added (§13, Q2), so the option was removed in 2.4.10.
 
 ### 7.3 Edge handling rules
-- self-loops should be local and readable. A self loop (source and target the same node) is a small rectangular loop out of one side of its node and back, with all routings: on a side that has no other node within the loop, then the side that the fewest other routes pass through, then the one with the fewest other edge ends (on ties right, left, bottom, top). Several loops on a node nest, each `edgeSpacing` further out. A self loop's MIDDLE label goes beside the loop, whatever `middleLabelPlacement` says. A self loop of a node hidden in a collapsed container is hidden too.
+- self-loops should be local and readable. A self loop (source and target the same node) is a small rectangular loop out of one side of its node and back, with all routings: on a side that has no other node within the loop, then the side that the fewest other routes pass through (not counting edges of the node itself), then the one with the fewest other edge ends (on ties right, left, bottom, top). Several loops on a node nest, each `edgeSpacing` further out. A self loop's MIDDLE label goes beside the loop, whatever `middleLabelPlacement` says. A self loop of a node hidden in a collapsed container is hidden too.
 - `RECTILINEAR` and `BUS`: two edges that leave (or enter) a node at the same point, run together and then turn opposite ways, leave through the sides they turn towards instead, when the node side is small (shorter than four router margins, for example a decision diamond) or the edge's other end lies wholly beyond the side it turns towards (any size of node). The new route is searched for near the old one and taken when it costs at most one bend more and crosses no more edges. Ends with a fixed side (side rules, ports) keep it; with `BUS`, a split end keeps clear of the buses on its new side.
 - long edges should use dummy nodes
 - internal edges should stay inside the container if possible

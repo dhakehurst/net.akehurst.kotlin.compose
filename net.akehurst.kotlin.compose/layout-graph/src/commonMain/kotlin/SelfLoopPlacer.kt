@@ -61,7 +61,7 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
             rectById[e.sourceId]?.let { sideLeft(it, r.first(), r[1]) }?.let { count(e.sourceId to it) }
             rectById[e.targetId]?.let { sideLeft(it, r.last(), r[r.size - 2]) }?.let { count(e.targetId to it) }
         }
-        val segments = others.flatMap { e -> routes[e.id].orEmpty().zipWithNext() }
+        val passing = others.mapNotNull { e -> routes[e.id]?.takeIf { 2 <= it.size }?.let { e to it.zipWithNext() } }
         val result = mutableMapOf<String, List<GraphPoint>>()
         val loopsByNode = loops.filter { it.sourceId == it.targetId }.groupBy { it.sourceId }
         loopsByNode.keys.sorted().forEach { nodeId ->
@@ -72,7 +72,7 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
             val side = LOOP_SIDES.sortedWith(
                 compareBy(
                     { side -> obstacles.any { o -> overlaps(loopArea(r, side, sorted.size), o) } },
-                    { side -> loopArea(r, side, sorted.size).let { area -> segments.count { (a, b) -> overlaps(area, segmentBox(a, b)) } } },
+                    { side -> routesThrough(loopArea(r, side, sorted.size), nodeId, passing) },
                     { side -> endsByNodeSide[nodeId to side] ?: 0 }
                 )
             ).first()
@@ -96,6 +96,15 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
         val m = margin / 2.0
         return LoopRect(pts.minOf { it.x } - m, pts.minOf { it.y } - m, pts.maxOf { it.x } + m, pts.maxOf { it.y } + m)
     }
+
+    /**
+     * How many of the [passing] routes go through [area], leaving out those with an end on [nodeId] (they count as
+     * ends on its sides instead).
+     */
+    private fun routesThrough(area: LoopRect, nodeId: String, passing: List<Pair<RouterEdge, List<Pair<GraphPoint, GraphPoint>>>>): Int =
+        passing.count { (e, segments) ->
+            nodeId != e.sourceId && nodeId != e.targetId && segments.any { (a, b) -> overlaps(area, segmentBox(a, b)) }
+        }
 
     /** The box of the segment from [a] to [b] (a line, so zero wide or high). */
     private fun segmentBox(a: GraphPoint, b: GraphPoint) = LoopRect(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y))
