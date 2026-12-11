@@ -419,8 +419,8 @@ Since 2.4.10:
   horizontal line hops (with `DIRECT` routing, the flatter one; for equally steep lines, the edge drawn later). Only
   real crossings get a hop: not lines that end on another line (bus branches, edges ending on edges), touch it at a
   bend or lie on top of it (a shared bus line); nor a hop that would not fit on its segment or would come within
-  the end symbol's length of the route's end. Hops closer together than `lineCrossingSize` merge into one flat-topped
-  hop. Hops are part of the line, so dashes and the label-hover highlight follow them. They are computed from the
+  the end symbol's length of the route's end. Hops on one segment with less than three quarters of `lineCrossingSize` of
+  straight line between them merge into one flat-topped hop. Hops are part of the line, so dashes and the label-hover highlight follow them. They are computed from the
   drawn routes once per layout (again on each frame of a relayout transition), not on pan or zoom.
 - `options.junctionDots: Boolean = false` — with `BUS` routing, a dot (twice the line width in radius, in the
   line colour of the bus's first edge) at each point where the lines of a bus really join: a bend of a bus route

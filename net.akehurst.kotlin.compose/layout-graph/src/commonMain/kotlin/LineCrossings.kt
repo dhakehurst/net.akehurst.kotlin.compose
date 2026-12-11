@@ -31,8 +31,9 @@ import kotlin.math.sqrt
  * (see [CompoundGraphLayoutOptions.lineCrossings]).
  *
  * Of two crossing lines, the more horizontal one hops over the other; when both are equally steep, the edge
- * drawn later hops. Hops that would be closer together than [CompoundGraphLayoutOptions.lineCrossingSize] merge
- * into one longer hop over all those lines.
+ * drawn later hops. Hops on one segment with less than three quarters of
+ * [CompoundGraphLayoutOptions.lineCrossingSize] of straight line between them merge into one longer hop over all
+ * those lines.
  */
 enum class LineCrossingStyle {
     /** No mark: the lines cross as they are. */

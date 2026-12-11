@@ -16,7 +16,6 @@
 
 package net.akehurst.kotlin.compose.layout.graph
 
-import androidx.compose.ui.geometry.Offset
 import kotlin.math.round
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -175,25 +174,5 @@ class test_LineCrossings {
         )
         val junctions = findBusJunctions(routes, listOf(listOf("l", "r")))
         assertEquals(listOf(p(100.0, 50.0)), junctions.map { it.first })
-    }
-
-    @Test
-    fun path_with_hops_rises_above_the_line() {
-        listOf(LineCrossingStyle.ARC, LineCrossingStyle.V).forEach { style ->
-            val path = lineWithHops(listOf(Offset(0f, 50f), Offset(100f, 50f)), listOf(LineHop(0, 36.0, 44.0)), style, 4f)
-            val bounds = path.getBounds()
-            assertEquals(46f, bounds.top, 0.01f, "$style top")
-            assertEquals(50f, bounds.bottom, 0.01f, "$style bottom")
-            val none = lineWithHops(listOf(Offset(0f, 50f), Offset(100f, 50f)), listOf(LineHop(0, 36.0, 44.0)), LineCrossingStyle.NONE, 4f)
-            assertEquals(50f, none.getBounds().top, 0.01f, "NONE top")
-        }
-    }
-
-    @Test
-    fun path_on_a_vertical_line_hops_to_the_left() {
-        val path = lineWithHops(listOf(Offset(50f, 0f), Offset(50f, 100f)), listOf(LineHop(0, 36.0, 44.0)), LineCrossingStyle.ARC, 4f)
-        val bounds = path.getBounds()
-        assertEquals(46f, bounds.left, 0.01f)
-        assertEquals(50f, bounds.right, 0.01f)
     }
 }

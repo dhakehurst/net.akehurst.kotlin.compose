@@ -72,8 +72,8 @@ data class CompoundGraphLayoutOptions(
      * junctions: [LineCrossingStyle.NONE] (the default) not at all, [LineCrossingStyle.ARC] or
      * [LineCrossingStyle.V] by a small hop of one line over the other. The more horizontal line hops (for
      * equally steep lines, the edge drawn later); lines that only touch, end on another line or lie on top of
-     * each other (a shared bus line) get no hop, nor does a line within its end symbol's length of its end. Hops
-     * closer together than [lineCrossingSize] merge into one.
+     * each other (a shared bus line) get no hop, nor does a line within its end symbol's length of its end. Hops on
+     * one segment with less than three quarters of [lineCrossingSize] of straight line between them merge into one.
      */
     val lineCrossings: LineCrossingStyle = LineCrossingStyle.NONE,
     /** Half the width, and the height, of a hop drawn for [lineCrossings]. It zooms with the diagram. */
