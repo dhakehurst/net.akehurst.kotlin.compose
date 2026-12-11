@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
@@ -73,15 +74,13 @@ class test_EdgeHighlightOnLabelHover {
         }
     }
 
-    private fun highlightPixels(img: BufferedImage): Int {
+    private fun highlightPixels(img: BufferedImage): Set<Pair<Int, Int>> {
         val argb = highlight.toArgb()
         fun close(v: Int) = listOf(16, 8, 0).all { 40 >= abs(((v shr it) and 0xFF) - ((argb shr it) and 0xFF)) }
-        return (0 until img.width).sumOf { x -> (0 until img.height).count { y -> close(img.getRGB(x, y)) } }
+        return (0 until img.width).flatMap { x -> (0 until img.height).filter { y -> close(img.getRGB(x, y)) }.map { y -> x to y } }.toSet()
     }
 
-    @Test
-    fun hovering_a_label_highlights_its_edge() = runComposeUiTest {
-        val s = state()
+    private fun ComposeUiTest.showGraph(s: GraphLayoutCompoundGraphState) {
         setContent {
             Box(Modifier.testTag("root").fillMaxSize().background(Color.White)) {
                 CompoundGraphLayoutView(
@@ -91,18 +90,67 @@ class test_EdgeHighlightOnLabelHover {
             }
         }
         waitForGraphLayout()
-        val before = highlightPixels(onNodeWithTag("root").captureToImage().toAwtImage())
-        assertEquals(0, before, "highlight drawn before any hover")
+    }
 
-        onNodeWithTag("label-e1", useUnmergedTree = true).performMouseInput { moveTo(center) }
+    private fun ComposeUiTest.hoverLabel(edgeId: String): Set<Pair<Int, Int>> {
+        onNodeWithTag("label-$edgeId", useUnmergedTree = true).performMouseInput { moveTo(center) }
         waitForIdle()
         val img = onNodeWithTag("root").captureToImage().toAwtImage()
-        ImageIO.write(img, "png", File(outDir, "hover-e1.png"))
+        ImageIO.write(img, "png", File(outDir, "hover-$edgeId.png"))
+        return highlightPixels(img)
+    }
+
+    private fun ComposeUiTest.shownHighlight() = highlightPixels(onNodeWithTag("root").captureToImage().toAwtImage())
+
+    @Test
+    fun hovering_a_label_highlights_its_edge() = runComposeUiTest {
+        showGraph(state())
+        assertEquals(0, shownHighlight().size, "highlight drawn before any hover")
+
+        val e1 = hoverLabel("e1")
         // A halo along e1 (at least 50 dp long and a few dp wide), behind its label too.
-        assertTrue(200 < highlightPixels(img), "no highlight after hovering e1's label")
+        assertTrue(200 < e1.size, "no highlight after hovering e1's label")
+        val e2 = hoverLabel("e2")
+        assertTrue(200 < e2.size, "no highlight after hovering e2's label")
+        // Both edges start at A, so the halos share a little near A; if both edges were lit each time,
+        // the two pictures would be the same.
+        assertTrue(200 < (e1 - e2).size, "hovering e1's label also lit e2")
+        assertTrue(200 < (e2 - e1).size, "hovering e2's label also lit e1")
 
         onNodeWithTag("root").performMouseInput { moveTo(Offset(1f, 1f)) }
         waitForIdle()
-        assertEquals(0, highlightPixels(onNodeWithTag("root").captureToImage().toAwtImage()), "highlight stays after the pointer left")
+        assertEquals(0, shownHighlight().size, "highlight stays after the pointer left")
+    }
+
+    @Test
+    fun a_removed_edge_does_not_come_back_highlighted() = runComposeUiTest {
+        val s = state()
+        showGraph(s)
+        assertTrue(200 < hoverLabel("e2").size, "no highlight after hovering e2's label")
+
+        // e2 goes, with its label under the pointer. Its label is the last one, so no other label takes its
+        // place: no pointer Exit reaches the hover handler.
+        val e2 = s.root.edges.getValue("e2")
+        runOnIdle { s.root.edges.remove("e2") }
+        waitForGraphLayout()
+        onNodeWithTag("root").performMouseInput { moveTo(Offset(1f, 1f)) }
+        waitForIdle()
+        runOnIdle { s.root.edges["e2"] = e2 }
+        waitForGraphLayout()
+        assertEquals(0, shownHighlight().size, "e2 highlighted again after it was removed and added back")
+    }
+
+    @Test
+    fun an_edge_whose_labels_are_removed_is_not_left_highlighted() = runComposeUiTest {
+        val s = state()
+        showGraph(s)
+        assertTrue(200 < hoverLabel("e2").size, "no highlight after hovering e2's label")
+
+        // e2 stays but loses its texts, with its label under the pointer: no pointer Exit reaches the label.
+        runOnIdle { s.addEdgeContent("e2", GraphLayoutEdgeContent()) }
+        waitForGraphLayout()
+        onNodeWithTag("root").performMouseInput { moveTo(Offset(1f, 1f)) }
+        waitForIdle()
+        assertEquals(0, shownHighlight().size, "e2 still highlighted after its labels were removed")
     }
 }

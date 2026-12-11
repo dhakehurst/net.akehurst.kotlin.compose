@@ -224,9 +224,9 @@ private fun CompoundGraphLayoutViewContent(
     val edgeEndSymbols = state.edgeContentById
         .filterValues { null != it.startSymbol || null != it.endSymbol }
         .mapValues { (_, content) -> GraphLayoutEdgeContent(startSymbol = content.startSymbol, endSymbol = content.endSymbol) }
-    // Kept across changes to the graph, like the port label sizes; only edges still in the graph are passed on.
     // The edge whose label the pointer is over: it and its labels are highlighted.
     var hoveredLabelEdgeId by remember(state.id) { mutableStateOf<String?>(null) }
+    // Kept across changes to the graph, like the port label sizes; only edges still in the graph are passed on.
     var measuredEndLabelSizes by remember(state.id) { mutableStateOf<Map<String, EdgeEndLabelSizes>>(emptyMap()) }
     val layoutInputs = LayoutInputs(
         model, state.routing, measuredContainerMetrics, measuredContentSizes, density, portLabelSizes, edgeEndSymbols,
@@ -532,6 +532,15 @@ private fun CompoundGraphLayoutViewContent(
                     )
                 }
             }
+        }
+    }
+    // A label that goes away (its edge removed, or its texts) takes no pointer Exit with it, so the hover
+    // would stay on, and come back if the edge or its texts are added again: clear it here.
+    val labelledEdgeIds = edgeTextPlacements.filterNot { it.isMissing }.mapTo(mutableSetOf()) { it.edgeId }
+    LaunchedEffect(labelledEdgeIds) {
+        val hovered = hoveredLabelEdgeId
+        if (null != hovered && hovered !in labelledEdgeIds) {
+            hoveredLabelEdgeId = null
         }
     }
 
