@@ -183,6 +183,9 @@ internal fun drawEdgeSymbol(
     }
 }
 
+/** Radius of a bus junction dot, in line widths. */
+private const val JUNCTION_DOT_RADIUS_FACTOR = 2f
+
 /** How much wider, in dp, the highlight halo under an edge is than its line. */
 private const val EDGE_HIGHLIGHT_EXTRA_WIDTH = 6f
 
@@ -210,6 +213,14 @@ internal fun DrawScope.drawGraphEdges(
     outlineById: Map<String, NodeOutline> = emptyMap(),
     /** The edge to draw a [CompoundGraphLayoutColors.edgeHighlight] halo under, if any. */
     highlightedEdgeId: String? = null,
+    /** How crossings of edge lines are marked; see [CompoundGraphLayoutOptions.lineCrossings]. */
+    lineCrossings: LineCrossingStyle = LineCrossingStyle.NONE,
+    /** Half width and height of a hop; see [CompoundGraphLayoutOptions.lineCrossingSize]. */
+    lineCrossingSize: Dp = DEFAULT_LINE_CROSSING_SIZE,
+    /** Whether bus junctions get a dot; see [CompoundGraphLayoutOptions.junctionDots]. */
+    junctionDots: Boolean = false,
+    /** Keeps the hops and junctions of the last drawn routes, so panning and zooming do not compute them again. */
+    crossingCache: LineCrossingCache = LineCrossingCache(),
 ) {
     // Draw tessellation separators once per tessellated graph to avoid doubled region borders.
     tessellationDividers.forEach { (start, end) ->
@@ -337,25 +348,39 @@ internal fun DrawScope.drawGraphEdges(
         }
     }
 
-    sortedEdgeIds.forEach { edgeId ->
-        val clippedRoute = clippedRoutes[edgeId] ?: return@forEach
+    val drawRoutes = sortedEdgeIds.mapNotNull { edgeId ->
+        val clippedRoute = clippedRoutes[edgeId] ?: return@mapNotNull null
         val onEdges = layoutResult.edgeEndsOnEdgesByEdgeId[edgeId]
-        val drawRoute = if (state.routing == EdgeRouting.DIRECT) {
+        edgeId to if (state.routing == EdgeRouting.DIRECT) {
             withEndGaps(clippedRoute, directEdgeEndGap.toPx().toDouble(), atStart = null == onEdges?.source, atEnd = null == onEdges?.target)
         } else {
             clippedRoute
         }
+    }.toMap()
+    val hopSize = lineCrossingSize.toPx()
+    val crossings = crossingCache.marks(
+        drawRoutes = drawRoutes,
+        drawOrder = sortedEdgeIds,
+        hopSize = if (LineCrossingStyle.NONE == lineCrossings) 0.0 else hopSize.toDouble(),
+        endClearance = { edgeId ->
+            val content = edgeContentById[edgeId]
+            ((content?.startSymbol?.lengthAlong() ?: 0.0) * density) to ((content?.endSymbol?.lengthAlong() ?: 0.0) * density)
+        },
+        buses = if (junctionDots) layoutResult.edgeBuses.map { it.edgeIds } else emptyList(),
+    )
+
+    sortedEdgeIds.forEach { edgeId ->
+        val drawRoute = drawRoutes[edgeId] ?: return@forEach
 
         val edgeContent = edgeContentById[edgeId]
         val edgeAlpha = edgeAlpha[edgeId] ?: 1f
         if (drawRoute.size >= 2) {
-            val path = Path().apply {
-                drawRoute.forEachIndexed { index, point ->
-                    val x = (point.x + globalToViewportOffsetX).toFloat()
-                    val y = (point.y + globalToViewportOffsetY).toFloat()
-                    if (0 == index) moveTo(x, y) else lineTo(x, y)
-                }
-            }
+            val path = lineWithHops(
+                points = drawRoute.map { Offset((it.x + globalToViewportOffsetX).toFloat(), (it.y + globalToViewportOffsetY).toFloat()) },
+                hops = crossings.hopsByEdgeId[edgeId] ?: emptyList(),
+                style = lineCrossings,
+                hopSize = hopSize,
+            )
             if (edgeId == highlightedEdgeId) {
                 val halo = (edgeContent?.lineWidth ?: GraphLayoutEdgeContent.DEFAULT_LINE_WIDTH) + EDGE_HIGHLIGHT_EXTRA_WIDTH
                 drawPath(path = path, color = colors.edgeHighlight, alpha = edgeAlpha, style = Stroke(width = halo.dp.toPx()))
@@ -417,6 +442,17 @@ internal fun DrawScope.drawGraphEdges(
                 }
             }
         }
+    }
+
+    // Junction dots, over the bus lines, in the line colour of the bus's first edge.
+    crossings.junctions.forEach { (point, edgeId) ->
+        val edgeContent = edgeContentById[edgeId]
+        drawCircle(
+            color = edgeContent?.lineColor ?: colors.edgeLine,
+            radius = (edgeContent?.lineWidth ?: GraphLayoutEdgeContent.DEFAULT_LINE_WIDTH).dp.toPx() * JUNCTION_DOT_RADIUS_FACTOR,
+            center = Offset((point.x + globalToViewportOffsetX).toFloat(), (point.y + globalToViewportOffsetY).toFloat()),
+            alpha = edgeAlpha[edgeId] ?: 1f,
+        )
     }
 
     // Overlays: drawn once, after all the edges.

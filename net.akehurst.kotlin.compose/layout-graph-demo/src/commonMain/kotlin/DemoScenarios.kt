@@ -877,6 +877,35 @@ object DemoScenarios {
     )
 
     /**
+     * Lines that cross other lines without joining them, and a bus whose lines really join: generalisations of
+     * Vehicle on a bus, and associations and a dependency that cross the bus. Shows the view's line crossing
+     * marks and bus junction dots (the demo's "Line crossings" and "Junction dots" settings).
+     */
+    val lineCrossings = DemoScenario(
+        id = "line_crossings",
+        title = "Line crossings and bus junctions",
+        routing = EdgeRouting.BUS,
+        nodes = listOf("Garage", "Insurer", "Driver", "Car", "Truck", "Bike", "Vehicle").map { name ->
+            DemoNode(name, content = { Class(name) })
+        },
+        edges = listOf("Car", "Truck", "Bike").map { child ->
+            DemoEdge(
+                "e_lc_gen_$child", child, "Vehicle",
+                content = GraphLayoutEdgeContent(endSymbol = openTriangleHead(umlStroke)), busGroup = "generalisation"
+            )
+        } + listOf(
+            // A ring of associations between two layers: however the nodes are ordered, some lines cross.
+            "Garage" to "Car", "Garage" to "Bike", "Insurer" to "Car", "Insurer" to "Truck", "Driver" to "Truck", "Driver" to "Bike",
+        ).map { (from, to) ->
+            DemoEdge(
+                "e_lc_${from}_$to".lowercase(), from, to,
+                content = GraphLayoutEdgeContent(endSymbol = arrowHead(umlStroke), lineDash = if ("Insurer" == from) listOf(6f, 4f) else null),
+                busGroup = "association"
+            )
+        }
+    )
+
+    /**
      * A UML communication diagram: messages between objects, numbered, and a message an object sends to itself, drawn
      * as a small loop with its label beside it.
      */
@@ -987,7 +1016,8 @@ object DemoScenarios {
         umlClassVehicles,
         umlClassCompartments,
         umlClassVehiclesBus,
-        umlCommunicationSelfMessages
+        umlCommunicationSelfMessages,
+        lineCrossings
     )
 
     /**

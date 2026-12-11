@@ -137,7 +137,7 @@ fun CompoundGraphLayoutView(
      * layout, until the user pans or zooms. It is done again for a new [state] id.
      */
     initialView: InitialViewPlacement = InitialViewPlacement.AS_GIVEN,
-    /** Label placement, edge end gap, relayout behaviour and zoom range; see [CompoundGraphLayoutOptions]. */
+    /** Label placement, edge end gap, relayout behaviour, zoom range and line crossing marks; see [CompoundGraphLayoutOptions]. */
     options: CompoundGraphLayoutOptions = CompoundGraphLayoutOptions(),
     /**
      * Shown, centred in the view, while the first layout of [state] is computed. The layout runs off the
@@ -159,7 +159,7 @@ fun CompoundGraphLayoutView(
             options.avoidLabelOverlap, options.endLabelPlacement, options.middleLabelPlacement, options.endLabelWithoutRoom,
             options.directEdgeEndGap, layingOutPlaceholder, options.focusNodeId,
             options.relayoutAnimationMillis, options.stableRelayout, layoutErrorContent, onLayoutError,
-            options.minZoom, options.maxZoom,
+            options.minZoom, options.maxZoom, options.lineCrossings, options.lineCrossingSize, options.junctionDots,
         )
     }
 }
@@ -186,6 +186,9 @@ private fun CompoundGraphLayoutViewContent(
     onLayoutError: (Throwable) -> Unit,
     minZoom: Float?,
     maxZoom: Float,
+    lineCrossings: LineCrossingStyle,
+    lineCrossingSize: Dp,
+    junctionDots: Boolean,
 ) {
     // What the layout reads of the graph, copied again after each change to it (the graph holds Compose state).
     // The graph is read outside the composition: a caller may build an equal graph in each composition, and
@@ -340,6 +343,8 @@ private fun CompoundGraphLayoutViewContent(
             )
     }
 
+    // Hops and junction dots of the routes drawn last, kept while the view pans and zooms.
+    val crossingCache = remember(state.id) { LineCrossingCache() }
     val sortedEdgeIds = remember(layoutResult) {
         layoutResult.edgeRoutesByEdgeId.keys.sorted()
     }
@@ -636,6 +641,10 @@ private fun CompoundGraphLayoutViewContent(
                         outlineById = outlineById,
                         colors = colors,
                         highlightedEdgeId = hoveredLabelEdgeId,
+                        lineCrossings = lineCrossings,
+                        lineCrossingSize = lineCrossingSize,
+                        junctionDots = junctionDots,
+                        crossingCache = crossingCache,
                     )
                 }
                 // ── Layer 3: Edge text overlays ───────────────────────────────────
