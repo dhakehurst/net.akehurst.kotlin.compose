@@ -3,8 +3,10 @@ package net.akehurst.kotlin.compose.layout.graph.demo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +33,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -848,6 +855,33 @@ object DemoScenarios {
         )
     )
 
+    /**
+     * UML classes whose attribute and operation compartments collapse and expand on a click. The compartments are
+     * plain Compose inside a leaf node ([ClassWithCompartments]); when a class changes size the view lays the
+     * diagram out again. Engine's attributes start collapsed.
+     */
+    val umlClassCompartments = DemoScenario(
+        id = "uml_class_compartments",
+        title = "UML class: collapsible compartments",
+        nodes = listOf(
+            DemoNode("Person", content = { ClassWithCompartments("Person", listOf("+ name: String"), listOf()) }),
+            DemoNode("Car", content = {
+                ClassWithCompartments(
+                    "Car",
+                    listOf("+ make: String", "+ model: String", "+ year: Int", "+ mileage: Int", "- vin: String", "- registration: String"),
+                    listOf("+ drive()", "+ park()")
+                )
+            }),
+            DemoNode("Engine", content = {
+                ClassWithCompartments("Engine", listOf("+ power: Int", "+ fuel: Fuel"), listOf("+ start()", "+ stop()"), attributesCollapsed = true)
+            }),
+        ),
+        edges = listOf(
+            DemoEdge("Owns", "Person", "Car", content = association("owner 1", "cars *")),
+            DemoEdge("CarEngine", "Car", "Engine", content = association("car 1", "engine 1")),
+        )
+    )
+
     /** A UML comment: a box with its top right corner folded over. */
     @Composable
     fun Comment(text: String) = Box(
@@ -909,7 +943,8 @@ object DemoScenarios {
         forkAndJoinLeftRight,
         edgesOnEdgesRectilinear,
         edgesOnEdgesDirect,
-        umlClassVehicles
+        umlClassVehicles,
+        umlClassCompartments
     )
 
     /**
@@ -979,6 +1014,65 @@ object DemoScenarios {
                 .padding(umlPadding)
         ) {
             children()
+        }
+    }
+
+    /**
+     * A UML class with its name, an attribute compartment and an operation compartment, in a [Column].
+     * A click on a compartment's marker (▾ open, ▸ closed) collapses or expands it; a collapsed compartment
+     * shows how many lines it hides. Test tags: `<name>.attributes` and `<name>.operations` on the markers.
+     */
+    @Composable
+    fun ClassWithCompartments(
+        name: String,
+        attributes: List<String>,
+        operations: List<String>,
+        attributesCollapsed: Boolean = false,
+        operationsCollapsed: Boolean = false
+    ) = Column(
+        modifier = Modifier
+            .width(IntrinsicSize.Max)
+            .background(umlFill)
+            .border(1.5.dp, umlStroke)
+    ) {
+        Text(
+            text = name,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(umlPadding),
+            style = MaterialTheme.typography.labelSmall,
+            color = umlStroke
+        )
+        Compartment("$name.attributes", attributes, attributesCollapsed)
+        Compartment("$name.operations", operations, operationsCollapsed)
+    }
+
+    @Composable
+    private fun Compartment(tag: String, lines: List<String>, initiallyCollapsed: Boolean) {
+        var collapsed by remember { mutableStateOf(initiallyCollapsed) }
+        HorizontalDivider(thickness = 1.dp, color = umlStroke)
+        Text(
+            text = if (collapsed) "▸ ${lines.size}" else "▾",
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(tag)
+                .clickable { collapsed = !collapsed }
+                .padding(horizontal = umlPadding),
+            style = MaterialTheme.typography.labelSmall,
+            color = umlAccent
+        )
+        if (!collapsed) {
+            lines.forEach { line ->
+                Text(
+                    text = line,
+                    modifier = Modifier.padding(horizontal = umlPadding),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = umlStroke,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+            Spacer(Modifier.height(2.dp))
         }
     }
 
