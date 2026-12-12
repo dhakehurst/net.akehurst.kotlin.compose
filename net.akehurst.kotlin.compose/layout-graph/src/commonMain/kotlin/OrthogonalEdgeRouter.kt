@@ -209,7 +209,7 @@ class OrthogonalEdgeRouter(
             keepOutById[edge.id] = keepOutOf(job)
         }
         rerouteCrossing(jobs, routes, scratch, graph.rectById.values, pollsById)
-        ends.splitForks(jobs, routes, scratch, keepOutById, pollsById)
+        ends.splitForks(jobs, routes, scratch, keepOutById)
         ends.clearFixedEnds(jobs, routes, scratch, keepOutById, pollsById)
         routes.putAll(selfLoopRoutes(nodes, loops.filter { it.sourceId in graph.rectById }, jobs.map { it.edge }, routes, fixed, keepOutById))
         val spreader = RouteSpreader(edgeSpacing, endSymbolGap)
