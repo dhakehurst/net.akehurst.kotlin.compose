@@ -108,16 +108,15 @@ internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, privat
      * done when the side is shorter than [SMALL_SIDE_MARGINS] times the margin, or when the edge's other end lies
      * wholly beyond the side it turns towards (at any size of node); the edges run together when their first piece is
      * longer than twice the margin. The new route is taken when it costs at most one bend more and crosses no more
-     * edges (it is searched for near the old route, in at most a few times the states of the edge's first search,
-     * [pollsById]); its job then replaces the old one in [jobs] and [keepOutById], so later steps keep the split.
-     * Ends with a fixed side (anchors, ports) and edges to a node inside the other keep theirs.
+     * edges (it is searched for only near the old route, see [nearOldRoute]); its job then replaces the old one in
+     * [jobs] and [keepOutById], so later steps keep the split. Ends with a fixed side (anchors, ports) and edges to a
+     * node inside the other keep theirs.
      */
     fun splitForks(
         jobs: MutableList<EndJob>,
         routes: MutableMap<String, List<GraphPoint>>,
         scratch: OrthogonalEdgeRouter.SearchScratch,
-        keepOutById: MutableMap<String, OrthogonalEdgeRouter.KeepOut>,
-        pollsById: Map<String, Int>
+        keepOutById: MutableMap<String, OrthogonalEdgeRouter.KeepOut>
     ) {
         val split = forkSplits(jobs, routes)
         if (split.isEmpty()) return
@@ -132,9 +131,9 @@ internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, privat
         split.keys.sorted().forEach { id ->
             val old = routes.getValue(id)
             val job = split.getValue(id)
-            scratch.pollLimit = OrthogonalEdgeRouter.REROUTE_POLL_FACTOR * (pollsById[id] ?: 0) + OrthogonalEdgeRouter.REROUTE_POLL_FACTOR
+            // The search is kept small by its region (near the old route), not by a limit on its states: a fixed side
+            // can take a few times the states of the first search, which was free to leave either way.
             val new = router.findPath(nearOldRoute(router, job, old), scratch, emptyList())
-            scratch.pollLimit = Int.MAX_VALUE
             val cheapEnough = 2 <= new.size && routeCost(new) <= routeCost(old) + router.bendCost + END_EPS
             val others = if (cheapEnough) othersNear(id, router.boundsOf(old + new)) else emptyList()
             if (cheapEnough && router.crossingCount(new, others) <= router.crossingCount(old, others)) {
