@@ -43,6 +43,12 @@ private const val SPLIT_REGION_MARGINS = 4.0
  */
 private const val SPLIT_POLL_FACTOR = 10
 
+/**
+ * The fewest states a split search may always take (see [RouteEndAdjuster.splitForks]), so that an edge whose first
+ * search was very short still gets a fair search for its split; a search of this size costs well under a millisecond.
+ */
+private const val SPLIT_MIN_POLLS = 1000
+
 /** An end of a route that leaves its node free (no anchor, not a port): the end, its first point and its node. */
 private class FreeEnd(val job: EndJob, val atSource: Boolean, val points: List<GraphPoint>) {
     val nodeId get() = if (atSource) job.edge.sourceId else job.edge.targetId
@@ -115,7 +121,8 @@ internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, privat
      * wholly beyond the side it turns towards (at any size of node); the edges run together when their first piece is
      * longer than twice the margin. The new route is taken when it costs at most one bend more and crosses no more
      * edges (it is searched for only near the old route, see [nearOldRoute], and takes at most [SPLIT_POLL_FACTOR]
-     * times the states of the edge's first search, [pollsById]; a search that needs more keeps the old route); its job
+     * times the states of the edge's first search, [pollsById], or [SPLIT_MIN_POLLS] if that is more; a search that
+     * needs more keeps the old route); its job
      * then replaces the old one in [jobs] and [keepOutById], so later steps keep the split. Ends with a fixed side (anchors, ports) and edges to a
      * node inside the other keep theirs.
      */
@@ -141,7 +148,7 @@ internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, privat
             val job = split.getValue(id)
             // The search is kept small by its region (near the old route). A fixed side can take a few times the states
             // of the first search, which was free to leave either way, so the limit on its states is only a safety bound.
-            scratch.pollLimit = SPLIT_POLL_FACTOR * (pollsById[id] ?: 0) + SPLIT_POLL_FACTOR
+            scratch.pollLimit = maxOf(SPLIT_POLL_FACTOR * (pollsById[id] ?: 0), SPLIT_MIN_POLLS)
             val new = router.findPath(nearOldRoute(router, job, old), scratch, emptyList())
             scratch.pollLimit = Int.MAX_VALUE
             val cheapEnough = 2 <= new.size && routeCost(new) <= routeCost(old) + router.bendCost + END_EPS
