@@ -37,6 +37,12 @@ private const val SMALL_SIDE_MARGINS = 4.0
 /** How far, in router margins, around the old route and its ends a split route is searched for. */
 private const val SPLIT_REGION_MARGINS = 4.0
 
+/**
+ * How many times the states of an edge's first search its split search may take (see [RouteEndAdjuster.splitForks]):
+ * a safety bound for large diagrams, well above what a fixed side needs (a few times the first search).
+ */
+private const val SPLIT_POLL_FACTOR = 10
+
 /** An end of a route that leaves its node free (no anchor, not a port): the end, its first point and its node. */
 private class FreeEnd(val job: EndJob, val atSource: Boolean, val points: List<GraphPoint>) {
     val nodeId get() = if (atSource) job.edge.sourceId else job.edge.targetId
@@ -108,15 +114,17 @@ internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, privat
      * done when the side is shorter than [SMALL_SIDE_MARGINS] times the margin, or when the edge's other end lies
      * wholly beyond the side it turns towards (at any size of node); the edges run together when their first piece is
      * longer than twice the margin. The new route is taken when it costs at most one bend more and crosses no more
-     * edges (it is searched for only near the old route, see [nearOldRoute]); its job then replaces the old one in
-     * [jobs] and [keepOutById], so later steps keep the split. Ends with a fixed side (anchors, ports) and edges to a
+     * edges (it is searched for only near the old route, see [nearOldRoute], and takes at most [SPLIT_POLL_FACTOR]
+     * times the states of the edge's first search, [pollsById]; a search that needs more keeps the old route); its job
+     * then replaces the old one in [jobs] and [keepOutById], so later steps keep the split. Ends with a fixed side (anchors, ports) and edges to a
      * node inside the other keep theirs.
      */
     fun splitForks(
         jobs: MutableList<EndJob>,
         routes: MutableMap<String, List<GraphPoint>>,
         scratch: OrthogonalEdgeRouter.SearchScratch,
-        keepOutById: MutableMap<String, OrthogonalEdgeRouter.KeepOut>
+        keepOutById: MutableMap<String, OrthogonalEdgeRouter.KeepOut>,
+        pollsById: Map<String, Int>
     ) {
         val split = forkSplits(jobs, routes)
         if (split.isEmpty()) return
@@ -131,9 +139,11 @@ internal class RouteEndAdjuster(private val router: OrthogonalEdgeRouter, privat
         split.keys.sorted().forEach { id ->
             val old = routes.getValue(id)
             val job = split.getValue(id)
-            // The search is kept small by its region (near the old route), not by a limit on its states: a fixed side
-            // can take a few times the states of the first search, which was free to leave either way.
+            // The search is kept small by its region (near the old route). A fixed side can take a few times the states
+            // of the first search, which was free to leave either way, so the limit on its states is only a safety bound.
+            scratch.pollLimit = SPLIT_POLL_FACTOR * (pollsById[id] ?: 0) + SPLIT_POLL_FACTOR
             val new = router.findPath(nearOldRoute(router, job, old), scratch, emptyList())
+            scratch.pollLimit = Int.MAX_VALUE
             val cheapEnough = 2 <= new.size && routeCost(new) <= routeCost(old) + router.bendCost + END_EPS
             val others = if (cheapEnough) othersNear(id, router.boundsOf(old + new)) else emptyList()
             if (cheapEnough && router.crossingCount(new, others) <= router.crossingCount(old, others)) {
