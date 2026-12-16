@@ -375,6 +375,8 @@ internal fun EdgeLabelsLayer(
     highlightColor: Color = Color.Transparent,
     /** Called with an edge's id when the pointer moves onto one of its labels, and with null when it leaves. */
     onLabelHover: (String?) -> Unit = {},
+    /** Gets the layout and the labels as placed on it, in dp, each time the labels are placed again; null for none. */
+    onLabelsPlaced: ((CompoundLayoutResult, List<PlacedEdgeLabel>) -> Unit)? = null,
 ) {
     if (edgeTextPlacements.isNotEmpty()) {
         val labelCentresCache = remember { LabelCentresCache() }
@@ -449,7 +451,25 @@ internal fun EdgeLabelsLayer(
                         if (bottom <= it.globalY) null
                         else Rect(it.globalX.toFloat(), it.globalY.toFloat(), (it.globalX + it.width).toFloat(), bottom.toFloat())
                     }
-                placeEdgeLabels(labels, nodeRects, step, edgeTextDistance, avoidLabelOverlap, segments)
+                placeEdgeLabels(labels, nodeRects, step, edgeTextDistance, avoidLabelOverlap, segments).also { centres ->
+                    // Reported in dp, without the placeholders of missing content.
+                    onLabelsPlaced?.let { report ->
+                        val toDp = 1.0 / density
+                        val placed = edgeTextPlacements.indices.filterNot { edgeTextPlacements[it].isMissing }.map { i ->
+                            val c = centres[i]
+                            val l = labels[i]
+                            PlacedEdgeLabel(
+                                edgeId = edgeTextPlacements[i].edgeId,
+                                position = edgeTextPlacements[i].position,
+                                bounds = CompoundRect(
+                                    (c.x - l.width / 2f) * toDp, (c.y - l.height / 2f) * toDp,
+                                    (c.x + l.width / 2f) * toDp, (c.y + l.height / 2f) * toDp
+                                )
+                            )
+                        }
+                        report(layoutResult.scaledBy(toDp), placed)
+                    }
+                }
             }
             layout(viewportWidth, viewportHeight) {
                 centres.forEachIndexed { index, centre ->
