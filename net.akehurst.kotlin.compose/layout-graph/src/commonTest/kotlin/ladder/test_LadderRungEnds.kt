@@ -361,6 +361,34 @@ class test_LadderRungEnds {
     }
 
     @Test
+    fun validate_reports_a_group_end_on_a_rung_outside_that_group() {
+        val inner = LadderGroup(
+            "inner",
+            listOf("a"),
+            listOf(LadderGroupPart("ip", listOf(LadderRung("deep", rail("a"), LadderRungEnd.Group("outer", LadderSide.LEFT)))))
+        )
+        val outer = LadderGroup("outer", listOf("a"), listOf(LadderGroupPart("op", listOf(inner))))
+        val other = LadderGroup("other", listOf("a"), listOf(LadderGroupPart("xp", emptyList())))
+        val model = LadderModel(
+            rails("a"),
+            listOf(outer, other, LadderRung("after", rail("a"), LadderRungEnd.Group("outer", LadderSide.RIGHT)))
+        )
+        val problems = model.validate()
+        assertEquals(listOf("after"), problems.map { it.eventId }, "$problems")
+        assertTrue("not inside it" in problems.single().message)
+    }
+
+    @Test
+    fun frame_end_without_frame_or_texts_is_at_least_the_free_length() {
+        val model = LadderModel(rails("a"), listOf(LadderRung("in", left, rail("a")), LadderRung("out", rail("a"), right)))
+        val result = engine.layout(model, LadderMeasuredSizes(mapOf("a" to LadderSize(20.0, 30.0))))
+        result.rungs.forEach { r ->
+            val (s, e) = r.points
+            assertTrue(kotlin.math.abs(e.x - s.x) >= config.freeRungLength - 1e-9, "${r.rungId} too short: ${r.points}")
+        }
+    }
+
+    @Test
     fun bad_rungs_are_skipped_and_the_rest_drawn() {
         val model = LadderModel(
             rails("a"),

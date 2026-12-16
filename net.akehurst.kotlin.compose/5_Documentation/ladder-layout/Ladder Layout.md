@@ -39,12 +39,13 @@ LadderModel(
 - A rung's `from` and `to` are `LadderRungEnd`s; `LadderRung(id, "a", "b")` is short for `LadderRung(id, LadderRungEnd.Rail("a"), LadderRungEnd.Rail("b"))`.
   At least one end must be a rail. The other end may be:
   - `Frame(side)`: on the left or right edge of the diagram frame; without a frame, on the outer boundary of the ladder on that side.
+    The line is at least `freeRungLength` long.
   - `Group(groupId, side)`: on the left or right edge of a group. The rung's rail may be inside or outside the group.
-    Put the rung in one of the group's parts, so it is at a height inside the group.
+    The rung must be inside the group (in one of its parts, at any depth), so it is at a height inside the group; `validate()` reports it otherwise.
   - `Free(side)`: a point `LadderLayoutConfig.freeRungLength` to the left or right of the rail (or its bar), further out if the rung's texts need it.
   The view only places the end: symbols such as the filled dot of a lost or found message come from the rung's `GraphLayoutEdgeContent`.
   A START or END text is drawn beside that end of the line, for example a gate's name.
-- `LadderModel.validate()` reports unknown rails and groups, rungs with no rail at either end, duplicate ids, bars that end without a start or never end, and groups without rails or parts. The layout still draws what it can.
+- `LadderModel.validate()` reports unknown rails and groups, rungs with no rail at either end, rungs that end on a group they are not inside, duplicate ids, bars that end without a start or never end, and groups without rails or parts. The layout still draws what it can.
 
 ## Content
 

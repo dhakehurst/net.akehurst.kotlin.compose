@@ -454,7 +454,8 @@ class LadderLayoutEngine(
             val rail = ((r.from as? LadderRungEnd.Rail) ?: (r.to as LadderRungEnd.Rail)).railId
             val side = ((r.from as? LadderRungEnd.Frame) ?: (r.to as LadderRungEnd.Frame)).side
             val railEnd = barEdge(rail, r.y1, side.sign())
-            val need = lineTextWidth(sizes.rungLabels[r.id]) + 2 * c.labelMargin
+            // As long as a rung with a free end, so an end symbol has room even beside a narrow header.
+            val need = max(c.freeRungLength, lineTextWidth(sizes.rungLabels[r.id]) + 2 * c.labelMargin)
             when (side) {
                 LadderSide.LEFT -> boundaryLeft = min(boundaryLeft, railEnd - need)
                 LadderSide.RIGHT -> boundaryRight = max(boundaryRight, railEnd + need)

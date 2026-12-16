@@ -181,7 +181,8 @@ data class LadderLayoutState(
 data class LadderProblem(val eventId: String, val message: String)
 
 /**
- * Checks [this] model for unknown rails and groups, rungs without a rail end, duplicate ids,
+ * Checks [this] model for unknown rails and groups, rungs without a rail end, rungs that end on a group they are
+ * not inside, duplicate ids,
  * bars that end without a start or never end, and groups with no rails or no parts.
  */
 fun LadderModel.validate(): List<LadderProblem> {
@@ -196,11 +197,13 @@ fun LadderModel.validate(): List<LadderProblem> {
     fun checkRail(eventId: String, railId: String) {
         if (railId !in railIds) problems += LadderProblem(eventId, "unknown rail '$railId'")
     }
-    fun walk(events: List<LadderEvent>) {
+
+    /** [enclosing] holds the ids of the groups that [events] are inside. */
+    fun walk(events: List<LadderEvent>, enclosing: Set<String>) {
         events.forEach { e ->
             if (e !is LadderBarEnd && !seen.add(e.id)) problems += LadderProblem(e.id, "id '${e.id}' is used more than once")
             when (e) {
-                is LadderRung -> problems += rungProblems(e, railIds, groupIds)
+                is LadderRung -> problems += rungProblems(e, railIds, groupIds, enclosing)
                 is LadderBarStart -> { checkRail(e.id, e.rail); openBars += e.id }
                 is LadderBarEnd -> if (!openBars.remove(e.id)) problems += LadderProblem(e.id, "bar '${e.id}' ends but was not started")
                 is LadderGroup -> {
@@ -209,13 +212,13 @@ fun LadderModel.validate(): List<LadderProblem> {
                     e.rails.forEach { checkRail(e.id, it) }
                     e.parts.forEach { p ->
                         if (!seen.add(p.id)) problems += LadderProblem(p.id, "id '${p.id}' is used more than once")
-                        walk(p.events)
+                        walk(p.events, enclosing + e.id)
                     }
                 }
             }
         }
     }
-    walk(events)
+    walk(events, emptySet())
     openBars.sorted().forEach { problems += LadderProblem(it, "bar '$it' is started but never ends") }
     return problems
 }
@@ -225,12 +228,17 @@ private fun groupIds(events: List<LadderEvent>): Set<String> = events.filterIsIn
     .flatMap { g -> listOf(g.id) + g.parts.flatMap { groupIds(it.events) } }
     .toSet()
 
-/** Unknown rails and groups at the ends of [rung], and a rung with no rail at either end. */
-private fun rungProblems(rung: LadderRung, railIds: Set<String>, groupIds: Set<String>): List<LadderProblem> {
+/**
+ * Unknown rails and groups at the ends of [rung], an end on a group that is not one of the [enclosing] groups,
+ * and a rung with no rail at either end.
+ */
+private fun rungProblems(rung: LadderRung, railIds: Set<String>, groupIds: Set<String>, enclosing: Set<String>): List<LadderProblem> {
     val problems = listOf(rung.from, rung.to).mapNotNull { end ->
         when {
             end is LadderRungEnd.Rail && end.railId !in railIds -> LadderProblem(rung.id, "unknown rail '${end.railId}'")
             end is LadderRungEnd.Group && end.groupId !in groupIds -> LadderProblem(rung.id, "unknown group '${end.groupId}'")
+            end is LadderRungEnd.Group && end.groupId !in enclosing ->
+                LadderProblem(rung.id, "rung '${rung.id}' ends on group '${end.groupId}' but is not inside it")
             else -> null
         }
     }
