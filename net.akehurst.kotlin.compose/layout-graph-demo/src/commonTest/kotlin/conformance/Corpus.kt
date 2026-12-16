@@ -19,6 +19,7 @@ package net.akehurst.kotlin.compose.layout.graph.demo.conformance
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraph
 import net.akehurst.kotlin.compose.layout.graph.demo.DemoScenarios
 import net.akehurst.kotlin.compose.layout.graph.demo.toCompoundGraphState
+import kotlin.random.Random
 
 /**
  * How many seeds of each routing of the generated corpus C3 the property tests run on this platform: all
@@ -54,6 +55,29 @@ internal object Corpus {
 
     /** C3: the generated instances this platform runs. */
     fun generated(): List<ConformanceInstance> = GraphGenerator.corpus(generatedSeedsPerRouting).toList()
+
+    /** How many pairs the stable corpus C4 has (formal spec part 3, section 2). */
+    const val STABLE_PAIRS = 200
+
+    /** Keeps the random source of a C4 change apart from the one that generated its instance. */
+    private const val STABLE_SALT = 1_000_003
+
+    /** A C4 pair: a generated instance, and the same instance after [change], to be laid out against the first one. */
+    class StablePair(val before: ConformanceInstance, val after: ConformanceInstance, val change: String)
+
+    /**
+     * C4: pairs of a generated instance (the first seeds, the routings in turn) and the same instance with one node or
+     * edge added or removed ([OneChange]).
+     */
+    fun stable(): List<StablePair> = (0 until STABLE_PAIRS).map { i ->
+        val routing = GraphGenerator.routings[i % GraphGenerator.routings.size]
+        val seed = i / GraphGenerator.routings.size
+        val before = GraphGenerator.generate(seed, routing)
+        val changed = GraphGenerator.generate(seed, routing)
+        val change = OneChange.apply(changed.state.root, Random(STABLE_SALT + i))
+        val after = ConformanceInstance("stable_${routing.name.lowercase()}_$seed", changed.state, changed.portLabelSizesById, changed.config)
+        StablePair(before, after, change)
+    }
 
     private fun containerIds(graph: GraphLayoutCompoundGraph): List<String> =
         graph.children.keys.sorted().flatMap { listOf(it) + containerIds(graph.children.getValue(it)) }
