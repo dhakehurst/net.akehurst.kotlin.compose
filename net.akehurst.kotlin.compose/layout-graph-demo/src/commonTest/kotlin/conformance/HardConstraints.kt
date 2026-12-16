@@ -314,8 +314,8 @@ internal object HardConstraints {
 
     /**
      * H12: for RECTILINEAR and BUS, an end at a port leaves along the port's side normal, outwards, or inwards when the
-     * other end is the port's owner or inside it; an end at a node that limits its sides meets an allowed side at a
-     * right angle.
+     * other end is the port's owner or inside it; an end at a node that limits its sides leaves through an allowed side,
+     * except self loops, edges between a node and something inside it, and edges to the node's own ports.
      */
     fun h12Perpendicular(a: LayoutAnalysis): List<Violation> {
         if (!isOrthogonal(a)) return emptyList()
@@ -333,7 +333,17 @@ internal object HardConstraints {
     private fun endProblem(a: LayoutAnalysis, e: String, end: String, other: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? = when {
         a.isEdge(end) -> null
         a.isPort(end) -> portEndProblem(a, e, end, other, p, next)
+        isUnrestricted(a, end, other) -> null
         else -> restrictedEndProblem(a, e, end, p, next, isSource)
+    }
+
+    /**
+     * Ends that side restrictions do not apply to (spec section 7.7, part 1 v1.6 H12): a self loop, an edge between a
+     * node and something inside it, and an edge to one of the node's own ports.
+     */
+    private fun isUnrestricted(a: LayoutAnalysis, end: String, other: String): Boolean {
+        val otherNode = a.endNode(other) ?: return false
+        return end == otherNode || end in a.ancestors(otherNode) || otherNode in a.ancestors(end)
     }
 
     private fun portEndProblem(a: LayoutAnalysis, e: String, end: String, other: String, p: GraphPoint, next: GraphPoint): Violation? {
@@ -344,7 +354,7 @@ internal object HardConstraints {
         return if (leaves(side, p, next, inwards)) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
     }
 
-    /** An end at a node that limits its sides leaves through one of the allowed sides ([leavesThrough]). */
+    /** An end at a node that limits its sides leaves through one of the allowed sides ([leavesThrough]) (part 1 v1.6). */
     private fun restrictedEndProblem(a: LayoutAnalysis, e: String, end: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? {
         val node = a.modelNodesById.getValue(end)
         val allowed = (if (isSource) node.outgoingSides else node.incomingSides) ?: return null

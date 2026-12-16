@@ -189,6 +189,7 @@ internal fun distanceAcross(s: Segment, t: Segment): Double = if (s.isHorizontal
 
 /** How many points sample an ellipse when measuring the distance to it. */
 private const val ELLIPSE_SAMPLES = 720
+private const val ELLIPSE_REFINEMENTS = 60
 
 /** The distance from [p] to the outline curve of a node with outline [outline] filling [box]. */
 internal fun distanceToOutline(outline: NodeOutline, box: Box, p: GraphPoint): Double = when (outline) {
@@ -200,14 +201,29 @@ internal fun distanceToOutline(outline: NodeOutline, box: Box, p: GraphPoint): D
         val qy = abs(p.y - box.centre.y) - (box.height / 2.0 - r)
         abs(hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r)
     }
-    NodeOutline.Ellipse -> (0 until ELLIPSE_SAMPLES).minOf { i ->
-        val t = 2.0 * PI * i / ELLIPSE_SAMPLES
-        hypot(box.centre.x + box.width / 2.0 * cos(t) - p.x, box.centre.y + box.height / 2.0 * sin(t) - p.y)
-    }
+    NodeOutline.Ellipse -> distanceToEllipse(box, p)
     is NodeOutline.Polygon -> {
         val corners = outline.points.map { GraphPoint(box.left + it.x * box.width, box.top + it.y * box.height) }
         (corners + corners.first()).zipWithNext { a, b -> distance(p, Segment(a, b)) }.min()
     }
+}
+
+/**
+ * The distance from [p] to the ellipse in [box]: the nearest of [ELLIPSE_SAMPLES] points by angle, then refined by a
+ * ternary search within one sample step either side, so it is exact to well below 0.001 dp on large ellipses too.
+ */
+private fun distanceToEllipse(box: Box, p: GraphPoint): Double {
+    fun at(t: Double) = hypot(box.centre.x + box.width / 2.0 * cos(t) - p.x, box.centre.y + box.height / 2.0 * sin(t) - p.y)
+    val step = 2.0 * PI / ELLIPSE_SAMPLES
+    val nearest = (0 until ELLIPSE_SAMPLES).minBy { at(it * step) } * step
+    var lo = nearest - step
+    var hi = nearest + step
+    repeat(ELLIPSE_REFINEMENTS) {
+        val m1 = lo + (hi - lo) / 3.0
+        val m2 = hi - (hi - lo) / 3.0
+        if (at(m1) < at(m2)) hi = m2 else lo = m1
+    }
+    return min(at(nearest), at((lo + hi) / 2.0))
 }
 
 /** Whether [p] is strictly inside [outline] drawn in [box]. */
