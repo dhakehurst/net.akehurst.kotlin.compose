@@ -17,10 +17,14 @@
 package net.akehurst.kotlin.compose.layout.graph.demo.conformance
 
 import net.akehurst.kotlin.compose.layout.graph.GraphPoint
+import net.akehurst.kotlin.compose.layout.graph.NodeOutline
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /** Two numbers closer than this are equal (formal spec part 1, section 1). */
 internal const val EPS = 1e-6
@@ -182,3 +186,84 @@ internal fun overlapAlong(s: Segment, t: Segment): Double = if (s.isHorizontal) 
 
 /** The distance across their line between [s] and [t], both horizontal or both vertical. */
 internal fun distanceAcross(s: Segment, t: Segment): Double = if (s.isHorizontal) abs(s.a.y - t.a.y) else abs(s.a.x - t.a.x)
+
+/** How many points sample an ellipse when measuring the distance to it. */
+private const val ELLIPSE_SAMPLES = 720
+private const val ELLIPSE_REFINEMENTS = 60
+
+/** The distance from [p] to the outline curve of a node with outline [outline] filling [box]. */
+internal fun distanceToOutline(outline: NodeOutline, box: Box, p: GraphPoint): Double = when (outline) {
+    NodeOutline.Rectangle -> distanceToBorder(box, p)
+    is NodeOutline.RoundedRectangle -> {
+        val r = min(outline.cornerRadius, min(box.width, box.height) / 2.0)
+        // Signed distance of a rounded box, made absolute: 0 on the border.
+        val qx = abs(p.x - box.centre.x) - (box.width / 2.0 - r)
+        val qy = abs(p.y - box.centre.y) - (box.height / 2.0 - r)
+        abs(hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r)
+    }
+    NodeOutline.Ellipse -> distanceToEllipse(box, p)
+    is NodeOutline.Polygon -> {
+        val corners = outline.points.map { GraphPoint(box.left + it.x * box.width, box.top + it.y * box.height) }
+        (corners + corners.first()).zipWithNext { a, b -> distance(p, Segment(a, b)) }.min()
+    }
+}
+
+/**
+ * The distance from [p] to the ellipse in [box]: the nearest of [ELLIPSE_SAMPLES] points by angle, then refined by a
+ * ternary search within one sample step either side, so it is exact to well below 0.001 dp on large ellipses too.
+ */
+private fun distanceToEllipse(box: Box, p: GraphPoint): Double {
+    fun at(t: Double) = hypot(box.centre.x + box.width / 2.0 * cos(t) - p.x, box.centre.y + box.height / 2.0 * sin(t) - p.y)
+    val step = 2.0 * PI / ELLIPSE_SAMPLES
+    val nearest = (0 until ELLIPSE_SAMPLES).minBy { at(it * step) } * step
+    var lo = nearest - step
+    var hi = nearest + step
+    repeat(ELLIPSE_REFINEMENTS) {
+        val m1 = lo + (hi - lo) / 3.0
+        val m2 = hi - (hi - lo) / 3.0
+        if (at(m1) < at(m2)) hi = m2 else lo = m1
+    }
+    return min(at(nearest), at((lo + hi) / 2.0))
+}
+
+/** Whether [p] is strictly inside [outline] drawn in [box]. */
+internal fun insideOutline(outline: NodeOutline, box: Box, p: GraphPoint): Boolean = when (outline) {
+    NodeOutline.Rectangle -> box.left < p.x && p.x < box.right && box.top < p.y && p.y < box.bottom
+    is NodeOutline.RoundedRectangle -> {
+        val r = min(outline.cornerRadius, min(box.width, box.height) / 2.0)
+        val qx = abs(p.x - box.centre.x) - (box.width / 2.0 - r)
+        val qy = abs(p.y - box.centre.y) - (box.height / 2.0 - r)
+        0.0 > hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
+    }
+    NodeOutline.Ellipse -> {
+        val u = (p.x - box.centre.x) / (box.width / 2.0)
+        val v = (p.y - box.centre.y) / (box.height / 2.0)
+        1.0 > u * u + v * v
+    }
+    is NodeOutline.Polygon -> {
+        val corners = outline.points.map { GraphPoint(box.left + it.x * box.width, box.top + it.y * box.height) }
+        // Ray casting to the right; a point on an edge counts as outside, as distanceToOutline is 0 there.
+        (corners + corners.first()).zipWithNext().count { (a, b) ->
+            (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y)
+        }.let { 1 == it % 2 }
+    }
+}
+
+/** The distance from [p] to the border of [box], inside or outside it. */
+internal fun distanceToBorder(box: Box, p: GraphPoint): Double {
+    val outside = distance(p, box)
+    return if (0.0 < outside) outside else minOf(p.x - box.left, box.right - p.x, p.y - box.top, box.bottom - p.y)
+}
+
+/** The point at arc length [along] (a fraction of the whole length) of [route]. */
+internal fun pointAlong(route: List<GraphPoint>, along: Double): GraphPoint {
+    var remaining = along * lengthOf(route)
+    segmentsOf(route).forEach { s ->
+        if (remaining <= s.length) {
+            val t = if (0.0 == s.length) 0.0 else remaining / s.length
+            return GraphPoint(s.a.x + t * (s.b.x - s.a.x), s.a.y + t * (s.b.y - s.a.y))
+        }
+        remaining -= s.length
+    }
+    return route.last()
+}
