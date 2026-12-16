@@ -109,24 +109,6 @@ internal object KnownFailures {
         ),
         Entry(
             "H4",
-            "an edge from a port of a collapsed container into its hidden contents is drawn (I12)",
-            demo = listOf(
-                "border_placed_nodes_bus_collapsed_Controller",
-                "border_placed_nodes_direct_collapsed_Controller",
-                "border_placed_nodes_rectilinear_collapsed_Controller",
-                "port_labels_bus_collapsed_Drivetrain",
-                "port_labels_direct_collapsed_Drivetrain",
-                "port_labels_rectilinear_collapsed_Drivetrain",
-                "ports_with_ports_bus_collapsed_Equation",
-                "ports_with_ports_direct_collapsed_Equation",
-                "ports_with_ports_rectilinear_collapsed_Equation",
-                "uml_composite_structure_diagram_bus_collapsed_Controller",
-                "uml_composite_structure_diagram_direct_collapsed_Controller",
-                "uml_composite_structure_diagram_rectilinear_collapsed_Controller"
-            )
-        ),
-        Entry(
-            "H4",
             "some edges that end on edges are not drawn at all (I17)",
             generated = mapOf(
                 EdgeRouting.RECTILINEAR to listOf(
@@ -179,14 +161,10 @@ internal object KnownFailures {
         ),
         Entry(
             "H10",
-            "BUS route along a node border in edges_on_edges; edges from ports into their collapsed owner (I12)",
+            "BUS route along a node border in edges_on_edges",
             demo = listOf(
-                "border_placed_nodes_bus_collapsed_Controller",
-                "border_placed_nodes_rectilinear_collapsed_Controller",
                 "edges_on_edges_bus",
-                "edges_on_edges_direct_bus",
-                "ports_with_ports_bus_collapsed_Equation",
-                "ports_with_ports_rectilinear_collapsed_Equation"
+                "edges_on_edges_direct_bus"
             )
         ),
         Entry(
@@ -247,16 +225,6 @@ internal object KnownFailures {
                     "376-377, 379, 382, 385, 388, 390-391, 394, 397-404, 411-412, 414, 419-421, 424, 429, 432-434, 436",
                     "438, 441, 444, 454, 456-457, 461, 465-469, 471, 473, 475, 477-482, 484-486, 488-490, 496"
                 )
-            )
-        ),
-        Entry(
-            "H12",
-            "edges from a port into its own collapsed owner, which should be hidden (I12)",
-            demo = listOf(
-                "ports_with_ports_bus_collapsed_Equation",
-                "ports_with_ports_rectilinear_collapsed_Equation",
-                "uml_composite_structure_diagram_bus_collapsed_Controller",
-                "uml_composite_structure_diagram_rectilinear_collapsed_Controller"
             )
         ),
         Entry(

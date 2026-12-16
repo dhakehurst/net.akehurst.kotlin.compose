@@ -245,6 +245,23 @@ private data class CompoundGraphIndex(
 
     /** Whether [edge] ends on another edge at either end. */
     fun isOnEdge(edge: GraphLayoutCompoundEdge): Boolean = isEdge(edge.sourceId) || isEdge(edge.targetId)
+
+    /** The node that owns port [portId], through ports on ports; null when [portId] is not a port. */
+    fun ownerNodeOfPort(portId: String): String? {
+        var id: String? = portId.takeIf { it in portsById }
+        while (null != id && id in portsById) id = borderHostByNodeId[id]
+        return id
+    }
+
+    /**
+     * Whether an edge between [endA] and [endB] leads from a port of a collapsed container (or a port on such a
+     * port) into that container's hidden contents; such an edge is hidden (spec part 1 v1.3).
+     */
+    fun leadsIntoHiddenContents(endA: String, endB: String, collapsedRedirectMap: Map<String, String>): Boolean {
+        fun intoOwn(port: String, other: String): Boolean =
+            port !in collapsedRedirectMap && null != collapsedRedirectMap[other] && collapsedRedirectMap[other] == ownerNodeOfPort(port)
+        return intoOwn(endA, endB) || intoOwn(endB, endA)
+    }
 }
 
 /**
@@ -410,7 +427,8 @@ class CompoundLayoutEngine(
             val targetId = collapsedRedirectMap[descriptor.targetId] ?: descriptor.targetId
             // An edge between two nodes hidden in the same collapsed container is hidden too; a self loop is kept.
             val selfLoop = descriptor.sourceId == descriptor.targetId && sourceId == descriptor.sourceId
-            val shown = sourceId != targetId || selfLoop
+            val shown = (sourceId != targetId || selfLoop) &&
+                !index.leadsIntoHiddenContents(descriptor.sourceId, descriptor.targetId, collapsedRedirectMap)
             if (shown && null != nodeLayouts[sourceId] && null != nodeLayouts[targetId]) {
                 resolvedEdgeEndpointsById[edgeId] = sourceId to targetId
             }
@@ -664,11 +682,19 @@ class CompoundLayoutEngine(
         }
     }
 
-    /** The collapsed container that hides ordinary edge [edgeId] (both its ends go to it), or null. */
+    /**
+     * The collapsed container that hides ordinary edge [edgeId] (both its ends go to it, or it leads from one of the
+     * container's ports into its hidden contents), or null.
+     */
     private fun hiddenIn(edgeId: String, index: CompoundGraphIndex, collapsedRedirectMap: Map<String, String>, routes: Map<String, List<GraphPoint>>): String? {
-        val edge = index.edgesById[edgeId]?.takeIf { edgeId !in routes && !index.isOnEdge(it) }
-        val source = edge?.let { collapsedRedirectMap[it.sourceId] }
-        return source?.takeIf { it == collapsedRedirectMap[edge.targetId] }
+        val edge = index.edgesById[edgeId]?.takeIf { edgeId !in routes && !index.isOnEdge(it) } ?: return null
+        val source = collapsedRedirectMap[edge.sourceId]
+        val target = collapsedRedirectMap[edge.targetId]
+        return when {
+            null != source && source == target -> source
+            index.leadsIntoHiddenContents(edge.sourceId, edge.targetId, collapsedRedirectMap) -> source ?: target
+            else -> null
+        }
     }
 
     /** The route of an edge on an edge: straight for [EdgeRouting.DIRECT] (or when the router finds none), else routed. */
@@ -1300,7 +1326,7 @@ class CompoundLayoutEngine(
         // Centres of the nodes at the other end of each border node's edges; a port that is not placed yet stands for
         // its owner.
         val otherEndIds = mutableMapOf<String, MutableList<String>>()
-        edgeDescriptors.sortedBy { it.edgeId }.forEach { e ->
+        edgeDescriptors.sortedBy { it.edgeId }.filter { !index.leadsIntoHiddenContents(it.sourceId, it.targetId, collapsedRedirectMap) }.forEach { e ->
             if (e.sourceId in index.borderHostByNodeId) otherEndIds.getOrPut(e.sourceId) { mutableListOf() }.add(e.targetId)
             if (e.targetId in index.borderHostByNodeId) otherEndIds.getOrPut(e.targetId) { mutableListOf() }.add(e.sourceId)
         }
