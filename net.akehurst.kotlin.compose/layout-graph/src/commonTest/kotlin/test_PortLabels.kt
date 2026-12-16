@@ -129,6 +129,31 @@ class test_PortLabels {
     }
 
     @Test
+    fun an_owner_grows_so_labels_inside_do_not_come_out_of_its_far_side() {
+        // Labels inside, wider than the owner: on a box, and on outlines that curve or slant in from the box.
+        val wide = GraphSize(90.0, 14.0)
+        listOf(NodeOutline.Rectangle, NodeOutline.Ellipse, NodeOutline.RoundedRectangle(12.0), NodeOutline.Polygon.DIAMOND).forEach { outline ->
+            val root = GraphLayoutCompoundGraph("root")
+            root.nodes["Host"] = GraphLayoutCompoundNode(
+                "Host", widthHint = 40.0, heightHint = 40.0, outline = outline,
+                ports = listOf(
+                    port("R", BorderSide.RIGHT, PortLabelPlacement.INSIDE),
+                    port("B", BorderSide.BOTTOM, PortLabelPlacement.INSIDE)
+                )
+            )
+            val r = layout(root, mapOf("R" to wide, "B" to wide.let { GraphSize(it.height, it.width) }))
+            val host = r.nodeLayoutsById.getValue("Host")
+            r.portLabelBoundsById.forEach { (portId, b) ->
+                assertTrue(
+                    b.left >= host.globalX - eps && b.right <= host.globalX + host.width + eps &&
+                        b.top >= host.globalY - eps && b.bottom <= host.globalY + host.height + eps,
+                    "$outline: $portId label $b is inside the host ${host.rect()}"
+                )
+            }
+        }
+    }
+
+    @Test
     fun room_is_kept_for_labels_along_the_side() {
         // Three labelled ports on one side: the owner grows so the labels and ports do not overlap.
         fun build() = GraphLayoutCompoundGraph("root").also { root ->
