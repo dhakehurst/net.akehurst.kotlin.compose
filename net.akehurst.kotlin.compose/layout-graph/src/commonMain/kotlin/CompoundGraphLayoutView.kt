@@ -152,13 +152,19 @@ fun CompoundGraphLayoutView(
     layoutErrorContent: @Composable (Throwable) -> Unit = { DefaultLayoutErrorContent(it) },
     /** Called with the exception each time a layout fails, for example to log it; [layoutErrorContent] is shown as well. */
     onLayoutError: (Throwable) -> Unit = {},
+    /**
+     * Called with the layout as drawn and the edge labels as placed on it, both in dp in the layout's coordinates,
+     * each time the labels are placed again: for a new layout, new label sizes or other label options. Not called
+     * during a relayout transition, nor while no edge has a label.
+     */
+    onEdgeLabelsPlaced: (layout: CompoundLayoutResult, labels: List<PlacedEdgeLabel>) -> Unit = { _, _ -> },
 ) {
     CompositionLocalProvider(LocalCompoundGraphLayoutColors provides colors) {
         CompoundGraphLayoutViewContent(
             state, viewState, updateView, modifier, colors, initialView,
             options.avoidLabelOverlap, options.endLabelPlacement, options.middleLabelPlacement, options.endLabelWithoutRoom,
             options.directEdgeEndGap, layingOutPlaceholder, options.focusNodeId,
-            options.relayoutAnimationMillis, options.stableRelayout, layoutErrorContent, onLayoutError,
+            options.relayoutAnimationMillis, options.stableRelayout, layoutErrorContent, onLayoutError, onEdgeLabelsPlaced,
             options.minZoom, options.maxZoom, options.lineCrossings, options.lineCrossingSize, options.junctionDots,
         )
     }
@@ -184,6 +190,7 @@ private fun CompoundGraphLayoutViewContent(
     stableRelayout: Boolean,
     layoutErrorContent: @Composable (Throwable) -> Unit,
     onLayoutError: (Throwable) -> Unit,
+    onEdgeLabelsPlaced: (CompoundLayoutResult, List<PlacedEdgeLabel>) -> Unit,
     minZoom: Float?,
     maxZoom: Float,
     lineCrossings: LineCrossingStyle,
@@ -664,6 +671,8 @@ private fun CompoundGraphLayoutViewContent(
                     highlightedEdgeId = hoveredLabelEdgeId,
                     highlightColor = colors.edgeHighlight,
                     onLabelHover = { hoveredLabelEdgeId = it },
+                    // A transition's frames are not a layout of the graph; its end is reported.
+                    onLabelsPlaced = if (animating) null else onEdgeLabelsPlaced,
                 )
             }
         }

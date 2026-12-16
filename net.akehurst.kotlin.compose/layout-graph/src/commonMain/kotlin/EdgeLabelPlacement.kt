@@ -46,6 +46,19 @@ enum class EdgeLabelWithoutRoom {
     SLIDE_ALONG
 }
 
+/**
+ * An edge label as the view placed it, in dp in the coordinates of the layout (see the `onEdgeLabelsPlaced`
+ * parameter of [CompoundGraphLayoutView]).
+ */
+data class PlacedEdgeLabel(
+    /** The id of the label's edge. */
+    val edgeId: String,
+    /** Where along its edge the label belongs. */
+    val position: EdgeContentPosition,
+    /** The rectangle the label covers: all the edge's texts at [position], one above the other. */
+    val bounds: CompoundRect
+)
+
 /** How a label sits on its edge. */
 enum class EdgeLabelPlacement {
     /** Centred on the line, sliding along it to avoid other labels and nodes. */
