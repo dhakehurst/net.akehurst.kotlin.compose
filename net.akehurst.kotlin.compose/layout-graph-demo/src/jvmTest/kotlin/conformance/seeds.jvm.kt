@@ -16,4 +16,4 @@
 
 package net.akehurst.kotlin.compose.layout.graph.demo.conformance
 
-internal actual val generatedSeedsPerRouting: Int = 500
+internal actual val generatedSeedsPerRouting: Int = GraphGenerator.SEEDS_PER_ROUTING

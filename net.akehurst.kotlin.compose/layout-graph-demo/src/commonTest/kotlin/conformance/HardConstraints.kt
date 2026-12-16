@@ -22,8 +22,11 @@ import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.GraphPoint
 import net.akehurst.kotlin.compose.layout.graph.LayerDirection
 import net.akehurst.kotlin.compose.layout.graph.NodeOutline
+import net.akehurst.kotlin.compose.layout.graph.PaddingHint
 import net.akehurst.kotlin.compose.layout.graph.PortLabelPlacement
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.min
 
 /** One broken hard constraint in one layout. */
 internal data class Violation(val constraint: String, val detail: String)
@@ -86,13 +89,20 @@ internal object HardConstraints {
 
     /**
      * H2: each node of an expanded container, with the parts of its ports and labels that stick out, lies inside the
-     * container's child area: the container's box less the default child-host insets (no measured metrics here).
+     * container's child area: the container's box less the default child-host insets (no measured metrics here) and
+     * less its padding hint on each side (part 1, section 2.5).
      */
     fun h2Containment(a: LayoutAnalysis): List<Violation> {
         val metrics = a.config.defaultContainerChildHostMetrics
         return a.visibleLevelIds.filter { a.state.root.id != it }.flatMap { c ->
             val outer = a.box(c)
-            val area = Box(outer.left + metrics.originX, outer.top + metrics.originY, outer.right - metrics.insetRight, outer.bottom - metrics.insetBottom)
+            val hint = a.modelNodesById[c]?.containerPaddingHint ?: PaddingHint()
+            val area = Box(
+                outer.left + metrics.originX + hint.left,
+                outer.top + metrics.originY + hint.top,
+                outer.right - metrics.insetRight - hint.right,
+                outer.bottom - metrics.insetBottom - hint.bottom
+            )
             a.nodesOfLevel(c).filter { !area.holds(a.extendedBox(it)) }.map { Violation("H2", "$it is not inside the child area of $c") }
         }
     }
@@ -113,36 +123,58 @@ internal object HardConstraints {
     }
 
     /**
-     * H4 with the visible instance of formal spec part 1 (v1.3, section 2.4): nothing inside a collapsed container is
-     * laid out, and exactly the visible edges between nodes and ports are drawn, between their visible ends vis(x).
-     * An edge is visible when vis of its ends differ or it is a self loop, unless it joins a port of a collapsed
-     * container (or a port on such a port) to something hidden inside that container.
+     * H4 with the visible instance of formal spec part 1 (v1.5, section 2.4): nothing inside a collapsed container is
+     * laid out, and exactly the visible edges are drawn, between their visible ends vis(x). An edge is visible when vis
+     * of its ends differ or it is a self loop, unless it joins a port of a collapsed container (or a port on such a
+     * port) to something hidden inside that container. An end on an edge h is h when h is visible, else the collapsed
+     * container h disappeared into.
      */
     fun h4Collapsed(a: LayoutAnalysis): List<Violation> {
-        val collapsed = a.levelsById.values.filter { it.isCollapsed }.map { it.id }.toSet()
-
-        // The outermost collapsed container around x (around its owner, for a port), or x when it is visible.
-        fun vis(id: String): String = a.ancestors(a.ownerOf(id)).lastOrNull { it in collapsed } ?: id
-        val placed = a.result.nodeLayoutsById.keys.sorted().filter { vis(it) != it }.map { Violation("H4", "$it is inside a collapsed container but laid out") }
-        val edges = a.modelEdgesById.values.filter { !a.isEdge(it.sourceId) && !a.isEdge(it.targetId) }.sortedBy { it.id }.mapNotNull { e ->
-            visibleEdgeProblem(a, collapsed, e.id, e.sourceId, e.targetId, vis(e.sourceId), vis(e.targetId))
+        val visible = VisibleInstance(a)
+        val placed = a.result.nodeLayoutsById.keys.sorted().filter { visible.vis(it) != it }
+            .map { Violation("H4", "$it is inside a collapsed container but laid out") }
+        val edges = a.modelEdgesById.values.sortedBy { it.id }.mapNotNull { e ->
+            val s = visible.visEnd(e.sourceId)
+            val t = visible.visEnd(e.targetId)
+            visibleEdgeProblem(e.id, visible.isVisible(e.sourceId, e.targetId, s, t), s, t, a.ends(e.id))
         }
         return placed + edges
     }
 
-    private fun intoHidden(a: LayoutAnalysis, collapsed: Set<String>, port: String, otherVis: String): Boolean =
-        a.isPort(port) && a.ownerOf(port) in collapsed && otherVis == a.ownerOf(port)
+    private fun visibleEdgeProblem(e: String, visible: Boolean, s: String, t: String, drawn: Pair<String, String>?): Violation? = when {
+        visible && null == drawn -> Violation("H4", "$e is visible but not drawn")
+        !visible && null != drawn -> Violation("H4", "$e is drawn but should be hidden")
+        visible && (s to t) != drawn -> Violation("H4", "$e is drawn between $drawn, not between $s and $t")
+        else -> null
+    }
 
-    private fun visibleEdgeProblem(a: LayoutAnalysis, collapsed: Set<String>, e: String, source: String, target: String, s: String, t: String): Violation? {
-        val hidden = intoHidden(a, collapsed, source, t) || intoHidden(a, collapsed, target, s)
-        val visible = (s != t || source == target) && !hidden
-        val drawn = a.ends(e)
-        return when {
-            visible && null == drawn -> Violation("H4", "$e is visible but not drawn")
-            !visible && null != drawn -> Violation("H4", "$e is drawn but should be hidden")
-            visible && (s to t) != drawn -> Violation("H4", "$e is drawn between $drawn, not between $s and $t")
-            else -> null
+    /** vis() and the visible edges of formal spec part 1, section 2.4, for one laid-out instance. */
+    private class VisibleInstance(private val a: LayoutAnalysis) {
+        private val collapsed = a.levelsById.values.filter { it.isCollapsed }.map { it.id }.toSet()
+        private val visOfEdgeEnds = mutableMapOf<String, String>()
+
+        /** The outermost collapsed container around node or port [id] (around its owner, for a port), or [id] when visible. */
+        fun vis(id: String): String = a.ancestors(a.ownerOf(id)).lastOrNull { it in collapsed } ?: id
+
+        /** vis of an end: of a node or port, or of an end on an edge, worked out in dependency order. */
+        fun visEnd(id: String): String = if (a.isEdge(id)) visOfEdgeEnds.getOrPut(id) { visOfHost(id) } else vis(id)
+
+        private fun visOfHost(h: String): String {
+            val edge = a.modelEdgesById.getValue(h)
+            val s = visEnd(edge.sourceId)
+            val t = visEnd(edge.targetId)
+            return when {
+                isVisible(edge.sourceId, edge.targetId, s, t) -> h
+                s == t -> s
+                intoHidden(edge.sourceId, t) -> a.ownerOf(edge.sourceId)
+                else -> a.ownerOf(edge.targetId)
+            }
         }
+
+        fun isVisible(source: String, target: String, s: String, t: String): Boolean =
+            (s != t || source == target) && !intoHidden(source, t) && !intoHidden(target, s)
+
+        private fun intoHidden(port: String, otherVis: String): Boolean = a.isPort(port) && a.ownerOf(port) in collapsed && otherVis == a.ownerOf(port)
     }
 
     /** The side line of [host] for [side]: its fixed coordinate, and the extent along it. */
@@ -202,8 +234,9 @@ internal object HardConstraints {
     }
 
     /**
-     * H7: each port label touches its host's outline: the label's edge facing the host's border (its inner edge when
-     * OUTSIDE, its outer edge when INSIDE) comes within 0.5 dp of the outline.
+     * H7: each port label touches its host's outline beside its port: the label's edge facing the host's border (its
+     * inner edge when OUTSIDE, its outer edge when INSIDE) comes within 0.5 dp of the outline, and the label's extent
+     * along the side overlaps or touches the port's.
      */
     fun h7PortLabel(a: LayoutAnalysis): List<Violation> = a.portLabelBoxes.keys.sorted().filter { it in a.result.nodeLayoutsById }.mapNotNull { id ->
         val port = a.portsById.getValue(id)
@@ -223,7 +256,16 @@ internal object HardConstraints {
             val p = GraphPoint(edge.a.x + t * (edge.b.x - edge.a.x), edge.a.y + t * (edge.b.y - edge.a.y))
             distanceToOutline(outlineOf(a, hostId), a.box(hostId), p)
         }
-        if (ON_OUTLINE < d) Violation("H7", "label of $id is ${fmt(d)} from its host's outline") else null
+        val portBox = a.box(id)
+        val (labelFrom, labelTo) = if (isHorizontal(side)) label.left to label.right else label.top to label.bottom
+        val (portFrom, portTo) = if (isHorizontal(side)) portBox.left to portBox.right else portBox.top to portBox.bottom
+        val besideGap = a.config.edgeRouter.margin + ON_OUTLINE
+        val beside = labelFrom <= portTo + besideGap && portFrom <= labelTo + besideGap
+        when {
+            ON_OUTLINE < d -> Violation("H7", "label of $id is ${fmt(d)} from its host's outline")
+            !beside -> Violation("H7", "label of $id is not beside its port")
+            else -> null
+        }
     }
 
     /** H8: the first and last points of a route are on the outline of their end (ends on edges: H13). */
@@ -288,42 +330,50 @@ internal object HardConstraints {
         }
     }
 
-    /** The side an end leaves, whether it leaves inwards, or the problem that stops it having one. */
-    private data class EndFace(val side: BorderSide?, val inwards: Boolean, val problem: Violation?)
+    private fun endProblem(a: LayoutAnalysis, e: String, end: String, other: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? = when {
+        a.isEdge(end) -> null
+        a.isPort(end) -> portEndProblem(a, e, end, other, p, next)
+        else -> restrictedEndProblem(a, e, end, p, next, isSource)
+    }
 
-    private fun portFace(a: LayoutAnalysis, e: String, end: String, other: String): EndFace {
-        val side = a.result.nodeLayoutsById.getValue(end).borderSide ?: return EndFace(null, false, Violation("H12", "$e: port $end has no side"))
+    private fun portEndProblem(a: LayoutAnalysis, e: String, end: String, other: String, p: GraphPoint, next: GraphPoint): Violation? {
+        val side = a.result.nodeLayoutsById.getValue(end).borderSide ?: return Violation("H12", "$e: port $end has no side")
         val owner = a.ownerOf(end)
         val otherNode = a.endNode(other)
-        return EndFace(side, null != otherNode && (owner == otherNode || owner in a.ancestors(otherNode)), null)
+        val inwards = null != otherNode && (owner == otherNode || owner in a.ancestors(otherNode))
+        return if (leaves(side, p, next, inwards)) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
     }
 
-    private fun restrictedFace(a: LayoutAnalysis, e: String, end: String, p: GraphPoint, isSource: Boolean): EndFace {
+    /** An end at a node that limits its sides leaves through one of the allowed sides ([leavesThrough]). */
+    private fun restrictedEndProblem(a: LayoutAnalysis, e: String, end: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? {
         val node = a.modelNodesById.getValue(end)
-        val allowed = (if (isSource) node.outgoingSides else node.incomingSides) ?: return EndFace(null, false, null)
+        val allowed = (if (isSource) node.outgoingSides else node.incomingSides) ?: return null
         val direction = a.result.graphLayoutsById[a.levelOfNode.getValue(end)]?.childLayout?.layerDirection ?: LayerDirection.TOP_DOWN
-        val side = allowed.map { it.toBorderSide(direction) }.toSet().firstOrNull { onSide(a.box(end), it, p) }
-        return EndFace(side, false, if (null == side) Violation("H12", "$e meets $end on a side not in $allowed") else null)
+        val sides = allowed.map { it.toBorderSide(direction) }
+        return if (sides.any { leavesThrough(a, end, it, p, next) }) null else Violation("H12", "$e does not leave $end through a side in $allowed")
     }
 
-    private fun endProblem(a: LayoutAnalysis, e: String, end: String, other: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? {
-        val face = when {
-            a.isEdge(end) -> EndFace(null, false, null)
-            a.isPort(end) -> portFace(a, e, end, other)
-            else -> restrictedFace(a, e, end, p, isSource)
-        }
-        val side = face.side ?: return face.problem
+    /** Whether the segment from [p] to [next] runs along [side]'s normal, outwards (or inwards when [inwards]). */
+    private fun leaves(side: BorderSide, p: GraphPoint, next: GraphPoint, inwards: Boolean): Boolean {
         val dx = next.x - p.x
         val dy = next.y - p.y
         val alongNormal = if (isHorizontal(side)) EPS > abs(dx) else EPS > abs(dy)
-        val sign = (if (isHorizontal(side)) dy else dx) * outward(side) * (if (face.inwards) -1.0 else 1.0)
-        return if (alongNormal && 0.0 < sign) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
+        val sign = (if (isHorizontal(side)) dy else dx) * outward(side) * (if (inwards) -1.0 else 1.0)
+        return alongNormal && 0.0 < sign
     }
 
-    private fun onSide(box: Box, side: BorderSide, p: GraphPoint): Boolean {
-        val (line, from, to) = sideLine(box, side)
-        val (fixed, along) = if (isHorizontal(side)) p.y to p.x else p.x to p.y
-        return ON_OUTLINE >= abs(fixed - line) && from - ON_OUTLINE <= along && along <= to + ON_OUTLINE
+    /**
+     * Whether a route that starts at [p] on the outline of node [nodeId] and runs on to [next] leaves the node through
+     * [side]: the segment follows the side's outward normal, and half the router margin along it the route is outside
+     * the node, not inside it or along its border. On a curved or polygon outline a point can be on two sides.
+     */
+    private fun leavesThrough(a: LayoutAnalysis, nodeId: String, side: BorderSide, p: GraphPoint, next: GraphPoint): Boolean {
+        if (!leaves(side, p, next, inwards = false)) return false
+        val step = min(hypot(next.x - p.x, next.y - p.y), a.config.edgeRouter.margin / 2.0)
+        val q = if (isHorizontal(side)) GraphPoint(p.x, p.y + outward(side) * step) else GraphPoint(p.x + outward(side) * step, p.y)
+        val outline = outlineOf(a, nodeId)
+        val box = a.box(nodeId)
+        return !insideOutline(outline, box, q) && ON_OUTLINE < distanceToOutline(outline, box, q)
     }
 
     /** H13: an end on an edge is the point at its fraction of the host edge's route length. */
@@ -334,19 +384,20 @@ internal object HardConstraints {
             .filter { (end, _, _) -> a.isEdge(end) && end in a.result.edgeRoutesByEdgeId }
             .mapNotNull { (end, along, p) ->
                 val expected = pointAlong(a.route(end), along)
-                val d = kotlin.math.hypot(p.x - expected.x, p.y - expected.y)
+                val d = hypot(p.x - expected.x, p.y - expected.y)
                 if (ON_OUTLINE < d) Violation("H13", "$e ends ${fmt(d)} from its point on $end") else null
             }
     }
 
     /**
      * H14: a self loop is three segments out of one side of its node and back, outside the node; the loops on one side
-     * of a node are at least the edge spacing apart.
+     * of a node are at least the edge spacing apart. Which side the loop uses (the rule of spec section 7.3) is not
+     * tested here.
      */
     fun h14SelfLoops(a: LayoutAnalysis): List<Violation> {
         val loops = a.routedEdgeIds.filter { e -> a.ends(e)?.let { (s, t) -> s == t && !a.isEdge(s) } ?: false }
         val shapes = loops.associateWith { withoutCollinearPoints(a.route(it)) }
-        val shapeProblems = loops.filter { e -> !isLoopShape(shapes.getValue(e), a.box(a.ends(e)!!.first)) }
+        val shapeProblems = loops.filter { e -> !isLoopShape(a, a.ends(e)!!.first, shapes.getValue(e)) }
             .map { e -> Violation("H14", "$e is not a three-segment loop out of one side of its node") }
         val spacing = a.config.edgeRouter.edgeSpacing
         val nesting = loops.groupBy { a.ends(it)!!.first }.values.flatMap { group ->
@@ -365,32 +416,57 @@ internal object HardConstraints {
     }
 
     /**
-     * Whether [route] is a self loop of the node in [box]: three segments, the first and last running opposite ways
-     * across the same side and the middle one along it, with its two corners outside the node.
+     * Whether [route] is a self loop of the node in [box]: three segments, the first leaving one side outwards and the
+     * last coming back into the same side, the middle one along it, with its two corners outside the node.
      */
-    private fun isLoopShape(route: List<GraphPoint>, box: Box): Boolean {
+    private fun isLoopShape(a: LayoutAnalysis, nodeId: String, route: List<GraphPoint>): Boolean {
+        val box = a.box(nodeId)
         if (4 != route.size) return false
         val (first, middle, last) = segmentsOf(route)
         val acrossThenAlong = (first.isHorizontal && middle.isVertical && last.isHorizontal) || (first.isVertical && middle.isHorizontal && last.isVertical)
-        val back = 0.0 > (first.b.x - first.a.x) * (last.b.x - last.a.x) + (first.b.y - first.a.y) * (last.b.y - last.a.y)
+        val oneSide = BorderSide.entries.any { side ->
+            leavesThrough(a, nodeId, side, route[0], route[1]) && leavesThrough(a, nodeId, side, route[3], route[2])
+        }
         val outside = listOf(route[1], route[2]).none { box.left + EPS < it.x && it.x < box.right - EPS && box.top + EPS < it.y && it.y < box.bottom - EPS }
-        return acrossThenAlong && back && outside
+        return acrossThenAlong && oneSide && outside
     }
 
-    /** H15: each edge is on at most one bus; the edges of a bus share its group and their symbol at the bus's node. */
+    /**
+     * H15: each edge is on at most one bus; the edges of a bus each end at the bus's node, share its group and their
+     * symbol there, and leave the node through the bus's side.
+     */
     fun h15Bus(a: LayoutAnalysis): List<Violation> {
         val counts = a.result.edgeBuses.flatMap { it.edgeIds }.groupingBy { it }.eachCount()
         val twice = counts.filter { 1 < it.value }.keys.sorted().map { Violation("H15", "$it is on ${counts.getValue(it)} buses") }
-        val mixed = a.result.edgeBuses.mapNotNull { bus ->
-            val keys = bus.edgeIds.map { e ->
-                val model = a.modelEdgesById.getValue(e)
+        val perBus = a.result.edgeBuses.flatMap { bus ->
+            val members = bus.edgeIds.map { e -> e to busEnd(a, e, bus.nodeId) }
+            val notAtNode = members.filter { null == it.second }.map { Violation("H15", "${it.first} is on the bus at ${bus.nodeId} but does not end there") }
+            val atNode = members.mapNotNull { (e, atSource) -> atSource?.let { e to it } }
+            val keys = atNode.map { (e, atSource) ->
                 val content = a.state.edgeContentById[e]
-                val atSource = bus.nodeId == a.ends(e)?.first?.let { a.endNode(it) }
-                model.busGroup to (if (atSource) content?.startSymbol else content?.endSymbol)
+                a.modelEdgesById.getValue(e).busGroup to (if (atSource) content?.startSymbol else content?.endSymbol)
             }.toSet()
-            if (1 < keys.size) Violation("H15", "bus at ${bus.nodeId} ${bus.side} mixes groups or symbols: ${bus.edgeIds}") else null
+            val mixed = if (1 < keys.size) listOf(Violation("H15", "bus at ${bus.nodeId} ${bus.side} mixes groups or symbols: ${bus.edgeIds}")) else emptyList()
+            val wrongSide = atNode.filter { (e, atSource) -> !leavesThrough(a, e, atSource, bus.nodeId, bus.side) }
+                .map { (e, _) -> Violation("H15", "$e does not leave ${bus.nodeId} through the bus side ${bus.side}") }
+            notAtNode + mixed + wrongSide
         }
-        return twice + mixed
+        return twice + perBus
+    }
+
+    /** Whether edge [e] ends at [nodeId] at its source (true) or target (false), or null when neither end is there. */
+    private fun busEnd(a: LayoutAnalysis, e: String, nodeId: String): Boolean? {
+        val (s, t) = a.ends(e) ?: return null
+        return when (nodeId) {
+            a.endNode(s) -> true
+            a.endNode(t) -> false
+            else -> null
+        }
+    }
+
+    private fun leavesThrough(a: LayoutAnalysis, e: String, atSource: Boolean, nodeId: String, side: BorderSide): Boolean {
+        val route = withoutCollinearPoints(a.route(e)).let { if (atSource) it else it.reversed() }
+        return 2 <= route.size && leavesThrough(a, nodeId, side, route[0], route[1])
     }
 
     private fun <T> pairs(list: List<T>): List<Pair<T, T>> = list.indices.flatMap { i -> (i + 1 until list.size).map { j -> list[i] to list[j] } }

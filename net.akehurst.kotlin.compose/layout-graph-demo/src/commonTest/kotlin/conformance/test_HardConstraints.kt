@@ -22,10 +22,10 @@ import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundEdge
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraph
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundNode
+import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundPort
 import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -88,6 +88,17 @@ class test_HardConstraints {
 
     @Test fun H15_bus() = check("H15")
 
+    /** Every instance [KnownFailures] names is one of the full corpus, so a misspelt id cannot hide on any platform. */
+    @Test
+    fun known_failures_name_instances_of_the_corpus() {
+        val generated = GraphGenerator.routings.flatMap { routing -> (0 until GraphGenerator.SEEDS_PER_ROUTING).map { "gen_${routing.name.lowercase()}_$it" } }
+        val all = (Corpus.demo() + Corpus.collapsed()).map { it.id }.toSet() + generated
+        KnownFailures.entries.map { it.constraint }.distinct().forEach { constraint ->
+            val unknown = KnownFailures.failingIds(constraint) - all
+            assertTrue(unknown.isEmpty(), "$constraint: known failures name no instance: ${unknown.sorted().take(SHOWN)}")
+        }
+    }
+
     /**
      * H16 (a): laying out a generated instance again, with a new or the same engine, gives the same layout. The demo
      * scenarios are covered by test_LayoutDeterminismAndParity.
@@ -95,8 +106,10 @@ class test_HardConstraints {
     @Test
     fun H16_deterministic() {
         GraphGenerator.corpus(PARITY_SEEDS).forEach { instance ->
-            val first = instance.layout()
-            assertEquals(first, instance.layout(), "${instance.id}: laid out again")
+            val engine = CompoundLayoutEngine(instance.config)
+            val first = engine.layout(instance.state, portLabelSizesById = instance.portLabelSizesById)
+            assertEquals(first, engine.layout(instance.state, portLabelSizesById = instance.portLabelSizesById), "${instance.id}: same engine again")
+            assertEquals(first, instance.layout(), "${instance.id}: new engine")
             assertEquals(first, GraphGenerator.generate(seedOf(instance.id), instance.state.routing).layout(), "${instance.id}: generated again")
         }
     }
@@ -127,6 +140,11 @@ class test_HardConstraints {
             root.children["A"] = inner
             inner.children["root"] = root
         }
+        val inner = GraphLayoutCompoundGraph(
+            "A",
+            nodes = listOf("C", "D").associateWith { GraphLayoutCompoundNode(it) },
+            edges = mapOf("e" to GraphLayoutCompoundEdge("e", "C", "D"))
+        )
         val invalid = mapOf(
             "containment cycle" to cyclic,
             "unknown end" to graph("A", edges = listOf(GraphLayoutCompoundEdge("e", "A", "missing"))),
@@ -140,12 +158,32 @@ class test_HardConstraints {
             "fraction outside 0..1" to graph(
                 "A", "B", edges = listOf(GraphLayoutCompoundEdge("e0", "A", "B"), GraphLayoutCompoundEdge("e1", "A", "e0", targetAlong = 1.5))
             ),
-            "edge ending on itself" to graph("A", edges = listOf(GraphLayoutCompoundEdge("e", "A", "e")))
+            "edge ending on itself" to graph("A", edges = listOf(GraphLayoutCompoundEdge("e", "A", "e"))),
+            "duplicate edge id" to graph(
+                "A", "B",
+                edges = listOf(GraphLayoutCompoundEdge("e", "A", "B")),
+                children = mapOf("A" to inner)
+            ),
+            "duplicate port id" to GraphLayoutCompoundGraph(
+                "root",
+                nodes = listOf("A", "B").associateWith { GraphLayoutCompoundNode(it, ports = listOf(GraphLayoutCompoundPort("p"))) }
+            ),
+            "port id equal to a node id" to GraphLayoutCompoundGraph(
+                "root",
+                nodes = mapOf("A" to GraphLayoutCompoundNode("A", ports = listOf(GraphLayoutCompoundPort("B"))), "B" to GraphLayoutCompoundNode("B"))
+            )
         )
         invalid.forEach { (kind, root) ->
-            val error = assertFailsWith<IllegalArgumentException>(kind) { CompoundLayoutEngine().layout(GraphLayoutCompoundGraphState("invalid", root = root)) }
-            assertTrue(true == error.message?.isNotBlank(), "$kind: no message")
+            val outcome = runCatching { CompoundLayoutEngine().layout(GraphLayoutCompoundGraphState("invalid", root = root)) }
+            if (kind in KnownFailures.invalidInputAccepted) {
+                assertTrue(outcome.isSuccess, "$kind: now rejected, remove it from KnownFailures.invalidInputAccepted")
+            } else {
+                val error = outcome.exceptionOrNull()
+                assertTrue(error is IllegalArgumentException, "$kind: not rejected with IllegalArgumentException but $error")
+                assertTrue(true == error.message?.isNotBlank(), "$kind: no message")
+            }
         }
+        assertTrue(invalid.keys.containsAll(KnownFailures.invalidInputAccepted.keys), "KnownFailures.invalidInputAccepted names a kind not tested")
     }
 
     private companion object {

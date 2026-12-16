@@ -210,6 +210,29 @@ internal fun distanceToOutline(outline: NodeOutline, box: Box, p: GraphPoint): D
     }
 }
 
+/** Whether [p] is strictly inside [outline] drawn in [box]. */
+internal fun insideOutline(outline: NodeOutline, box: Box, p: GraphPoint): Boolean = when (outline) {
+    NodeOutline.Rectangle -> box.left < p.x && p.x < box.right && box.top < p.y && p.y < box.bottom
+    is NodeOutline.RoundedRectangle -> {
+        val r = min(outline.cornerRadius, min(box.width, box.height) / 2.0)
+        val qx = abs(p.x - box.centre.x) - (box.width / 2.0 - r)
+        val qy = abs(p.y - box.centre.y) - (box.height / 2.0 - r)
+        0.0 > hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
+    }
+    NodeOutline.Ellipse -> {
+        val u = (p.x - box.centre.x) / (box.width / 2.0)
+        val v = (p.y - box.centre.y) / (box.height / 2.0)
+        1.0 > u * u + v * v
+    }
+    is NodeOutline.Polygon -> {
+        val corners = outline.points.map { GraphPoint(box.left + it.x * box.width, box.top + it.y * box.height) }
+        // Ray casting to the right; a point on an edge counts as outside, as distanceToOutline is 0 there.
+        (corners + corners.first()).zipWithNext().count { (a, b) ->
+            (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y)
+        }.let { 1 == it % 2 }
+    }
+}
+
 /** The distance from [p] to the border of [box], inside or outside it. */
 internal fun distanceToBorder(box: Box, p: GraphPoint): Double {
     val outside = distance(p, box)
