@@ -43,8 +43,8 @@ class test_ScoreReport {
         val laid = Corpus.laidOut.filter { it.instance.id in demoIds || it.instance.id.startsWith("gen_") }
         // A7 is measured on the view's own layout, with the labels as the view placed them (part 3, section 4.1).
         val placed = viewLabels(laid.filter { null != it.analysis }.map { it.instance })
-        val unreported = laid.filter { l -> null != l.analysis && l.instance.state.edgeContentById.values.any { it.texts.isNotEmpty() } }
-            .map { it.instance.id }.filter { it !in placed }
+        // The view reports every layout, with an empty list when it has no labels.
+        val unreported = laid.filter { null != it.analysis }.map { it.instance.id }.filter { it !in placed }
         assertTrue(unreported.isEmpty(), "labels not reported by the view: ${unreported.take(SHOWN)}")
         val rows = laid.map { l ->
             val set = if (l.instance.id in demoIds) "C1" else "C3"
@@ -53,8 +53,7 @@ class test_ScoreReport {
                 ScoreTable.errorRow(l.instance.id, set)
             } else {
                 measured(l.instance.id, set) {
-                    // The view reports no labels for an instance whose edges have none.
-                    val a7 = placed[l.instance.id]?.let { a7LabelOverlaps(it.layout, it.labels) } ?: 0
+                    val a7 = placed.getValue(l.instance.id).let { a7LabelOverlaps(it.layout, it.labels) }
                     Measures.of(analysis).copy(a7LabelOverlaps = a7)
                 }
             }

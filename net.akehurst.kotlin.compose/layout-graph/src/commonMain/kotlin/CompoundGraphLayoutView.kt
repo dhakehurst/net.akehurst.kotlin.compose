@@ -154,8 +154,8 @@ fun CompoundGraphLayoutView(
     onLayoutError: (Throwable) -> Unit = {},
     /**
      * Called with the layout as drawn and the edge labels as placed on it, both in dp in the layout's coordinates,
-     * each time the labels are placed again: for a new layout, new label sizes or other label options. Not called
-     * during a relayout transition, nor while no edge has a label.
+     * each time the labels are placed again: for a new layout, new label sizes or other label options; with no labels
+     * once for each layout when no edge has a label. Not called during a relayout transition.
      */
     onEdgeLabelsPlaced: (layout: CompoundLayoutResult, labels: List<PlacedEdgeLabel>) -> Unit = { _, _ -> },
 ) {

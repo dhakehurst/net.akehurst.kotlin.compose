@@ -375,7 +375,10 @@ internal fun EdgeLabelsLayer(
     highlightColor: Color = Color.Transparent,
     /** Called with an edge's id when the pointer moves onto one of its labels, and with null when it leaves. */
     onLabelHover: (String?) -> Unit = {},
-    /** Gets the layout and the labels as placed on it, in dp, each time the labels are placed again; null for none. */
+    /**
+     * Gets the layout and the labels as placed on it, in dp, each time the labels are placed again, and an empty list
+     * once per layout without labels; null for none.
+     */
     onLabelsPlaced: ((CompoundLayoutResult, List<PlacedEdgeLabel>) -> Unit)? = null,
 ) {
     if (edgeTextPlacements.isNotEmpty()) {
@@ -404,7 +407,9 @@ internal fun EdgeLabelsLayer(
             // the labels or their sizes change, not on every measure pass.
             val cacheKey = listOf(
                 layoutResult, edgeTextPlacements, placeables.map { it.width to it.height }, avoidLabelOverlap,
-                endLabelPlacement, middleLabelPlacement, endLabelWithoutRoom, density
+                endLabelPlacement, middleLabelPlacement, endLabelWithoutRoom, density,
+                // A frame that equals the target ends a transition; then the labels are reported though placed already.
+                null != onLabelsPlaced
             )
             val centres = labelCentresCache.get(cacheKey) {
                 val edgeTextDistance = 18.dp.toPx()
@@ -482,5 +487,7 @@ internal fun EdgeLabelsLayer(
                 }
             }
         }
+    } else {
+        NoLabelsPlaced(layoutResult, onLabelsPlaced)
     }
 }

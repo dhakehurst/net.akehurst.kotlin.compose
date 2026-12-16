@@ -39,8 +39,8 @@ internal class ViewLabels(val layout: CompoundLayoutResult, val labels: List<Pla
 
 /**
  * Renders [instances] one after the other in one [CompoundGraphLayoutView], with each instance's end label placement,
- * and gives, by instance id, the labels as the view placed them on its final layout. An instance whose edges have no
- * labels, or whose layout fails, is left out: the view does not report labels for it.
+ * and gives, by instance id, the labels as the view placed them on its final layout (none for an instance whose edges
+ * have no labels). An instance whose layout fails is left out.
  */
 internal fun viewLabels(instances: List<ConformanceInstance>): Map<String, ViewLabels> =
     // In chunks: one ui test has a time limit, and the whole corpus takes minutes.
