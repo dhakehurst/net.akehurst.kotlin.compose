@@ -477,8 +477,11 @@ class CompoundLayoutEngine(
             if (isCrossBoundary || edgeId !in edgeRoutesByEdgeId) {
                 edgeRoutesByEdgeId[edgeId] = routeDirectEdge(sourceNode = source, targetNode = target)
             }
+            // The route from the level's layout runs between the nodes of that level (a port's owner stands in for
+            // the port) as they were then; its ends go on the outlines of the ends as they are now.
+            edgeRoutesByEdgeId[edgeId] = directEndsOnOutlines(edgeRoutesByEdgeId.getValue(edgeId), source, target, index.outlineById)
             if (null != anchors) {
-                edgeRoutesByEdgeId[edgeId] = anchoredDirectRoute(edgeRoutesByEdgeId.getValue(edgeId), source, target, anchors)
+                edgeRoutesByEdgeId[edgeId] = anchoredDirectRoute(edgeRoutesByEdgeId.getValue(edgeId), source, target, anchors, index.outlineById)
             }
         }
 
@@ -579,7 +582,7 @@ class CompoundLayoutEngine(
         } else {
             emptyMap()
         }
-        fitRouteEndsToOutlines(edgeRoutesByEdgeId, resolvedEdgeEndpointsById.filterKeys { it in endsOnEdges }, nodeLayouts, index.outlineById, emptyMap())
+        fitRouteEndsToOutlines(edgeRoutesByEdgeId, resolvedEdgeEndpointsById.filterKeys { it in endsOnEdges }, nodeLayouts, index.outlineById, mutableMapOf())
 
         val resultByGraphId = buildResultsByGraphId(
             graph = state.root,
@@ -635,7 +638,7 @@ class CompoundLayoutEngine(
                     // Both ends at one node (an edge and a comment both hidden in one collapsed container) is not drawn.
                     if (null == source.nodeId || source.nodeId != target.nodeId) {
                         val owner = graphLayouts[descriptorsById.getValue(edge.id).ownerGraphId]?.containerNodeId
-                        routes[edge.id] = onEdgeRoute(routing, edge.id, owner, source, target, routerNodes)
+                        routes[edge.id] = onEdgeRoute(routing, index.outlineById, edge.id, owner, source, target, routerNodes)
                         endpoints[edge.id] = (source.nodeId ?: edge.sourceId) to (target.nodeId ?: edge.targetId)
                         result[edge.id] = EdgeEndsOnEdges(source.onEdge, target.onEdge)
                     }
@@ -700,6 +703,7 @@ class CompoundLayoutEngine(
     /** The route of an edge on an edge: straight for [EdgeRouting.DIRECT] (or when the router finds none), else routed. */
     private fun onEdgeRoute(
         routing: EdgeRouting,
+        outlineById: Map<String, NodeOutline>,
         edgeId: String,
         containerId: String?,
         source: OnEdgeEnd,
@@ -707,13 +711,13 @@ class CompoundLayoutEngine(
         routerNodes: () -> List<RouterNode>
     ): List<GraphPoint> {
         val routed = if (EdgeRouting.DIRECT == routing) null else routedOnEdgeRoute(edgeId, containerId, source, target, routerNodes)
-        return routed ?: directOnEdgeRoute(source, target)
+        return routed ?: directOnEdgeRoute(source, target, outlineById)
     }
 
-    /** A straight route between two ends of an edge on an edge, from (to) the border of an end at a node. */
-    private fun directOnEdgeRoute(source: OnEdgeEnd, target: OnEdgeEnd): List<GraphPoint> {
-        val start = source.node?.let { clipRayToRectBoundary(source.at, target.at, rectOf(it)) } ?: source.at
-        val end = target.node?.let { clipRayToRectBoundary(target.at, source.at, rectOf(it)) } ?: target.at
+    /** A straight route between two ends of an edge on an edge, from (to) the outline of an end at a node. */
+    private fun directOnEdgeRoute(source: OnEdgeEnd, target: OnEdgeEnd, outlineById: Map<String, NodeOutline>): List<GraphPoint> {
+        val start = source.node?.let { onOutline(it, target.at, outlineById) } ?: source.at
+        val end = target.node?.let { onOutline(it, source.at, outlineById) } ?: target.at
         return collapseConsecutiveDuplicates(listOf(start, end)).map(::normalizePoint)
     }
 
@@ -806,34 +810,27 @@ class CompoundLayoutEngine(
 
     /**
      * Moves the ends of each route from the bounding box of its node to the node's outline, along the route's
-     * end segment, for nodes and ports whose outline is not a rectangle.
+     * end segment, for nodes and ports whose outline is not a rectangle. An anchored end is moved too (the router
+     * may have moved it along its side, off the outline), and its anchor with it.
      */
     private fun fitRouteEndsToOutlines(
         routes: MutableMap<String, List<GraphPoint>>,
         endpointsByEdgeId: Map<String, Pair<String, String>>,
         nodeLayouts: Map<String, CompoundNodeLayout>,
         outlineById: Map<String, NodeOutline>,
-        /** Ends with an anchor are already on the outline. */
-        anchorsByEdgeId: Map<String, EdgeEndAnchors>
+        anchorsByEdgeId: MutableMap<String, EdgeEndAnchors>
     ) {
         if (outlineById.isEmpty()) return
-        fun fitted(end: GraphPoint, next: GraphPoint, nodeId: String): GraphPoint {
-            val outline = outlineById[nodeId]
-            val n = nodeLayouts[nodeId]
-            val hit = if (null == outline || null == n) null else outline.firstHit(OutlineBox(n.globalX, n.globalY, n.width, n.height), next, end)
-            // When the route's next point is inside the outline (a very short end segment), the box end is kept.
-            val nextIsInside = null != hit && boundaryEpsilon > abs(hit.x - next.x) && boundaryEpsilon > abs(hit.y - next.y)
-            return if (null == hit || nextIsInside) end else hit
-        }
+        val fitter = RouteEndFitter(nodeLayouts, outlineById)
         endpointsByEdgeId.keys.sorted().forEach { edgeId ->
             val route = routes[edgeId] ?: return@forEach
             if (2 > route.size) return@forEach
             val (sourceId, targetId) = endpointsByEdgeId.getValue(edgeId)
-            val result = route.toMutableList()
-            val anchors = anchorsByEdgeId[edgeId]
-            if (null == anchors?.source) result[0] = fitted(route[0], route[1], sourceId)
-            if (null == anchors?.target) result[result.lastIndex] = fitted(route[route.lastIndex], route[route.lastIndex - 1], targetId)
+            val result = fitter.fitted(route, sourceId, targetId)
             routes[edgeId] = result
+            anchorsByEdgeId[edgeId]?.let { anchors ->
+                anchorsByEdgeId[edgeId] = EdgeEndAnchors(anchors.source?.copy(point = result.first()), anchors.target?.copy(point = result.last()))
+            }
         }
     }
 
@@ -1559,7 +1556,8 @@ class CompoundLayoutEngine(
         route: List<GraphPoint>,
         sourceNode: CompoundNodeLayout,
         targetNode: CompoundNodeLayout,
-        anchors: EdgeEndAnchors
+        anchors: EdgeEndAnchors,
+        outlineById: Map<String, NodeOutline>
     ): List<GraphPoint> {
         val inner = if (2 < route.size) route.subList(1, route.size - 1) else emptyList()
         // The point each end faces: the first (last) inner point, else the other end's anchor or centre.
@@ -1568,9 +1566,9 @@ class CompoundLayoutEngine(
         val sourcePart = anchors.source?.let { anchoredEnd(sourceNode, it, sourceFaces) }
         val targetPart = anchors.target?.let { anchoredEnd(targetNode, it, targetFaces).reversed() }
         val sourceToward = inner.firstOrNull() ?: targetPart?.first() ?: sourceFaces
-        val sourceEnd = sourcePart ?: listOf(clipRayToRectBoundary(centreOf(sourceNode), sourceToward, rectOf(sourceNode)))
+        val sourceEnd = sourcePart ?: listOf(onOutline(sourceNode, sourceToward, outlineById))
         val targetToward = inner.lastOrNull() ?: sourceEnd.last()
-        val targetEnd = targetPart ?: listOf(clipRayToRectBoundary(centreOf(targetNode), targetToward, rectOf(targetNode)))
+        val targetEnd = targetPart ?: listOf(onOutline(targetNode, targetToward, outlineById))
         return collapseConsecutiveDuplicates(sourceEnd + inner + targetEnd).map(::normalizePoint)
     }
 
@@ -1584,6 +1582,47 @@ class CompoundLayoutEngine(
         } else {
             listOf(anchor.point) + aroundNode(node, anchor, faces, config.edgeRouter.margin)
         }
+
+    /**
+     * A DIRECT route with its ends on the outlines of [sourceNode] and [targetNode], each on the line from the
+     * node's centre to the point the end faces (the next inner point, else the other node's centre). Inner points
+     * inside either node are dropped.
+     */
+    private fun directEndsOnOutlines(
+        route: List<GraphPoint>,
+        sourceNode: CompoundNodeLayout,
+        targetNode: CompoundNodeLayout,
+        outlineById: Map<String, NodeOutline>
+    ): List<GraphPoint> {
+        // A route of fewer than two points (its ends met where the nodes touch) has no inner points.
+        val inner = route.drop(1).dropLast(1).filter { p -> !isInside(sourceNode, p) && !isInside(targetNode, p) }
+        val source = onOutline(sourceNode, inner.firstOrNull() ?: centreOf(targetNode), outlineById)
+        val target = onOutline(targetNode, inner.lastOrNull() ?: centreOf(sourceNode), outlineById)
+        return collapseConsecutiveDuplicates(listOf(source) + inner + listOf(target)).map(::normalizePoint)
+    }
+
+    private fun isInside(n: CompoundNodeLayout, p: GraphPoint): Boolean =
+        n.globalX < p.x && p.x < n.globalX + n.width && n.globalY < p.y && p.y < n.globalY + n.height
+
+    /**
+     * Where the ray from the centre of [n] through [toward] leaves the outline of [n] ([toward] can be inside [n], as
+     * for an edge to one of its own ports or children).
+     */
+    private fun onOutline(n: CompoundNodeLayout, toward: GraphPoint, outlineById: Map<String, NodeOutline>): GraphPoint {
+        val outline = outlineById[n.nodeId] ?: NodeOutline.Rectangle
+        val centre = centreOf(n)
+        // sqrt, not hypot: sqrt is correctly rounded on every platform, so layouts stay the same everywhere (H16).
+        val length = sqrt((toward.x - centre.x) * (toward.x - centre.x) + (toward.y - centre.y) * (toward.y - centre.y))
+        // A point on the ray beyond the node's box, from which the ray back to the centre meets the outline.
+        val outside = if (boundaryEpsilon < length) {
+            val scale = (n.width + n.height + 1.0) / length
+            GraphPoint(centre.x + (toward.x - centre.x) * scale, centre.y + (toward.y - centre.y) * scale)
+        } else {
+            null
+        }
+        val hit = outside?.let { outline.firstHit(OutlineBox(n.globalX, n.globalY, n.width, n.height), it, centre) }
+        return hit ?: clipRayToRectBoundary(centre, toward, rectOf(n))
+    }
 
     private fun centreOf(n: CompoundNodeLayout) = GraphPoint(n.globalX + n.width / 2.0, n.globalY + n.height / 2.0)
 

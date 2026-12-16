@@ -188,6 +188,31 @@ class test_Ports {
     }
 
     @Test
+    fun direct_edges_end_at_their_ports() {
+        val root = GraphLayoutCompoundGraph("root")
+        root.nodes["Host"] = node("Host", w = 200.0, h = 80.0, ports = listOf(port("P", BorderSide.TOP), port("Q", BorderSide.RIGHT)))
+        root.nodes["A"] = node("A")
+        root.nodes["B"] = node("B")
+        root.edges["a"] = edge("a", "A", "P")
+        root.edges["b"] = edge("b", "Q", "B")
+        val r = layout(root, EdgeRouting.DIRECT)
+        fun onBorder(id: String, q: GraphPoint): Boolean {
+            val n = r.nodeLayoutsById.getValue(id)
+            val inX = n.globalX - eps <= q.x && n.globalX + n.width + eps >= q.x
+            val inY = n.globalY - eps <= q.y && n.globalY + n.height + eps >= q.y
+            val onX = abs(q.x - n.globalX) < eps || abs(q.x - n.globalX - n.width) < eps
+            val onY = abs(q.y - n.globalY) < eps || abs(q.y - n.globalY - n.height) < eps
+            return inX && inY && (onX || onY)
+        }
+        val a = r.edgeRoutesByEdgeId.getValue("a")
+        assertTrue(onBorder("A", a.first()), "a starts on A: $a")
+        assertTrue(onBorder("P", a.last()), "a ends on port P: $a")
+        val b = r.edgeRoutesByEdgeId.getValue("b")
+        assertTrue(onBorder("Q", b.first()), "b starts on port Q: $b")
+        assertTrue(onBorder("B", b.last()), "b ends on B: $b")
+    }
+
+    @Test
     fun edges_from_a_collapsed_owners_port_into_its_contents_are_hidden() {
         EdgeRouting.entries.forEach { routing ->
             val root = GraphLayoutCompoundGraph("root")
