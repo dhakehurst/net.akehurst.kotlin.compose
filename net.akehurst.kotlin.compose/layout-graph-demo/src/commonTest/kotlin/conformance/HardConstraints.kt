@@ -348,11 +348,22 @@ internal object HardConstraints {
 
     private fun portEndProblem(a: LayoutAnalysis, e: String, end: String, other: String, p: GraphPoint, next: GraphPoint): Violation? {
         val side = a.result.nodeLayoutsById.getValue(end).borderSide ?: return Violation("H12", "$e: port $end has no side")
-        val owner = a.ownerOf(end)
+        // The port's direct host: its node, or for a port on a port the host port (part 1 v1.8).
+        val host = a.portHost.getValue(end)
         val otherNode = a.endNode(other)
-        // Inwards only when the other end itself is the owner or inside it; another port of the same owner is not (part 1 v1.7).
-        val inwards = other == owner || (null != otherNode && owner in a.ancestors(otherNode))
+        // Inwards only when the other end itself is the host or inside it; another port of the same host is not (part 1 v1.7).
+        val inwards = other == host || (null != otherNode && host in a.ancestors(otherNode)) || (a.isPort(host) && isOnPortOf(a, other, host))
         return if (leaves(side, p, next, inwards)) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
+    }
+
+    /** Whether [x] is a port that sits, directly or through other ports, on port [host]. */
+    private fun isOnPortOf(a: LayoutAnalysis, x: String, host: String): Boolean {
+        var current = a.portHost[x]
+        while (null != current) {
+            if (host == current) return true
+            current = a.portHost[current]
+        }
+        return false
     }
 
     /** An end at a node that limits its sides leaves through one of the allowed sides ([leavesThrough]) (part 1 v1.6). */
