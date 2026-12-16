@@ -332,10 +332,34 @@ class CompoundLayoutEngine(
             .filter { it.borderHostId != null && it.borderSide != null }
             .associate { it.nodeId to it.borderSide!! }
         val centreXById = first.nodeLayoutsById.mapValues { (_, n) -> n.globalX + n.width / 2.0 }
-        return layoutOnce(
-            state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, sides, previous, centreXById,
+        // A node whose ports or port labels come out of its far side (on a curved or slanted outline) grows, and the
+        // pass is made again, until nothing comes out (or for a few passes at most).
+        var sizes = withMinimumSizes(leafSizesByNodeId, sizesToHoldInsideItems(first, index.outlineById))
+        var result = layoutOnce(
+            state, index, containerMetricsByNodeId, sizes, portLabelSizesById, sides, previous, centreXById,
             edgeEndLabelSizesById = edgeEndLabelSizesById
         )
+        var passes = 0
+        var grown = sizesToHoldInsideItems(result, index.outlineById)
+        while (grown.isNotEmpty() && INSIDE_ROOM_PASSES > passes) {
+            sizes = withMinimumSizes(sizes, grown)
+            result = layoutOnce(
+                state, index, containerMetricsByNodeId, sizes, portLabelSizesById, sides, previous, centreXById,
+                edgeEndLabelSizesById = edgeEndLabelSizesById
+            )
+            grown = sizesToHoldInsideItems(result, index.outlineById)
+            passes++
+        }
+        return result
+    }
+
+    /** [sizes] with each size in [minimums] as a minimum. */
+    private fun withMinimumSizes(sizes: Map<String, GraphSize>, minimums: Map<String, GraphSize>): Map<String, GraphSize> {
+        val raised = minimums.mapValues { (id, min) ->
+            val s = sizes[id] ?: min
+            GraphSize(max(s.width, min.width), max(s.height, min.height))
+        }
+        return sizes + raised
     }
 
     /** Whether an edge goes from inside an expanded container to outside it. */
@@ -970,7 +994,10 @@ class CompoundLayoutEngine(
             } else {
                 val req = sideRequirements(port.ports, knownBorderSides, ::sizeOf, borderFootprintsById, portLabelSizesById)
                 borderFootprintsById[port.id] = req.outside
-                GraphSize(max(base.width, max(req.needed(1), req.needed(3))), max(base.height, max(req.needed(0), req.needed(2))))
+                GraphSize(
+                    maxOf(base.width, req.needed(1), req.needed(3), max(req.inside[0], req.inside[2])),
+                    maxOf(base.height, req.needed(0), req.needed(2), max(req.inside[1], req.inside[3]))
+                )
             }
             portSizesById[port.id] = size
             size
@@ -995,7 +1022,13 @@ class CompoundLayoutEngine(
             if (hostIsContainer) {
                 hostInnerInsetsById[hostId] = req.inside.mapIndexed { i, d -> if (req.counts[i] == 0) 0.0 else d + 2 * config.edgeRouter.margin + borderNodeGap }
             }
-            hostMinSizeById[hostId] = GraphSize(max(req.needed(1), req.needed(3)), (max(req.needed(0), req.needed(2)) + headerHeight))
+            // A node (not a container, whose children keep clear of its ports) is also deep enough across for what its
+            // ports and inside labels reach in from each side, so nothing sticks out of the far side.
+            val across = if (hostIsContainer) GraphSize(0.0, 0.0) else GraphSize(max(req.inside[0], req.inside[2]), max(req.inside[1], req.inside[3]))
+            hostMinSizeById[hostId] = GraphSize(
+                max(max(req.needed(1), req.needed(3)), across.width),
+                max(max(req.needed(0), req.needed(2)) + headerHeight, across.height)
+            )
         }
         val nodeSizesById = nodes.associate { node ->
             val inner = hostInnerInsetsById[node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
@@ -1210,6 +1243,9 @@ class CompoundLayoutEngine(
     private companion object {
         /** How many times ports are placed again so that the two ports of an edge between ports line up. */
         const val PORT_ALIGN_PASSES = 3
+
+        /** How many more times a layout is made with nodes grown so that nothing comes out of their far side. */
+        const val INSIDE_ROOM_PASSES = 2
     }
 
     private fun labelGaps(portAlong: Double) = PortLabelGaps.of(portAlong, config.portLabelGap, config.edgeRouter.margin)
