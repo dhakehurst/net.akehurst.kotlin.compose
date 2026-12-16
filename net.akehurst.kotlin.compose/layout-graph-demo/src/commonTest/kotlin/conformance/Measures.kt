@@ -81,7 +81,8 @@ internal object Measures {
 
     /** A1: proper crossings between segments of different routes; edges sharing a bus do not cross each other. */
     fun crossings(a: LayoutAnalysis): Int {
-        val segments = a.routedEdgeIds.associateWith { segmentsOf(a.route(it)) }
+        // Without collinear points, so a crossing where a straight run was split is not taken for one at an end.
+        val segments = a.routedEdgeIds.associateWith { segmentsOf(withoutCollinearPoints(a.route(it))) }
         val boxes = a.routedEdgeIds.associateWith { Box.around(a.route(it)).grown(1.0) }
         return pairsOf(a.routedEdgeIds).sumOf { (e, f) ->
             if (!boxes.getValue(e).interiorsMeet(boxes.getValue(f)) || a.shareBus(e, f)) {
@@ -113,7 +114,11 @@ internal object Measures {
         return if (null == sn || null == tn || sn == tn) null else Triple(a.levelOfNode.getValue(sn), a.levelOfNode.getValue(tn), sn to tn)
     }
 
-    /** A2: edges with both end nodes in one LAYERED level whose target centre is not strictly downstream of the source centre. */
+    /**
+     * A2: edges with both end nodes in one LAYERED level whose target centre is not strictly downstream of the source
+     * centre. Edges whose two ends are on one node (self loops, a port and its owner) have no direction and are left
+     * out, here and in A9 and A15.
+     */
     fun reversedEdges(a: LayoutAnalysis): Int = a.routedEdgeIds.count { edgeId ->
         val (ls, lt, nodes) = endLevels(a, edgeId) ?: return@count false
         ls == lt && LevelStyle.LAYERED == a.styleOf(ls) &&
@@ -140,17 +145,23 @@ internal object Measures {
     /** A4: the total length of the routes. */
     fun length(a: LayoutAnalysis): Double = a.routedEdgeIds.sumOf { lengthOf(a.route(it)) }
 
-    /** A5: parallel overlapping segments closer than the edge spacing, plus ends on one node side closer than their gap. */
+    /**
+     * A5: parallel overlapping segments closer than the edge spacing, plus ends on one node side closer than their gap.
+     * Edges on one bus share its lines, so their segments on one line (0 apart) and their ends are not counted; their
+     * parallel segments closer than the spacing still are.
+     */
     fun laneConflicts(a: LayoutAnalysis): Int {
         if (!isOrthogonal(a)) return 0
         val spacing = a.config.edgeRouter.edgeSpacing
         val segments = a.routedEdgeIds.associateWith { segmentsOf(withoutCollinearPoints(a.route(it))) }
-        fun closeLanes(s: Segment, t: Segment): Boolean {
+        fun closeLanes(s: Segment, t: Segment, onOneBus: Boolean): Boolean {
             val parallel = (s.isHorizontal && t.isHorizontal) || (s.isVertical && t.isVertical)
-            return parallel && EPS < overlapAlong(s, t) && spacing - EPS > distanceAcross(s, t)
+            val sharedLine = onOneBus && EPS > distanceAcross(s, t)
+            return parallel && !sharedLine && EPS < overlapAlong(s, t) && spacing - EPS > distanceAcross(s, t)
         }
-        val lanes = pairsOf(a.routedEdgeIds).filter { (e, f) -> !a.shareBus(e, f) }.sumOf { (e, f) ->
-            segments.getValue(e).sumOf { s -> segments.getValue(f).count { t -> closeLanes(s, t) } }
+        val lanes = pairsOf(a.routedEdgeIds).sumOf { (e, f) ->
+            val onOneBus = a.shareBus(e, f)
+            segments.getValue(e).sumOf { s -> segments.getValue(f).count { t -> closeLanes(s, t, onOneBus) } }
         }
         return lanes + endConflicts(a)
     }
@@ -208,7 +219,7 @@ internal object Measures {
         if (!isOrthogonal(a)) return 0
         val margin = a.config.edgeRouter.margin
         return a.routedEdgeIds.sumOf { edgeId ->
-            val segments = segmentsOf(a.route(edgeId))
+            val segments = segmentsOf(withoutCollinearPoints(a.route(edgeId)))
             a.obstacleBoxes(edgeId).sumOf { box ->
                 segments.count { s ->
                     val d = distance(s, box)
@@ -252,8 +263,9 @@ internal object Measures {
     }
 
     /**
-     * A8: for edges of a LAYERED level whose ends are at least two layers apart, the route segments that change the
-     * across-flow coordinate strictly between the ends' layers, less one when the ends' centres differ across the flow.
+     * A8: for edges of a LAYERED level whose ends are at least two layers apart, the route segments whose part strictly
+     * between the ends' layers changes the across-flow coordinate, less one when the ends' centres differ across the
+     * flow.
      */
     fun jogs(a: LayoutAnalysis): Int = layeredLevels(a).sumOf { levelId ->
         val direction = a.directionOf(levelId)
@@ -275,9 +287,18 @@ internal object Measures {
             val to = bands[lower].first
             fun flow(p: GraphPoint) = if (topDown) p.y else p.x
             fun acrossOf(p: GraphPoint) = if (topDown) p.x else p.y
-            val changes = segmentsOf(a.route(edgeId)).count { s ->
-                EPS < abs(acrossOf(s.a) - acrossOf(s.b)) &&
-                    listOf(s.a, s.b).all { from + EPS < flow(it) && flow(it) < to - EPS }
+            // The across-flow change of the part of each segment strictly between the two end layers.
+            val changes = segmentsOf(withoutCollinearPoints(a.route(edgeId))).count { s ->
+                val f0 = flow(s.a)
+                val f1 = flow(s.b)
+                val change = abs(acrossOf(s.b) - acrossOf(s.a))
+                val inside = if (EPS > abs(f1 - f0)) {
+                    if (from + EPS < f0 && f0 < to - EPS) change else 0.0
+                } else {
+                    val overlap = minOf(maxOf(f0, f1), to) - maxOf(minOf(f0, f1), from)
+                    if (0.0 < overlap) change * overlap / abs(f1 - f0) else 0.0
+                }
+                EPS < inside
             }
             val needed = if (EPS < abs(across(direction, a.box(nodes.first)) - across(direction, a.box(nodes.second)))) 1 else 0
             max(0, changes - needed)
@@ -288,12 +309,13 @@ internal object Measures {
     fun balance(a: LayoutAnalysis): Double = layeredLevels(a).sumOf { levelId ->
         val direction = a.directionOf(levelId)
         val index = layerIndex(a, levelId)
-        val neighbours = mutableMapOf<String, MutableList<String>>()
+        // Neighbours are a set: parallel edges count once.
+        val neighbours = mutableMapOf<String, MutableSet<String>>()
         edgesInLevel(a, levelId).forEach { (_, nodes) ->
             val (s, t) = nodes
             if (1 == abs(index.getValue(s) - index.getValue(t))) {
-                neighbours.getOrPut(s) { mutableListOf() }.add(t)
-                neighbours.getOrPut(t) { mutableListOf() }.add(s)
+                neighbours.getOrPut(s) { mutableSetOf() }.add(t)
+                neighbours.getOrPut(t) { mutableSetOf() }.add(s)
             }
         }
         neighbours.entries.sumOf { (v, list) ->
@@ -352,10 +374,14 @@ internal object Measures {
         misplaced + sameRow
     }
 
-    /** A13: in GRID levels, gaps between neighbouring cells, plus pairs of nodes out of row-major model order. */
+    /**
+     * A13: in GRID levels, gaps between neighbouring cells of a row and between consecutive rows, plus pairs of nodes
+     * out of row-major order of [gridOrder]. Cells are the nodes' extended boxes, as the engine sizes cells with the
+     * parts of ports that stick out, so such a node does not make a row of its own.
+     */
     fun gridShape(a: LayoutAnalysis): Int = a.visibleLevelIds.filter { LevelStyle.GRID == a.styleOf(it) }.sumOf { levelId ->
-        val nodes = a.nodesOfLevel(levelId)
-        val boxes = nodes.associateWith { a.box(it) }
+        val nodes = gridOrder(a, levelId)
+        val boxes = nodes.associateWith { a.extendedBox(it) }
         val rowTops = boxes.values.map { it.top }.sorted().fold(mutableListOf<Double>()) { acc, top ->
             if (acc.isEmpty() || EPS < top - acc.last()) acc.add(top)
             acc
@@ -371,6 +397,12 @@ internal object Measures {
         val outOfOrder = pairsOf(nodes).count { (u, v) -> 0 < rowMajor.compare(position.getValue(u), position.getValue(v)) }
         inRowGaps + betweenRowGaps + outOfOrder
     }
+
+    /**
+     * The order the cells of GRID level [levelId] should follow, row by row: provisionally the order in which the
+     * caller added the nodes (formal spec part 3, section 4.1, item 10; the engine sorts them by id today).
+     */
+    private fun gridOrder(a: LayoutAnalysis, levelId: String): List<String> = a.nodesOfLevel(levelId)
 
     /**
      * A11 of [current] against [previous]: per LAYERED level present in both, nodes whose layer index changed and pairs

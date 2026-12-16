@@ -56,7 +56,7 @@ class test_GraphGenerator {
             val all = levels(instance.state.root)
             assertTrue(4 >= depth(instance.state.root), "${instance.id}: deeper than 3 levels below the root")
             assertTrue(60 >= all.sumOf { it.nodes.size }, "${instance.id}: too many nodes")
-            all.forEach { level -> assertTrue(level.nodes.size in 1..30, "${instance.id}: level ${level.id} has ${level.nodes.size} nodes") }
+            all.forEach { level -> assertTrue(level.nodes.size in 2..30, "${instance.id}: level ${level.id} has ${level.nodes.size} nodes") }
         }
     }
 

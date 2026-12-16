@@ -49,6 +49,16 @@ class test_ConformanceMeasures {
     }
 
     @Test
+    fun a1_a_crossing_where_a_straight_run_is_split_still_counts() {
+        val h = HandLayout()
+        h.node("A", 0.0, 0.0)
+        h.node("B", 200.0, 0.0)
+        h.edge("e1", "A", "B", 0.0 to 50.0, 50.0 to 50.0, 100.0 to 50.0)
+        h.edge("e2", "A", "B", 50.0 to 0.0, 50.0 to 100.0)
+        assertEquals(1, Measures.crossings(h.analysis()))
+    }
+
+    @Test
     fun a1_edges_on_one_bus_do_not_cross_each_other() {
         val h = HandLayout(EdgeRouting.BUS)
         h.node("A", 0.0, 0.0)
@@ -134,6 +144,19 @@ class test_ConformanceMeasures {
         // Close but not overlapping along the line.
         h.edge("e4", "A", "B", 200.0 to 100.0, 250.0 to 100.0)
         assertEquals(1, Measures.laneConflicts(h.analysis()))
+    }
+
+    @Test
+    fun a5_bus_edges_do_not_conflict_on_their_shared_line_but_do_beside_it() {
+        val h = HandLayout(EdgeRouting.BUS)
+        h.node("A", 0.0, 0.0)
+        h.node("B", 300.0, 0.0)
+        h.edge("e1", "A", "B", 0.0 to 100.0, 100.0 to 100.0)
+        h.edge("e2", "A", "B", 50.0 to 100.0, 150.0 to 100.0)
+        h.edge("e3", "A", "B", 50.0 to 104.0, 150.0 to 104.0)
+        h.bus("A", "e1", "e2", "e3")
+        // e1 and e2 share the bus line; e3 runs 4 beside both.
+        assertEquals(2, Measures.laneConflicts(h.analysis()))
     }
 
     @Test
@@ -230,6 +253,41 @@ class test_ConformanceMeasures {
     }
 
     @Test
+    fun a8_counts_the_part_of_end_segments_between_the_layers() {
+        val h = HandLayout(EdgeRouting.DIRECT)
+        h.node("A", 0.0, 0.0)
+        h.node("M", 200.0, 100.0)
+        h.node("B", 0.0, 200.0)
+        // Same x at both ends, but a zigzag: out to x 60 and back, through the space between the layers.
+        h.edge("e1", "A", "B", 10.0 to 20.0, 60.0 to 110.0, 10.0 to 200.0)
+        assertEquals(2, Measures.jogs(h.analysis()))
+    }
+
+    @Test
+    fun a9_counts_parallel_edges_once() {
+        val h = HandLayout()
+        h.node("A", 0.0, 0.0)
+        h.node("B", 100.0, 100.0)
+        h.node("C", 0.0, 100.0)
+        h.edge("e1", "A", "B", 10.0 to 20.0, 10.0 to 50.0, 110.0 to 50.0, 110.0 to 100.0)
+        h.edge("e2", "A", "B", 15.0 to 20.0, 15.0 to 60.0, 115.0 to 60.0, 115.0 to 100.0)
+        h.edge("e3", "A", "C", 10.0 to 20.0, 10.0 to 100.0)
+        // A is 50 from the mean of B and C (not 66.7, as if B counted twice); B is 100 from A, C is 0.
+        assertClose(150.0, Measures.balance(h.analysis()))
+    }
+
+    @Test
+    fun a2_a9_and_a15_leave_out_self_loops() {
+        val h = HandLayout()
+        h.node("A", 0.0, 0.0)
+        h.edge("loop", "A", "A", 20.0 to 5.0, 30.0 to 5.0, 30.0 to 15.0, 20.0 to 15.0)
+        val a = h.analysis()
+        assertEquals(0, Measures.reversedEdges(a))
+        assertClose(0.0, Measures.balance(a))
+        assertEquals(0, Measures.crossContainerReversals(a))
+    }
+
+    @Test
     fun a9_sums_distance_from_the_mean_of_neighbours_in_adjacent_layers() {
         val h = HandLayout()
         h.node("A", 0.0, 0.0)
@@ -305,6 +363,16 @@ class test_ConformanceMeasures {
         h.node("D", 20.0, 20.0)
         // A gap of 5 between A and B; the model order A, B, C, D is row-major.
         assertEquals(1, Measures.gridShape(h.analysis()))
+    }
+
+    @Test
+    fun a13_reads_cells_with_their_ports() {
+        val h = HandLayout(rootLayout = TessellateChildLayout)
+        // A's port sticks out above it, so the engine places A 3 lower in its cell; A and B are one row, touching.
+        h.node("A", 0.0, 3.0, h = 17.0, ports = listOf(GraphLayoutCompoundPort("q")))
+        h.port("q", "A", 7.0, 0.0)
+        h.node("B", 20.0, 0.0)
+        assertEquals(0, Measures.gridShape(h.analysis()))
     }
 
     @Test
