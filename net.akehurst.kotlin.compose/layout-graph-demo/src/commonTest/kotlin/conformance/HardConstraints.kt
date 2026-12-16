@@ -314,7 +314,7 @@ internal object HardConstraints {
 
     /**
      * H12: for RECTILINEAR and BUS, an end at a port leaves along the port's side normal, outwards, or inwards when the
-     * other end is the port's owner or inside it; an end at a node that limits its sides leaves through an allowed side,
+     * other end itself is the port's owner or inside it; an end at a node that limits its sides leaves through an allowed side,
      * except self loops, edges between a node and something inside it, and edges to the node's own ports.
      */
     fun h12Perpendicular(a: LayoutAnalysis): List<Violation> {
@@ -350,7 +350,8 @@ internal object HardConstraints {
         val side = a.result.nodeLayoutsById.getValue(end).borderSide ?: return Violation("H12", "$e: port $end has no side")
         val owner = a.ownerOf(end)
         val otherNode = a.endNode(other)
-        val inwards = null != otherNode && (owner == otherNode || owner in a.ancestors(otherNode))
+        // Inwards only when the other end itself is the owner or inside it; another port of the same owner is not (part 1 v1.7).
+        val inwards = other == owner || (null != otherNode && owner in a.ancestors(otherNode))
         return if (leaves(side, p, next, inwards)) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
     }
 
