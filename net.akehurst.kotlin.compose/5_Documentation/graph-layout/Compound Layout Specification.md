@@ -360,6 +360,11 @@ View options of `CompoundGraphLayoutView` (all default to the earlier look and b
   `CENTRE` (zoom 1, centred), or `FIT_AND_CENTRE` (zoomed out so the graph fits, never zoomed in beyond 1,
   and not below `minZoom`, then centred). The view calls `updateView` with the placement
   until the user pans or zooms.
+  The drawing the view places, centres and fits holds the nodes, the edge routes, the port labels and the edge labels
+  as placed: an edge label wider than the nodes it sits between (a chain of narrow nodes in one column) makes the
+  drawing wider, so it is not cut off at the drawing's side. Edge labels are placed after the layout is drawn, so a new
+  layout (and each frame of a transition) keeps the room the labels placed before needed until its own are placed;
+  the drawing does not jump on a relayout when the labels need the same room.
 - `options.avoidLabelOverlap: Boolean = true` — an edge label on its line that would overlap an earlier edge label, a
   node, a container header, a bend of its own edge or another edge's line slides along its own edge to the nearest
   place where it overlaps none of these, at most a quarter of the edge's length away. Where there is none, the other edges' lines are given up first (it stays where
