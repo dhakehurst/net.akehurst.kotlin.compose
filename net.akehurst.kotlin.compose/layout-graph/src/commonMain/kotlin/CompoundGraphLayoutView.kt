@@ -425,7 +425,7 @@ private fun CompoundGraphLayoutViewContent(
             if (!currentAnimating) currentOnEdgeLabelsPlaced(layoutInDp, labels)
         }
     }
-    // No margin once no edge has a text (the label layer then reports nothing).
+    // No margin once no edge has a text (the label layer then reports no labels).
     val anyEdgeText = state.edgeContentById.values.any { it.texts.isNotEmpty() }
     val labelMargin = if (anyEdgeText) edgeLabelMargin else EdgeLabelMargin.NONE
     val drawing = remember(layoutResult, labelMargin) { labelMargin.around(drawingBounds(layoutResult)) }
@@ -674,6 +674,7 @@ private fun CompoundGraphLayoutViewContent(
                     highlightColor = colors.edgeHighlight,
                     onLabelHover = { hoveredLabelEdgeId = it },
                     onLabelsPlaced = onLabelsPlaced,
+                    placementKey = animating,
                 )
             }
         }

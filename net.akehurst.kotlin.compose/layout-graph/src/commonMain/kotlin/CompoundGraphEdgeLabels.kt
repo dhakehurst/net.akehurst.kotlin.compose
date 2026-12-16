@@ -380,6 +380,11 @@ internal fun EdgeLabelsLayer(
      * once per layout without labels; null for none.
      */
     onLabelsPlaced: ((CompoundLayoutResult, List<PlacedEdgeLabel>) -> Unit)? = null,
+    /**
+     * Places the labels again, and so reports them, when it changes though nothing else did: the view passes whether a
+     * transition is drawn, so the end of one is reported even when its last frame equals the new layout.
+     */
+    placementKey: Any? = null,
 ) {
     if (edgeTextPlacements.isNotEmpty()) {
         val labelCentresCache = remember { LabelCentresCache() }
@@ -407,9 +412,7 @@ internal fun EdgeLabelsLayer(
             // the labels or their sizes change, not on every measure pass.
             val cacheKey = listOf(
                 layoutResult, edgeTextPlacements, placeables.map { it.width to it.height }, avoidLabelOverlap,
-                endLabelPlacement, middleLabelPlacement, endLabelWithoutRoom, density,
-                // A frame that equals the target ends a transition; then the labels are reported though placed already.
-                null != onLabelsPlaced
+                endLabelPlacement, middleLabelPlacement, endLabelWithoutRoom, density, placementKey
             )
             val centres = labelCentresCache.get(cacheKey) {
                 val edgeTextDistance = 18.dp.toPx()
