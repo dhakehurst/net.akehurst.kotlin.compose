@@ -58,7 +58,10 @@ class test_OneChange {
         Corpus.stable().take(GraphGenerator.routings.size * 2).forEach { pair ->
             val before = pair.before.layout()
             val after = pair.after.layout(previous = before)
-            assertTrue(after.nodeLayoutsById.isNotEmpty(), pair.after.id)
+            val current = LayoutAnalysis(pair.after.state, after, pair.after.config)
+            val previous = LayoutAnalysis(pair.before.state, before, pair.before.config)
+            val stability = Measures.of(current, previous).a11Stability
+            assertTrue(null != stability, "${pair.after.id}: A11 not measured")
         }
     }
 }
