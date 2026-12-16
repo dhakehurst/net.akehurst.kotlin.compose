@@ -22,8 +22,9 @@ import androidx.compose.ui.platform.LocalDensity
 
 /** Reports to [onLabelsPlaced] once per layout that it has no labels, so a caller does not keep those of an earlier one. */
 @Composable
-internal fun NoLabelsPlaced(layoutResult: CompoundLayoutResult, onLabelsPlaced: ((CompoundLayoutResult, List<PlacedEdgeLabel>) -> Unit)?) {
+internal fun NoLabelsPlaced(layoutResult: CompoundLayoutResult, onLabelsPlaced: ((CompoundLayoutResult, List<PlacedEdgeLabel>) -> Unit)?, placementKey: Any?) {
     if (null == onLabelsPlaced) return
     val density = LocalDensity.current.density
-    LaunchedEffect(layoutResult, density) { onLabelsPlaced(layoutResult.scaledBy(1.0 / density), emptyList()) }
+    // Keyed like the placed labels, so the end of a transition is reported too.
+    LaunchedEffect(layoutResult, density, placementKey) { onLabelsPlaced(layoutResult.scaledBy(1.0 / density), emptyList()) }
 }

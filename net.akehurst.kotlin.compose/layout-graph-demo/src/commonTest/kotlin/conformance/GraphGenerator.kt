@@ -144,6 +144,8 @@ internal object GraphGenerator {
             fill(root, depth = 0, count = random.nextInt(MIN_NODES_PER_LEVEL, MAX_NODES_PER_LEVEL + 1))
             val state = GraphLayoutCompoundGraphState(id = id, routing = routing, root = root)
             addEdges(state)
+            // The view measures port labels from their content: a box of the size the engine is given.
+            portLabelSizes.forEach { (portId, size) -> state.addPortLabelContent(portId) { Box(Modifier.size(size.width.dp, size.height.dp)) } }
             val endLabelPlacement = if (labelRandom.nextBoolean()) EdgeLabelPlacement.BESIDE_LINE else EdgeLabelPlacement.ON_LINE
             return ConformanceInstance(
                 id, state, portLabelSizes.toMap(),

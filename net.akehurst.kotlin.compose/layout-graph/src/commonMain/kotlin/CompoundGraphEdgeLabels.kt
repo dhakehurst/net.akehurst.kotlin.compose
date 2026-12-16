@@ -491,6 +491,6 @@ internal fun EdgeLabelsLayer(
             }
         }
     } else {
-        NoLabelsPlaced(layoutResult, onLabelsPlaced)
+        NoLabelsPlaced(layoutResult, onLabelsPlaced, placementKey)
     }
 }
