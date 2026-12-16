@@ -112,7 +112,8 @@ internal object ScoreTable {
     fun report(base: List<Row>?, current: List<Row>, listed: Int = LISTED): String = buildString {
         appendLine("# Layout score report")
         appendLine()
-        appendLine("Lower is better. Tier 1 beats tier 2, tier 2 beats tier 3 (formal spec part 3, section 5; weights provisional). A7 is not measured yet.")
+        appendLine("Lower is better. Tier 1 beats tier 2, tier 2 beats tier 3 (formal spec part 3, section 5; weights provisional).")
+        appendLine("A7 is measured in the view, on C1 and C3 only.")
         appendLine()
         appendLine("| Set | Instances | Errors | T1 | T2 | T3 | base T1 | base T2 | base T3 |")
         appendLine("|---|---|---|---|---|---|---|---|---|")

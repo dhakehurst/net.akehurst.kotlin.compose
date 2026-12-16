@@ -16,7 +16,10 @@
 
 package net.akehurst.kotlin.compose.layout.graph.demo.conformance
 
+import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraph
+import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
+import net.akehurst.kotlin.compose.layout.graph.demo.DemoScenario
 import net.akehurst.kotlin.compose.layout.graph.demo.DemoScenarios
 import net.akehurst.kotlin.compose.layout.graph.demo.toCompoundGraphState
 import kotlin.random.Random
@@ -33,7 +36,7 @@ internal object Corpus {
     /** C1: the demo scenarios, each with every routing. */
     fun demo(): List<ConformanceInstance> = DemoScenarios.all.flatMap { scenario ->
         GraphGenerator.routings.map { routing ->
-            ConformanceInstance("${scenario.id}_${routing.name.lowercase()}", scenario.toCompoundGraphState().copy(routing = routing))
+            ConformanceInstance("${scenario.id}_${routing.name.lowercase()}", scenario.stateWith(routing))
         }
     }
 
@@ -41,7 +44,7 @@ internal object Corpus {
     fun collapsed(): List<ConformanceInstance> = DemoScenarios.all.flatMap { scenario ->
         GraphGenerator.routings.flatMap { routing ->
             containerIds(scenario.toCompoundGraphState().root).mapNotNull { containerId ->
-                val state = scenario.toCompoundGraphState().copy(routing = routing)
+                val state = scenario.stateWith(routing)
                 val container = find(state.root, containerId)
                 if (null == container || container.isCollapsed) {
                     null
@@ -75,8 +78,24 @@ internal object Corpus {
         val before = GraphGenerator.generate(seed, routing)
         val changed = GraphGenerator.generate(seed, routing)
         val change = OneChange.apply(changed.state.root, Random(STABLE_SALT + i))
-        val after = ConformanceInstance("stable_${routing.name.lowercase()}_$seed", changed.state, changed.portLabelSizesById, changed.config)
+        val after = ConformanceInstance(
+            "stable_${routing.name.lowercase()}_$seed", changed.state, changed.portLabelSizesById, changed.config,
+            changed.endLabelPlacement, changed.endLabelSizesById
+        )
         StablePair(before, after, change)
+    }
+
+    /**
+     * The scenario's graph with [routing], and its node, edge and port label contents: `copy` of the state keeps only
+     * the graph, and an edge's end symbols take room in the layout.
+     */
+    private fun DemoScenario.stateWith(routing: EdgeRouting): GraphLayoutCompoundGraphState {
+        val original = toCompoundGraphState()
+        return original.copy(routing = routing).also { state ->
+            state.nodeContentById.putAll(original.nodeContentById)
+            state.edgeContentById.putAll(original.edgeContentById)
+            state.portLabelContentById.putAll(original.portLabelContentById)
+        }
     }
 
     private fun containerIds(graph: GraphLayoutCompoundGraph): List<String> =

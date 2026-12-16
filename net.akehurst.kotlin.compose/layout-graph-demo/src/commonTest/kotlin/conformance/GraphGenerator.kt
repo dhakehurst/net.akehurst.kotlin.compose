@@ -16,13 +16,20 @@
 
 package net.akehurst.kotlin.compose.layout.graph.demo.conformance
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import net.akehurst.kotlin.compose.layout.graph.BorderPlacement
 import net.akehurst.kotlin.compose.layout.graph.BorderSide
 import net.akehurst.kotlin.compose.layout.graph.ChildLayoutAlgorithm
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutConfig
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutResult
+import net.akehurst.kotlin.compose.layout.graph.EdgeContentPosition
+import net.akehurst.kotlin.compose.layout.graph.EdgeEndLabelSizes
+import net.akehurst.kotlin.compose.layout.graph.EdgeLabelPlacement
 import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.FlowSide
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundEdge
@@ -32,6 +39,7 @@ import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundNode
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundPort
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeSymbol
+import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeText
 import net.akehurst.kotlin.compose.layout.graph.GraphSize
 import net.akehurst.kotlin.compose.layout.graph.LayerDirection
 import net.akehurst.kotlin.compose.layout.graph.NodeOutline
@@ -52,11 +60,23 @@ internal class ConformanceInstance(
     val id: String,
     val state: GraphLayoutCompoundGraphState,
     val portLabelSizesById: Map<String, GraphSize> = emptyMap(),
-    val config: CompoundLayoutConfig = CompoundLayoutConfig()
+    val config: CompoundLayoutConfig = CompoundLayoutConfig(),
+    /** How the view places the START and END edge labels; beside their line they get room in the layout. */
+    val endLabelPlacement: EdgeLabelPlacement = EdgeLabelPlacement.ON_LINE,
+    /** The sizes of the START and END edge labels, as the view measures them. */
+    val endLabelSizesById: Map<String, EdgeEndLabelSizes> = emptyMap()
 ) {
+    /** The end label sizes the view passes to the engine: only those of labels beside their line. */
+    val edgeEndLabelSizesById: Map<String, EdgeEndLabelSizes>
+        get() = if (EdgeLabelPlacement.BESIDE_LINE == endLabelPlacement) endLabelSizesById else emptyMap()
+
     /** Lays the instance out, as the view would, optionally against the layout it replaces. */
-    fun layout(previous: CompoundLayoutResult? = null): CompoundLayoutResult =
-        CompoundLayoutEngine(config).layout(state, portLabelSizesById = portLabelSizesById, previous = previous)
+    fun layout(previous: CompoundLayoutResult? = null): CompoundLayoutResult = CompoundLayoutEngine(config).layout(
+        state,
+        portLabelSizesById = portLabelSizesById,
+        previous = previous,
+        edgeEndLabelSizesById = edgeEndLabelSizesById
+    )
 
     /** Lays the instance out and reads the result. */
     fun analyse(): LayoutAnalysis = LayoutAnalysis(state, layout(), config)
@@ -83,22 +103,36 @@ internal object GraphGenerator {
     private const val MAX_NODES_PER_LEVEL = 30
     private const val MAX_CHILD_NODES = 12
 
+    /**
+     * Edge labels are drawn from a random sequence of their own, seeded from the seed and this salt, so that adding
+     * them left the graphs of the corpus as they were.
+     */
+    private const val LABEL_SALT = 0x1abe1
+
+    private const val LABEL_CHANCE = 0.2
+    private const val MIN_LABEL_WIDTH = 20
+    private const val MAX_LABEL_WIDTH = 80
+    private const val MIN_LABEL_HEIGHT = 10
+    private const val MAX_LABEL_HEIGHT = 20
+
     /** The routings of the corpus. */
     val routings = listOf(EdgeRouting.RECTILINEAR, EdgeRouting.DIRECT, EdgeRouting.BUS)
 
     /** The corpus instance for [seed] and [routing]. */
-    fun generate(seed: Int, routing: EdgeRouting): ConformanceInstance = Builder(Random(seed), routing).build("gen_${routing.name.lowercase()}_$seed")
+    fun generate(seed: Int, routing: EdgeRouting): ConformanceInstance =
+        Builder(Random(seed), Random(seed xor LABEL_SALT), routing).build("gen_${routing.name.lowercase()}_$seed")
 
     /** The first [seedsPerRouting] instances of each routing. */
     fun corpus(seedsPerRouting: Int = SEEDS_PER_ROUTING): Sequence<ConformanceInstance> =
         routings.asSequence().flatMap { routing -> (0 until seedsPerRouting).asSequence().map { generate(it, routing) } }
 
-    private class Builder(val random: Random, val routing: EdgeRouting) {
+    private class Builder(val random: Random, val labelRandom: Random, val routing: EdgeRouting) {
         val levels = mutableListOf<GraphLayoutCompoundGraph>()
         val nodeLevel = mutableMapOf<String, GraphLayoutCompoundGraph>()
         val parentOf = mutableMapOf<String, String?>()
         val portIdsByNode = mutableMapOf<String, MutableList<String>>()
         val portLabelSizes = mutableMapOf<String, GraphSize>()
+        val endLabelSizes = mutableMapOf<String, EdgeEndLabelSizes>()
         var nodeCount = 0
         var portCount = 0
 
@@ -110,7 +144,12 @@ internal object GraphGenerator {
             fill(root, depth = 0, count = random.nextInt(MIN_NODES_PER_LEVEL, MAX_NODES_PER_LEVEL + 1))
             val state = GraphLayoutCompoundGraphState(id = id, routing = routing, root = root)
             addEdges(state)
-            return ConformanceInstance(id, state, portLabelSizes.toMap())
+            val endLabelPlacement = if (labelRandom.nextBoolean()) EdgeLabelPlacement.BESIDE_LINE else EdgeLabelPlacement.ON_LINE
+            return ConformanceInstance(
+                id, state, portLabelSizes.toMap(),
+                endLabelPlacement = endLabelPlacement,
+                endLabelSizesById = endLabelSizes.toMap()
+            )
         }
 
         fun randomLayout(): ChildLayoutAlgorithm {
@@ -213,7 +252,8 @@ internal object GraphGenerator {
             var edgeCount = 0
             fun addEdge(owner: GraphLayoutCompoundGraph, edge: GraphLayoutCompoundEdge) {
                 owner.edges[edge.id] = edge
-                val content = randomContent()
+                val texts = randomTexts(edge.id)
+                val content = randomContent()?.copy(texts = texts) ?: texts.takeIf { it.isNotEmpty() }?.let { GraphLayoutEdgeContent(texts = it) }
                 if (null != content) state.addEdgeContent(edge.id, content)
             }
             levels.forEach { level ->
@@ -266,6 +306,33 @@ internal object GraphGenerator {
             chance(0.3) -> GraphLayoutEdgeContent(endSymbol = arrow(random.nextInt(8, 16).toFloat()))
             chance(0.1) -> GraphLayoutEdgeContent(startSymbol = arrow(10f), endSymbol = arrow(12f))
             else -> null
+        }
+
+        /**
+         * Labels of fixed sizes for edge [edgeId], from [labelRandom]: each of START, MIDDLE and END with chance 0.2,
+         * a box 20-80 by 10-20 dp. The START and END sizes are recorded for the engine.
+         */
+        fun randomTexts(edgeId: String): List<GraphLayoutEdgeText> {
+            val texts = mutableListOf<GraphLayoutEdgeText>()
+            var sizes = EdgeEndLabelSizes()
+            EdgeContentPosition.entries.forEach { position ->
+                if (LABEL_CHANCE > labelRandom.nextDouble()) {
+                    val size = GraphSize(
+                        labelRandom.nextInt(MIN_LABEL_WIDTH, MAX_LABEL_WIDTH + 1).toDouble(),
+                        labelRandom.nextInt(MIN_LABEL_HEIGHT, MAX_LABEL_HEIGHT + 1).toDouble()
+                    )
+                    texts += GraphLayoutEdgeText(position = position, id = "${edgeId}_${position.name.lowercase()}") {
+                        Box(Modifier.size(size.width.dp, size.height.dp))
+                    }
+                    sizes = when (position) {
+                        EdgeContentPosition.START -> sizes.copy(start = size)
+                        EdgeContentPosition.END -> sizes.copy(end = size)
+                        EdgeContentPosition.MIDDLE -> sizes
+                    }
+                }
+            }
+            if (null != sizes.start || null != sizes.end) endLabelSizes[edgeId] = sizes
+            return texts
         }
 
         fun arrow(size: Float) = GraphLayoutEdgeSymbol(

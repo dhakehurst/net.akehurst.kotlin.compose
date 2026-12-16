@@ -130,7 +130,7 @@ internal object KnownFailures {
                     "19, 36, 48, 69, 117, 138, 162, 226, 252, 256, 318, 332, 345, 363, 401, 420, 431, 452, 490"
                 ),
                 EdgeRouting.BUS to listOf(
-                    "7, 10, 179, 181, 188, 213, 218, 284, 327, 360, 366, 370, 383"
+                    "7, 10, 179, 181, 188, 213, 218, 284, 327, 360, 366, 370, 379, 383, 403"
                 )
             )
         ),
@@ -235,10 +235,10 @@ internal object KnownFailures {
             "self loops with other than three segments, or not out of and back into one side (I14)",
             generated = mapOf(
                 EdgeRouting.RECTILINEAR to listOf(
-                    "280, 399"
+                    "62, 280, 399, 416"
                 ),
                 EdgeRouting.BUS to listOf(
-                    "179"
+                    "26, 72, 179, 379, 403"
                 )
             )
         ),

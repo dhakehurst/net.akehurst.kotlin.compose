@@ -107,8 +107,13 @@ class test_HardConstraints {
     fun H16_deterministic() {
         GraphGenerator.corpus(PARITY_SEEDS).forEach { instance ->
             val engine = CompoundLayoutEngine(instance.config)
-            val first = engine.layout(instance.state, portLabelSizesById = instance.portLabelSizesById)
-            assertEquals(first, engine.layout(instance.state, portLabelSizesById = instance.portLabelSizesById), "${instance.id}: same engine again")
+            fun layOut() = engine.layout(
+                instance.state,
+                portLabelSizesById = instance.portLabelSizesById,
+                edgeEndLabelSizesById = instance.edgeEndLabelSizesById
+            )
+            val first = layOut()
+            assertEquals(first, layOut(), "${instance.id}: same engine again")
             assertEquals(first, instance.layout(), "${instance.id}: new engine")
             assertEquals(first, GraphGenerator.generate(seedOf(instance.id), instance.state.routing).layout(), "${instance.id}: generated again")
         }

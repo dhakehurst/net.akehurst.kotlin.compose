@@ -16,6 +16,7 @@
 
 package net.akehurst.kotlin.compose.layout.graph.demo.conformance
 
+import net.akehurst.kotlin.compose.layout.graph.EdgeLabelPlacement
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraph
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundPort
 import net.akehurst.kotlin.compose.layout.graph.LayerDirection
@@ -42,8 +43,14 @@ class test_GraphGenerator {
                 val b = GraphGenerator.generate(seed, routing)
                 assertEquals(a.id, b.id)
                 assertEquals(a.state.root, b.state.root, a.id)
-                assertEquals(a.state.edgeContentById.toMap(), b.state.edgeContentById.toMap(), a.id)
+                // A label's content is a new lambda each time, so labels are compared by their ids and sizes.
+                fun contents(i: ConformanceInstance) = i.state.edgeContentById.mapValues { (_, c) ->
+                    c.copy(texts = emptyList()) to c.texts.map { it.position to it.id }
+                }
+                assertEquals(contents(a), contents(b), a.id)
                 assertEquals(a.portLabelSizesById, b.portLabelSizesById, a.id)
+                assertEquals(a.endLabelPlacement, b.endLabelPlacement, a.id)
+                assertEquals(a.endLabelSizesById, b.endLabelSizesById, a.id)
             }
         }
     }
@@ -96,7 +103,10 @@ class test_GraphGenerator {
             c.edges.any { it.sourceId in c.nodeLevel && it.targetId in c.nodeLevel && c.nodeLevel[it.sourceId] != c.nodeLevel[it.targetId] }
         },
         feature("bus group") { _, c -> c.edges.any { null != it.busGroup } },
-        feature("end symbol") { i, _ -> i.state.edgeContentById.isNotEmpty() }
+        feature("end symbol") { i, _ -> i.state.edgeContentById.values.any { null != it.startSymbol || null != it.endSymbol } },
+        feature("edge label") { i, _ -> i.state.edgeContentById.values.any { it.texts.isNotEmpty() } },
+        feature("end labels beside their line") { i, _ -> EdgeLabelPlacement.BESIDE_LINE == i.endLabelPlacement && i.endLabelSizesById.isNotEmpty() },
+        feature("end labels on their line") { i, _ -> EdgeLabelPlacement.ON_LINE == i.endLabelPlacement && i.endLabelSizesById.isNotEmpty() }
     ).toMap() + GraphGenerator.routings.associate { routing -> feature("routing $routing") { i, _ -> routing == i.state.routing } }
 
     private fun feature(name: String, check: (ConformanceInstance, Contents) -> Boolean) = name to check
