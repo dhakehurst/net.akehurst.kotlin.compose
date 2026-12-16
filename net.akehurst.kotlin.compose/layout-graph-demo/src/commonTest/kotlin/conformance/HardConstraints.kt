@@ -351,19 +351,10 @@ internal object HardConstraints {
         // The port's direct host: its node, or for a port on a port the host port (part 1 v1.8).
         val host = a.portHost.getValue(end)
         val otherNode = a.endNode(other)
-        // Inwards only when the other end itself is the host or inside it; another port of the same host is not (part 1 v1.7).
-        val inwards = other == host || (null != otherNode && host in a.ancestors(otherNode)) || (a.isPort(host) && isOnPortOf(a, other, host))
+        // Inwards only when the other end itself is the host or (for a node host) inside it; another port of the same host,
+        // or the port itself for a self loop, is not (part 1 v1.7, v1.8).
+        val inwards = other == host || (null != otherNode && host in a.ancestors(otherNode))
         return if (leaves(side, p, next, inwards)) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
-    }
-
-    /** Whether [x] is a port that sits, directly or through other ports, on port [host]. */
-    private fun isOnPortOf(a: LayoutAnalysis, x: String, host: String): Boolean {
-        var current = a.portHost[x]
-        while (null != current) {
-            if (host == current) return true
-            current = a.portHost[current]
-        }
-        return false
     }
 
     /** An end at a node that limits its sides leaves through one of the allowed sides ([leavesThrough]) (part 1 v1.6). */
