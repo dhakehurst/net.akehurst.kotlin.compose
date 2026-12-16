@@ -21,14 +21,14 @@ import kotlin.math.max
 /** Overhangs (dp) up to this are not worth growing a node for. */
 private const val OVERHANG_EPS = 1e-6
 
-/** A node grows by at most this many times its overhang (where its outline is very narrow at the port). */
+/** The smallest width fraction used, so a node grows by at most 1 / this times its overhang (where its outline is very narrow). */
 private const val MIN_WIDTH_FRACTION = 0.25
 
 /**
  * The size each node (not an expanded container) or port must have so that its ports and their labels that reach
  * in from one side stay within its box on the far side, given where [result] placed them.
  *
- * The node sizes in the layout already make room for what reaches in from both sides as if the outline were its
+ * The node sizes in the layout already make room for what reaches in from each side as if the outline were its
  * box. On a curved or slanted outline a port, or a label inside, is placed in from the box, where the outline is,
  * so it can still come out of the far side. The node then grows across by its overhang, divided by how wide the
  * outline is at the port compared with the box (the outline grows by only that much there). Only nodes that need to
