@@ -655,6 +655,7 @@ class CompoundLayoutEngine(
     ): Map<String, EdgeEndsOnEdges> {
         val pending = descriptorsById.keys.sorted().mapNotNull { index.edgesById[it] }.filter { index.isOnEdge(it) }.toMutableList()
         val result = mutableMapOf<String, EdgeEndsOnEdges>()
+        val allowedSides = { n: CompoundNodeLayout, atSource: Boolean -> allowedSidesOf(n, atSource, index, graphLayouts) }
         var progress = true
         while (progress && pending.isNotEmpty()) {
             progress = false
@@ -667,7 +668,7 @@ class CompoundLayoutEngine(
                     // Both ends at one node (an edge and a comment both hidden in one collapsed container) is not drawn.
                     if (null == source.nodeId || source.nodeId != target.nodeId) {
                         val owner = graphLayouts[descriptorsById.getValue(edge.id).ownerGraphId]?.containerNodeId
-                        routes[edge.id] = onEdgeRoute(routing, index.outlineById, edge.id, owner, source, target, routerNodes)
+                        routes[edge.id] = onEdgeRoute(routing, index.outlineById, edge.id, owner, source, target, routerNodes, allowedSides)
                         endpoints[edge.id] = (source.nodeId ?: edge.sourceId) to (target.nodeId ?: edge.targetId)
                         result[edge.id] = EdgeEndsOnEdges(source.onEdge, target.onEdge)
                     }
@@ -676,6 +677,20 @@ class CompoundLayoutEngine(
         }
         return result
     }
+
+    /** The sides node [n], if it limits them, allows for the end of an edge leaving it ([atSource]) or coming into it. */
+    private fun allowedSidesOf(
+        n: CompoundNodeLayout,
+        atSource: Boolean,
+        index: CompoundGraphIndex,
+        graphLayouts: Map<String, CompoundGraphLayout>
+    ): List<BorderSide>? = index.modelNodesById[n.nodeId]
+        ?.let { if (atSource) it.outgoingSides else it.incomingSides }
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { sides ->
+            val direction = graphLayouts[n.ownerGraphId]?.childLayout?.layerDirection ?: LayerDirection.TOP_DOWN
+            FlowSide.entries.filter { it in sides }.map { it.toBorderSide(direction) }
+        }
 
     /**
      * An end of an edge on an edge: at a node ([nodeId], [node]) or at a point on another edge ([onEdge], on a
@@ -737,9 +752,10 @@ class CompoundLayoutEngine(
         containerId: String?,
         source: OnEdgeEnd,
         target: OnEdgeEnd,
-        routerNodes: () -> List<RouterNode>
+        routerNodes: () -> List<RouterNode>,
+        allowedSides: (CompoundNodeLayout, Boolean) -> List<BorderSide>?
     ): List<GraphPoint> {
-        val routed = if (EdgeRouting.DIRECT == routing) null else routedOnEdgeRoute(edgeId, containerId, source, target, routerNodes)
+        val routed = if (EdgeRouting.DIRECT == routing) null else routedOnEdgeRoute(edgeId, containerId, source, target, routerNodes, allowedSides)
         return routed ?: directOnEdgeRoute(source, target, outlineById)
     }
 
@@ -760,11 +776,12 @@ class CompoundLayoutEngine(
         containerId: String?,
         source: OnEdgeEnd,
         target: OnEdgeEnd,
-        routerNodes: () -> List<RouterNode>
+        routerNodes: () -> List<RouterNode>,
+        allowedSides: (CompoundNodeLayout, Boolean) -> List<BorderSide>?
     ): List<GraphPoint>? {
         val sourceId = source.nodeId ?: "$edgeId\u0000source"
         val targetId = target.nodeId ?: "$edgeId\u0000target"
-        val (sourceAnchor, targetAnchor) = routerAnchors(source, target)
+        val (sourceAnchor, targetAnchor) = routerAnchors(source, target, allowedSides)
         val pointNodes = listOfNotNull(pointNode(sourceId, source, containerId), pointNode(targetId, target, containerId))
         val routerEdge = RouterEdge(id = edgeId, sourceId = sourceId, targetId = targetId, sourceAnchor = sourceAnchor, targetAnchor = targetAnchor)
         return config.edgeRouter.route(routerNodes() + pointNodes, listOf(routerEdge))[edgeId]?.takeIf { 2 <= it.size }
@@ -776,11 +793,16 @@ class CompoundLayoutEngine(
 
     /**
      * The router anchors of the two ends of an edge on an edge: an end on an edge leaves that edge at a right angle,
-     * towards the other end; an end at a node leaves the side facing a point on an edge at the other end.
+     * towards the other end; an end at a node leaves the side facing a point on an edge at the other end, of the sides
+     * the node allows ([allowedSides]) when it limits them.
      */
-    private fun routerAnchors(source: OnEdgeEnd, target: OnEdgeEnd): Pair<EdgeEndAnchor?, EdgeEndAnchor?> {
-        val sourceNodeAnchor = source.node?.let { n -> target.onEdge?.let { facingAnchor(n, it.point) } }
-        val targetNodeAnchor = target.node?.let { n -> source.onEdge?.let { facingAnchor(n, it.point) } }
+    private fun routerAnchors(
+        source: OnEdgeEnd,
+        target: OnEdgeEnd,
+        allowedSides: (CompoundNodeLayout, Boolean) -> List<BorderSide>?
+    ): Pair<EdgeEndAnchor?, EdgeEndAnchor?> {
+        val sourceNodeAnchor = source.node?.let { n -> target.onEdge?.let { facingAnchor(n, it.point, allowedSides(n, true)) } }
+        val targetNodeAnchor = target.node?.let { n -> source.onEdge?.let { facingAnchor(n, it.point, allowedSides(n, false)) } }
         val sourceEdgeAnchor = source.onEdge?.let { EdgeEndAnchor(it.point, sideFacing(source.direction, it.point, targetNodeAnchor?.point ?: target.at)) }
         val targetEdgeAnchor = target.onEdge?.let { EdgeEndAnchor(it.point, sideFacing(target.direction, it.point, sourceNodeAnchor?.point ?: source.at)) }
         return (sourceEdgeAnchor ?: sourceNodeAnchor) to (targetEdgeAnchor ?: targetNodeAnchor)
@@ -789,10 +811,11 @@ class CompoundLayoutEngine(
     /**
      * Where an edge from [node] to point [p] (on another edge) leaves the node: on the side [p] is furthest beyond, level
      * with [p] when that keeps the router's margin from the side's ends, else at the middle of the side. Null for a
-     * port (its side is fixed by its owner) or when [p] is not beyond any side.
+     * port (its side is fixed by its owner) or when [p] is not beyond any side. A node that limits its sides
+     * ([allowed]) uses the allowed side [p] is furthest beyond, or least behind, whether [p] is beyond it or not.
      */
-    private fun facingAnchor(node: CompoundNodeLayout, p: GraphPoint): EdgeEndAnchor? {
-        val side = BorderSide.entries.maxBy { beyondSide(node, it, p) }
+    private fun facingAnchor(node: CompoundNodeLayout, p: GraphPoint, allowed: List<BorderSide>?): EdgeEndAnchor? {
+        val side = (allowed ?: BorderSide.entries).maxBy { beyondSide(node, it, p) }
         val m = config.edgeRouter.margin
         val left = node.globalX
         val top = node.globalY
@@ -806,7 +829,7 @@ class CompoundLayoutEngine(
             BorderSide.TOP -> GraphPoint(x, top)
             BorderSide.BOTTOM -> GraphPoint(x, bottom)
         }
-        val usable = null == node.borderHostId && boundaryEpsilon < beyondSide(node, side, p)
+        val usable = null == node.borderHostId && (null != allowed || boundaryEpsilon < beyondSide(node, side, p))
         return if (usable) EdgeEndAnchor(point, side) else null
     }
 

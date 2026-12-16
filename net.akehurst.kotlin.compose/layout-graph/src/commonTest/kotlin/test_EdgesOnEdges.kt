@@ -121,6 +121,26 @@ class test_EdgesOnEdges {
     }
 
     @Test
+    fun an_edge_on_an_edge_leaves_a_node_through_a_side_it_allows() {
+        // C limits the side its outgoing edges leave by: the edge to e1 keeps to it on every side.
+        FlowSide.entries.forEach { flowSide ->
+            val root = abc(EdgeRouting.RECTILINEAR)
+            root.nodes["C"] = GraphLayoutCompoundNode(id = "C", widthHint = 100.0, heightHint = 50.0, outgoingSides = setOf(flowSide))
+            val r = layout(root, EdgeRouting.RECTILINEAR)
+            val e2 = assertNotNull(r.edgeRoutesByEdgeId["e2"])
+            val c = r.nodeLayoutsById.getValue("C")
+            val (p, q) = e2[0] to e2[1]
+            val ok = when (flowSide.toBorderSide(LayerDirection.TOP_DOWN)) {
+                BorderSide.TOP -> 1e-6 > abs(p.y - c.globalY) && 1e-6 > abs(p.x - q.x) && q.y < p.y
+                BorderSide.BOTTOM -> 1e-6 > abs(p.y - c.globalY - c.height) && 1e-6 > abs(p.x - q.x) && q.y > p.y
+                BorderSide.LEFT -> 1e-6 > abs(p.x - c.globalX) && 1e-6 > abs(p.y - q.y) && q.x < p.x
+                BorderSide.RIGHT -> 1e-6 > abs(p.x - c.globalX - c.width) && 1e-6 > abs(p.y - q.y) && q.x > p.x
+            }
+            assertTrue(ok, "$flowSide: e2 $e2 leaves C ${c.globalX},${c.globalY},${c.width},${c.height}")
+        }
+    }
+
+    @Test
     fun position_along_the_edge() {
         val root = abc(EdgeRouting.DIRECT)
         root.edges["e2"] = edge("e2", "C", "e1", targetAlong = 0.25)
