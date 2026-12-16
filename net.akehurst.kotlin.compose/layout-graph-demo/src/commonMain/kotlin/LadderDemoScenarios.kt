@@ -27,13 +27,21 @@ data class LadderDemoScenario(
     val rungTexts: Map<String, String> = emptyMap(),
     val groupLabels: Map<String, String> = emptyMap(),
     val partLabels: Map<String, String> = emptyMap(),
+    /** Short texts at the START and END of rungs (for example gate names), by rung id. */
+    val rungEndTexts: Map<String, Map<EdgeContentPosition, String>> = emptyMap(),
+    /** When given, the diagram has a frame with this label. */
+    val frameLabel: String? = null,
 ) {
     fun toState(): LadderLayoutState = LadderLayoutState(id, model).also { s ->
+        frameLabel?.let { label -> s.addFrameLabel { Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) } }
         model.rails.forEach { rail -> s.addRailHeader(rail.id) { RailHeader(rail.id) } }
         fun walk(events: List<LadderEvent>) {
             events.forEach { e ->
                 when (e) {
-                    is LadderRung -> s.addRungContent(e.id, rungContent(rungKinds[e.id] ?: RungKind.CALL, rungTexts[e.id] ?: e.id))
+                    is LadderRung -> s.addRungContent(
+                        e.id,
+                        rungContent(rungKinds[e.id] ?: RungKind.CALL, rungTexts[e.id] ?: e.id, rungEndTexts[e.id].orEmpty())
+                    )
                     is LadderGroup -> {
                         s.addGroupLabel(e.id) { Text(groupLabels[e.id] ?: e.id, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
                         e.parts.forEach { p ->
@@ -49,7 +57,17 @@ data class LadderDemoScenario(
     }
 }
 
-enum class RungKind { CALL, SIGNAL, REPLY }
+enum class RungKind {
+    CALL,
+    SIGNAL,
+    REPLY,
+
+    /** A call that is lost: a filled dot at its end. */
+    LOST,
+
+    /** A call from an unknown sender: a filled dot at its start. */
+    FOUND
+}
 
 private val filledArrow = GraphLayoutEdgeSymbol(
     pathPoints = listOf(Offset(0f, 0f), Offset(-10f, -5f), Offset(-10f, 5f)),
@@ -60,9 +78,24 @@ private val openArrow = GraphLayoutEdgeSymbol(
     isClosed = false
 )
 
-private fun rungContent(kind: RungKind, text: String) = GraphLayoutEdgeContent(
-    endSymbol = if (kind == RungKind.CALL) filledArrow else openArrow,
-    texts = listOf(GraphLayoutEdgeText(EdgeContentPosition.MIDDLE) { Text(text, style = MaterialTheme.typography.labelMedium) }),
+/** A filled dot centred on the end of the line. */
+private val dot = GraphLayoutEdgeSymbol(
+    pathPoints = (0 until 16).map { k ->
+        val a = 2 * kotlin.math.PI * k / 16
+        Offset((4 * kotlin.math.cos(a)).toFloat(), (4 * kotlin.math.sin(a)).toFloat())
+    },
+    fillColor = Color(0xFF444444)
+)
+
+private fun rungContent(kind: RungKind, text: String, endTexts: Map<EdgeContentPosition, String>) = GraphLayoutEdgeContent(
+    startSymbol = if (RungKind.FOUND == kind) dot else null,
+    endSymbol = when (kind) {
+        RungKind.CALL, RungKind.FOUND -> filledArrow
+        RungKind.LOST -> dot
+        RungKind.SIGNAL, RungKind.REPLY -> openArrow
+    },
+    texts = listOf(GraphLayoutEdgeText(EdgeContentPosition.MIDDLE) { Text(text, style = MaterialTheme.typography.labelMedium) }) +
+        endTexts.map { (position, t) -> GraphLayoutEdgeText(position) { Text(t, style = MaterialTheme.typography.labelSmall) } },
     lineWidth = 1f,
     lineDash = if (kind == RungKind.REPLY) listOf(6f, 4f) else null
 )
@@ -130,13 +163,18 @@ object LadderDemoScenarios {
             events = listOf(
                 LadderRung("get", "app", "cache"),
                 LadderGroup(
-                    "alt", listOf("app", "cache", "database"), listOf(
+                    "alt",
+                    listOf("app", "cache", "database"),
+                    listOf(
                         LadderGroupPart("hit", listOf(LadderRung("value", "cache", "app"))),
                         LadderGroupPart(
-                            "miss", listOf(
+                            "miss",
+                            listOf(
                                 LadderRung("query", "cache", "database"),
                                 LadderGroup(
-                                    "loop", listOf("database"), listOf(
+                                    "loop",
+                                    listOf("database"),
+                                    listOf(
                                         LadderGroupPart("eachRow", listOf(LadderRung("read", "database", "database")))
                                     )
                                 ),
@@ -155,5 +193,74 @@ object LadderDemoScenarios {
         partLabels = mapOf("hit" to "in cache", "miss" to "else", "eachRow" to "for each row")
     )
 
-    val all = listOf(simpleCalls, selfAndNested, groups)
+    private val frameLeft = LadderRungEnd.Frame(LadderSide.LEFT)
+    private val frameRight = LadderRungEnd.Frame(LadderSide.RIGHT)
+    private fun rail(id: String) = LadderRungEnd.Rail(id)
+
+    val frameAndGates = LadderDemoScenario(
+        id = "ladder_04_frame_and_gates",
+        title = "Ladder: frame, frame gates and group gates",
+        model = LadderModel(
+            rails = listOf(LadderRail("shop"), LadderRail("payment"), LadderRail("bank")),
+            events = listOf(
+                LadderRung("pay", frameLeft, rail("shop")),
+                LadderRung("charge", "shop", "payment"),
+                LadderGroup(
+                    "crit",
+                    listOf("payment", "bank"),
+                    listOf(
+                        LadderGroupPart(
+                            "cp",
+                            listOf(
+                                LadderRung("authorise", rail("shop"), LadderRungEnd.Group("crit", LadderSide.LEFT)),
+                                LadderRung("ask", LadderRungEnd.Group("crit", LadderSide.LEFT), rail("bank")),
+                                LadderRung("audit", rail("bank"), LadderRungEnd.Group("crit", LadderSide.RIGHT)),
+                            )
+                        )
+                    )
+                ),
+                LadderRung("receipt", rail("payment"), frameRight),
+                LadderRung("paid", rail("shop"), frameLeft),
+            )
+        ),
+        rungKinds = mapOf("audit" to RungKind.SIGNAL, "paid" to RungKind.REPLY),
+        rungTexts = mapOf("pay" to "pay(order)", "authorise" to "authorise()", "ask" to "check(card)", "audit" to "log", "receipt" to "receipt"),
+        rungEndTexts = mapOf(
+            "pay" to mapOf(EdgeContentPosition.START to "in"),
+            "paid" to mapOf(EdgeContentPosition.END to "in"),
+            "receipt" to mapOf(EdgeContentPosition.END to "out"),
+            "authorise" to mapOf(EdgeContentPosition.END to "g1"),
+            "ask" to mapOf(EdgeContentPosition.START to "g1"),
+            "audit" to mapOf(EdgeContentPosition.END to "g2"),
+        ),
+        groupLabels = mapOf("crit" to "critical"),
+        frameLabel = "sd checkout",
+    )
+
+    val lostAndFound = LadderDemoScenario(
+        id = "ladder_05_lost_and_found",
+        title = "Ladder: lost and found rungs",
+        model = LadderModel(
+            rails = listOf(LadderRail("sensor"), LadderRail("monitor")),
+            events = listOf(
+                LadderRung("tick", LadderRungEnd.Free(LadderSide.LEFT), rail("sensor")),
+                LadderRung("reading", "sensor", "monitor"),
+                LadderGroup(
+                    "opt",
+                    listOf("monitor"),
+                    listOf(
+                        LadderGroupPart("high", listOf(LadderRung("alarm", rail("monitor"), LadderRungEnd.Free(LadderSide.RIGHT))))
+                    )
+                ),
+                LadderRung("ping", rail("sensor"), LadderRungEnd.Free(LadderSide.RIGHT)),
+            )
+        ),
+        rungKinds = mapOf("tick" to RungKind.FOUND, "alarm" to RungKind.LOST, "ping" to RungKind.LOST),
+        rungTexts = mapOf("reading" to "reading(v)", "alarm" to "raiseAlarm()"),
+        groupLabels = mapOf("opt" to "opt"),
+        partLabels = mapOf("high" to "v > max"),
+        frameLabel = "sd monitoring",
+    )
+
+    val all = listOf(simpleCalls, selfAndNested, groups, frameAndGates, lostAndFound)
 }

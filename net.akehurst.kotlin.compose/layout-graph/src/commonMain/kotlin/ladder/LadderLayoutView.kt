@@ -73,6 +73,10 @@ data class LadderLayoutColors(
     val groupBorder: Color = Color(0xFF444444),
     /** Background of a group's label tab, so rail lines do not run through the label. */
     val groupTabFill: Color = Color.White,
+    /** The diagram frame and its tab outline. */
+    val frameBorder: Color = Color(0xFF444444),
+    /** Background of the frame's label tab, so rail lines and rungs do not run through the label. */
+    val frameTabFill: Color = Color.White,
     /** Text and border of the placeholder shown for a rail, rung or group with no content. */
     val error: Color = Color(0xFFD32F2F),
     /** Background of the placeholder shown for a rail, rung or group with no content. */
@@ -91,10 +95,13 @@ data class LadderLayoutStyle(
     val groupBorderWidth: Float = 1f,
     /** Dash pattern of the lines between group parts: on, off, ... lengths. */
     val groupPartDividerDash: List<Float> = listOf(6f, 4f),
+    /** Width of the diagram frame and its tab outline. */
+    val frameBorderWidth: Float = 1f,
 )
 
 /**
- * Draws a [LadderLayoutState]: rails with their headers, rungs, bars and groups, laid out by [LadderLayoutEngine].
+ * Draws a [LadderLayoutState]: rails with their headers, rungs, bars and groups, laid out by [LadderLayoutEngine],
+ * and a frame round them all when the state has a [LadderLayoutState.frameLabel].
  * Pan and zoom work as in `CompoundGraphLayoutView`: the caller holds [viewState] and [updateView] changes it.
  *
  * Content that is missing from [LadderLayoutState] is shown as a red placeholder, except group part labels.
@@ -155,6 +162,7 @@ fun LadderLayoutView(
     val rungs = remember(model) { model.rungs() }
     val groups = remember(model) { model.groups() }
     val parts = groups.flatMap { it.parts }.filter { it.id in state.groupPartLabelById }
+    val frameLabel = state.frameLabel
     val rungContent = state.rungContentById.toMap()
     val rungLabelSlots = rungs.flatMap { rung ->
         val content = rungContent[rung.id]
@@ -251,6 +259,9 @@ fun LadderLayoutView(
                             Box { state.groupPartLabelById[p.id]?.invoke() }
                         }
                     }
+                    if (null != frameLabel) {
+                        key(FRAME_KEY) { Box { frameLabel() } }
+                    }
                 }
             ) { measurables, _ ->
                 val placeables = measurables.map { it.measure(Constraints()) }
@@ -260,6 +271,7 @@ fun LadderLayoutView(
                 val rungPlaceables = rungLabelSlots.map { placeables[i++] }
                 val groupPlaceables = groups.map { placeables[i++] }
                 val partPlaceables = parts.map { placeables[i++] }
+                val framePlaceable = if (null != frameLabel) placeables[i] else null
 
                 val sizes = LadderMeasuredSizes(
                     railHeaders = railIds.zip(headerPlaceables).associate { (id, p) -> id to sizeDp(p).ceilToWholeDp() },
@@ -270,6 +282,7 @@ fun LadderLayoutView(
                     groupPartLabels = parts.zip(partPlaceables)
                         .filter { (_, p) -> p.width > 0 || p.height > 0 }
                         .associate { (part, p) -> part.id to sizeDp(p).ceilToWholeDp() },
+                    frameLabel = framePlaceable?.let { sizeDp(it).ceilToWholeDp() },
                 )
                 val result = engine.layout(model, sizes).scaledBy(density.toDouble())
                 layoutPx = result
@@ -292,6 +305,7 @@ fun LadderLayoutView(
                     parts.forEachIndexed { k, p ->
                         partsById[p.id]?.label?.let { partPlaceables[k].place(it.left.roundToInt(), it.top.roundToInt()) }
                     }
+                    result.frame?.let { f -> framePlaceable?.place(f.label.left.roundToInt(), f.label.top.roundToInt()) }
                 }
             }
         }
@@ -303,6 +317,7 @@ private const val RAIL_KEY = "rail"
 private const val RUNG_KEY = "rung"
 private const val GROUP_KEY = "group"
 private const val PART_KEY = "part"
+private const val FRAME_KEY = "frame"
 
 private data class RungLabelSlot(val rungId: String, val position: EdgeContentPosition, val content: GraphLayoutEdgeContent?)
 
@@ -341,34 +356,18 @@ private fun DrawScope.drawLadder(
     /** Size of the tab's cut corner, in dp. */
     tabCorner: Float,
 ) {
-    // Groups first, so everything else is drawn on top of them.
+    // The frame first, then groups, so everything else is drawn on top of them.
+    layout.frame?.let { f ->
+        val r = f.rect
+        val frameStroke = Stroke(width = style.frameBorderWidth.dp.toPx())
+        drawRect(colors.frameBorder, Offset(r.left.toFloat(), r.top.toFloat()), Size(r.width.toFloat(), r.height.toFloat()), style = frameStroke)
+        drawTab(f.tab, tabCorner, colors.frameTabFill, colors.frameBorder, frameStroke)
+    }
     layout.groups.forEach { g ->
         val r = g.rect
         val groupStroke = Stroke(width = style.groupBorderWidth.dp.toPx())
         drawRect(colors.groupBorder, Offset(r.left.toFloat(), r.top.toFloat()), Size(r.width.toFloat(), r.height.toFloat()), style = groupStroke)
-        val t = g.tab
-        val corner = minOf(tabCorner.dp.toPx(), t.height.toFloat() / 2, t.width.toFloat() / 2)
-        drawPath(
-            Path().apply {
-                moveTo(t.left.toFloat(), t.top.toFloat())
-                lineTo(t.right.toFloat(), t.top.toFloat())
-                lineTo(t.right.toFloat(), t.bottom.toFloat() - corner)
-                lineTo(t.right.toFloat() - corner, t.bottom.toFloat())
-                lineTo(t.left.toFloat(), t.bottom.toFloat())
-                close()
-            },
-            colors.groupTabFill
-        )
-        drawPath(
-            Path().apply {
-                moveTo(t.left.toFloat(), t.bottom.toFloat())
-                lineTo(t.right.toFloat() - corner, t.bottom.toFloat())
-                lineTo(t.right.toFloat(), t.bottom.toFloat() - corner)
-                lineTo(t.right.toFloat(), t.top.toFloat())
-            },
-            colors.groupBorder,
-            style = groupStroke
-        )
+        drawTab(g.tab, tabCorner, colors.groupTabFill, colors.groupBorder, groupStroke)
         g.parts.drop(1).forEach { p ->
             drawLine(
                 colors.groupBorder,
@@ -417,4 +416,30 @@ private fun DrawScope.drawLadder(
         content?.startSymbol?.let { drawEdgeSymbol(it, routeAnchor(rung.points, EdgeContentPosition.START), 0.0, 0.0, density, drawSymbolPath) }
         content?.endSymbol?.let { drawEdgeSymbol(it, routeAnchor(rung.points, EdgeContentPosition.END), 0.0, 0.0, density, drawSymbolPath) }
     }
+}
+
+/** Draws a label tab: filled, with a line under it and on its right, and its bottom right corner cut off. */
+private fun DrawScope.drawTab(t: LadderRect, tabCorner: Float, fill: Color, border: Color, stroke: Stroke) {
+    val corner = minOf(tabCorner.dp.toPx(), t.height.toFloat() / 2, t.width.toFloat() / 2)
+    drawPath(
+        Path().apply {
+            moveTo(t.left.toFloat(), t.top.toFloat())
+            lineTo(t.right.toFloat(), t.top.toFloat())
+            lineTo(t.right.toFloat(), t.bottom.toFloat() - corner)
+            lineTo(t.right.toFloat() - corner, t.bottom.toFloat())
+            lineTo(t.left.toFloat(), t.bottom.toFloat())
+            close()
+        },
+        fill
+    )
+    drawPath(
+        Path().apply {
+            moveTo(t.left.toFloat(), t.bottom.toFloat())
+            lineTo(t.right.toFloat() - corner, t.bottom.toFloat())
+            lineTo(t.right.toFloat(), t.bottom.toFloat() - corner)
+            lineTo(t.right.toFloat(), t.top.toFloat())
+        },
+        border,
+        style = stroke
+    )
 }
