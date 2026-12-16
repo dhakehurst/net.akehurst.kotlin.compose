@@ -801,11 +801,20 @@ class CompoundLayoutEngine(
         target: OnEdgeEnd,
         allowedSides: (CompoundNodeLayout, Boolean) -> List<BorderSide>?
     ): Pair<EdgeEndAnchor?, EdgeEndAnchor?> {
-        val sourceNodeAnchor = source.node?.let { n -> target.onEdge?.let { facingAnchor(n, it.point, allowedSides(n, true)) } }
-        val targetNodeAnchor = target.node?.let { n -> source.onEdge?.let { facingAnchor(n, it.point, allowedSides(n, false)) } }
+        // A node's side limits do not apply when the point on the edge is inside it (an edge between a container and
+        // something inside it), as for edges between nodes (EdgeEndSideRules).
+        fun limits(n: CompoundNodeLayout, p: GraphPoint, atSource: Boolean) = if (inside(n, p)) null else allowedSides(n, atSource)
+        val sourceNodeAnchor = source.node?.let { n -> target.onEdge?.let { facingAnchor(n, it.point, limits(n, it.point, true)) } }
+        val targetNodeAnchor = target.node?.let { n -> source.onEdge?.let { facingAnchor(n, it.point, limits(n, it.point, false)) } }
         val sourceEdgeAnchor = source.onEdge?.let { EdgeEndAnchor(it.point, sideFacing(source.direction, it.point, targetNodeAnchor?.point ?: target.at)) }
         val targetEdgeAnchor = target.onEdge?.let { EdgeEndAnchor(it.point, sideFacing(target.direction, it.point, sourceNodeAnchor?.point ?: source.at)) }
         return (sourceEdgeAnchor ?: sourceNodeAnchor) to (targetEdgeAnchor ?: targetNodeAnchor)
+    }
+
+    /** Whether [p] is inside the box of [n] or on its border. */
+    private fun inside(n: CompoundNodeLayout, p: GraphPoint): Boolean {
+        val acrossX = p.x >= n.globalX - boundaryEpsilon && p.x <= n.globalX + n.width + boundaryEpsilon
+        return acrossX && p.y >= n.globalY - boundaryEpsilon && p.y <= n.globalY + n.height + boundaryEpsilon
     }
 
     /**

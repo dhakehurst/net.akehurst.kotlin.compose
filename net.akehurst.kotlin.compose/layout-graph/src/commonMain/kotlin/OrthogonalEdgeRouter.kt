@@ -871,6 +871,19 @@ class OrthogonalEdgeRouter(
     internal fun same(a: GraphPoint, b: GraphPoint) = abs(a.x - b.x) < eps && abs(a.y - b.y) < eps
 
     /**
+     * Where an end at [end], whose route goes on to [next], is clipped to [container]'s border: ahead of the route.
+     * When the end is at a container holding the [other] end ([nested]: an edge into the container) and going ahead would
+     * run the route on through the other end, it goes to the border behind the route instead, if the route does not
+     * run through the other end from there too.
+     */
+    private fun clippedEnd(end: GraphPoint, next: GraphPoint, container: Rect, other: Rect, nested: Boolean): GraphPoint {
+        val ahead = exitPoint(end, next, container)
+        val holds = nested && container.left <= other.left && container.top <= other.top && container.right >= other.right && container.bottom >= other.bottom
+        val behind = if (holds && other.crossedBy(ahead, next, eps)) exitPoint(end, GraphPoint(2 * end.x - next.x, 2 * end.y - next.y), container) else null
+        return if (null == behind || other.crossedBy(behind, next, eps)) ahead else behind
+    }
+
+    /**
      * Moves the first and last point from the node centres to the node borders. An end with a fixed
      * direction already starts outside the node, so the middle of that side (or the given end point) is added
      * in front of it.
@@ -889,16 +902,7 @@ class OrthogonalEdgeRouter(
         if (points.size < 2) return points
         val result = points.toMutableList()
 
-        // An end at a container holding the other end (an edge into the container) goes to the container's border
-        // ahead of the route, unless that would run the route on through the other end: then it goes to the border
-        // behind the route.
-        fun holds(outer: Rect, inner: Rect) =
-            nested && outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom
-        fun clipped(end: GraphPoint, next: GraphPoint, container: Rect, other: Rect): GraphPoint {
-            val ahead = exitPoint(end, next, container)
-            val throughOther = holds(container, other) && other.crossedBy(ahead, next, eps)
-            return if (throughOther) exitPoint(end, GraphPoint(2 * end.x - next.x, 2 * end.y - next.y), container) else ahead
-        }
+        fun clipped(end: GraphPoint, next: GraphPoint, container: Rect, other: Rect) = clippedEnd(end, next, container, other, nested)
         if (sourceDir == null) {
             result[0] = clipped(points[0], points[1], source, target)
         } else {
