@@ -116,17 +116,21 @@ internal class ShownPlacementHolder {
  */
 internal data class FocusPlacement(val from: GraphLayoutViewState, val to: GraphLayoutViewState, val screen: Offset)
 
-/** The top left corner of everything a layout draws (nodes and edge routes). */
-internal fun layoutTopLeft(layout: CompoundLayoutResult): GraphPoint {
-    val nodeMinX = layout.nodeLayoutsById.values.minOfOrNull { it.globalX }
-    val edgeMinX = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.x }
-    val nodeMinY = layout.nodeLayoutsById.values.minOfOrNull { it.globalY }
-    val edgeMinY = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.y }
-    val labelMinX = layout.portLabelBoundsById.values.minOfOrNull { it.left }
-    val labelMinY = layout.portLabelBoundsById.values.minOfOrNull { it.top }
-    return GraphPoint(
-        listOfNotNull(nodeMinX, edgeMinX, labelMinX).minOrNull() ?: 0.0,
-        listOfNotNull(nodeMinY, edgeMinY, labelMinY).minOrNull() ?: 0.0
+/**
+ * The box around everything drawn for [layout]: its nodes, edge routes and port labels, and [edgeLabels] (the edge
+ * labels as placed on it, in the layout's coordinates). With nothing in it, the box from (0, 0) to (100, 100).
+ */
+internal fun drawingBounds(layout: CompoundLayoutResult, edgeLabels: List<CompoundRect> = emptyList()): CompoundRect {
+    val nodes = layout.nodeLayoutsById.values
+    val points = layout.edgeRoutesByEdgeId.values.flatten()
+    val labels = layout.portLabelBoundsById.values + edgeLabels
+    return CompoundRect(
+        left = listOfNotNull(nodes.minOfOrNull { it.globalX }, points.minOfOrNull { it.x }, labels.minOfOrNull { it.left }).minOrNull() ?: 0.0,
+        top = listOfNotNull(nodes.minOfOrNull { it.globalY }, points.minOfOrNull { it.y }, labels.minOfOrNull { it.top }).minOrNull() ?: 0.0,
+        right = listOfNotNull(nodes.maxOfOrNull { it.globalX + it.width }, points.maxOfOrNull { it.x }, labels.maxOfOrNull { it.right })
+            .maxOrNull() ?: 100.0,
+        bottom = listOfNotNull(nodes.maxOfOrNull { it.globalY + it.height }, points.maxOfOrNull { it.y }, labels.maxOfOrNull { it.bottom })
+            .maxOrNull() ?: 100.0,
     )
 }
 
