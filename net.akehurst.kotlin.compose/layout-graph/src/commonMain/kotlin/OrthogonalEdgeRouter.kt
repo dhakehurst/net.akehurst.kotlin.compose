@@ -772,7 +772,7 @@ class OrthogonalEdgeRouter(
         if (end < 0) {
             // Over the search limit: no route. No free path: fall back to a single bend.
             val fallback = listOf(startPoint, GraphPoint(endPoint.x, startPoint.y), endPoint)
-            return if (gaveUp) emptyList() else clipEnds(fallback, source, target, sourceDir, targetDir, sourceAt, targetAt)
+            return if (gaveUp) emptyList() else clipEnds(fallback, source, target, sourceDir, targetDir, sourceAt, targetAt, nested)
         }
         val points = mutableListOf<GraphPoint>()
         var cur = end
@@ -781,7 +781,7 @@ class OrthogonalEdgeRouter(
             cur = prev(cur)
         }
         points.reverse()
-        return clipEnds(simplify(points), source, target, sourceDir, targetDir, sourceAt, targetAt)
+        return clipEnds(simplify(points), source, target, sourceDir, targetDir, sourceAt, targetAt, nested)
     }
 
     /**
@@ -871,6 +871,19 @@ class OrthogonalEdgeRouter(
     internal fun same(a: GraphPoint, b: GraphPoint) = abs(a.x - b.x) < eps && abs(a.y - b.y) < eps
 
     /**
+     * Where an end at [end], whose route goes on to [next], is clipped to [container]'s border: ahead of the route.
+     * When the end is at a container holding the [other] end ([nested]: an edge into the container) and going ahead would
+     * run the route on through the other end, it goes to the border behind the route instead, if the route does not
+     * run through the other end from there too.
+     */
+    private fun clippedEnd(end: GraphPoint, next: GraphPoint, container: Rect, other: Rect, nested: Boolean): GraphPoint {
+        val ahead = exitPoint(end, next, container)
+        val holds = nested && container.left <= other.left && container.top <= other.top && container.right >= other.right && container.bottom >= other.bottom
+        val behind = if (holds && other.crossedBy(ahead, next, eps)) exitPoint(end, GraphPoint(2 * end.x - next.x, 2 * end.y - next.y), container) else null
+        return if (null == behind || other.crossedBy(behind, next, eps)) ahead else behind
+    }
+
+    /**
      * Moves the first and last point from the node centres to the node borders. An end with a fixed
      * direction already starts outside the node, so the middle of that side (or the given end point) is added
      * in front of it.
@@ -882,13 +895,22 @@ class OrthogonalEdgeRouter(
         sourceDir: Int? = null,
         targetDir: Int? = null,
         sourceAt: GraphPoint? = null,
-        targetAt: GraphPoint? = null
+        targetAt: GraphPoint? = null,
+        /** Whether one end is inside the other (an edge between a container and something in it). */
+        nested: Boolean = false
     ): List<GraphPoint> {
         if (points.size < 2) return points
         val result = points.toMutableList()
-        if (sourceDir == null) result[0] = exitPoint(points[0], points[1], source) else result.add(0, sourceAt ?: sideMiddle(source, sourceDir))
+
+        fun clipped(end: GraphPoint, next: GraphPoint, container: Rect, other: Rect) = clippedEnd(end, next, container, other, nested)
+        if (sourceDir == null) {
+            result[0] = clipped(points[0], points[1], source, target)
+        } else {
+            result.add(0, sourceAt ?: sideMiddle(source, sourceDir))
+        }
         if (targetDir == null) {
-            result[result.lastIndex] = exitPoint(points[points.lastIndex], points[points.lastIndex - 1], target)
+            val last = points.lastIndex
+            result[result.lastIndex] = clipped(points[last], points[last - 1], target, source)
         } else {
             result.add(targetAt ?: sideMiddle(target, targetDir))
         }
