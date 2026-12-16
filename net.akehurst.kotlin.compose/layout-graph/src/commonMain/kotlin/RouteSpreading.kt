@@ -45,7 +45,15 @@ private const val LABEL_FAR_GAP = 12.0
 private data class Seg(val edgeId: String, val index: Int, val horizontal: Boolean, val coord: Double, val lo: Double, val hi: Double)
 
 /** An edge end on a node side: where it is along the side, its symbol's width and its label's size across the line. */
-private class RouteEnd(val edgeId: String, val isSource: Boolean, val along: Double, val width: Double, val label: Double = 0.0) {
+private class RouteEnd(
+    val edgeId: String,
+    val isSource: Boolean,
+    val along: Double,
+    val width: Double,
+    val label: Double = 0.0,
+    /** Whether the end is one of a self loop's. */
+    val isLoop: Boolean = false
+) {
     /** Whether the end needs room on the side: it has an end symbol or a label beside its line. */
     val needsRoom get() = 0.0 < width || 0.0 < label
 }
@@ -121,7 +129,8 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         val width = if (isSource) edge.sourceEndWidth else edge.targetEndWidth
         // A label beside a vertical line (on a top or bottom side) takes its width across the line.
         val label = (if (isSource) edge.sourceLabelSize else edge.targetLabelSize)?.let { if (acrossX) it.width else it.height } ?: 0.0
-        return (nodeId to side) to RouteEnd(edge.id, isSource, if (acrossX) end.x else end.y, width, label)
+        val isLoop = edge.sourceId == edge.targetId
+        return (nodeId to side) to RouteEnd(edge.id, isSource, if (acrossX) end.x else end.y, width, label, isLoop)
     }
 
     /**
@@ -142,6 +151,8 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         return when {
             0.0 < label -> max(edgeSpacing, halves + LABEL_NEAR_GAP + label + LABEL_FAR_GAP)
             0.0 < a.width || 0.0 < b.width -> max(edgeSpacing, halves + endSymbolGap)
+            // The two ends of a self loop stay apart, so the loop keeps its three segments.
+            a.edgeId == b.edgeId -> edgeSpacing
             else -> 0.0
         }
     }
@@ -178,7 +189,9 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
             val to = max(a, b) + 1
             val others = routes.filterKeys { it != end.edgeId }.values
             val noNewSharing = sharedLength(after, from, to, others) <= sharedLength(before, from, to, others) + EPS
-            if (EPS <= abs(delta) && noNewSharing && keepsOut(keepOutById.getValue(end.edgeId), before, after, from, to)) {
+            // An end of a self loop does not go onto a corner, where it would leave through the next side.
+            val allowed = noNewSharing && (!end.isLoop || wanted[i] in (insetLo - EPS)..(insetHi + EPS))
+            if (EPS <= abs(delta) && allowed && keepsOut(keepOutById.getValue(end.edgeId), before, after, from, to)) {
                 routes[end.edgeId] = after
                 changed = true
             }

@@ -401,6 +401,7 @@ class CompoundLayoutEngine(
         allEdges.sortBy { it.id }
         val rootPlan = planGraph(
             graph = state.root,
+            routing = state.routing,
             index = index,
             inheritedChildLayout = initialChildLayout,
             containerMetricsByNodeId = containerMetricsByNodeId,
@@ -494,8 +495,9 @@ class CompoundLayoutEngine(
                 )
                 return@forEach
             }
-            if (sourceId == targetId) {
-                // Self loops are placed below, after the other edges, on a free side of their node.
+            if (sourceId == targetId || targetId == source.borderHostId || sourceId == target.borderHostId) {
+                // Self loops are placed below, after the other edges, on a free side of their node; so are edges
+                // between a port and its owner, which are drawn like self loops.
                 directLoops.add(RouterEdge(edgeId, sourceId, targetId))
                 return@forEach
             }
@@ -942,6 +944,8 @@ class CompoundLayoutEngine(
 
     private fun planGraph(
         graph: GraphLayoutCompoundGraph,
+        /** How the edges are drawn; DIRECT edges keep the bend points of the child layout. */
+        routing: EdgeRouting,
         index: CompoundGraphIndex,
         inheritedChildLayout: ChildLayoutAlgorithm,
         containerMetricsByNodeId: Map<String, ContainerChildHostMetrics>,
@@ -968,6 +972,7 @@ class CompoundLayoutEngine(
             .associateWith { childId ->
                 planGraph(
                     graph = graph.children.getValue(childId),
+                    routing = routing,
                     index = index,
                     inheritedChildLayout = effectiveChildLayout,
                     containerMetricsByNodeId = containerMetricsByNodeId,
@@ -1074,6 +1079,7 @@ class CompoundLayoutEngine(
                 maxOf(req.needed(0) + headerHeight, req.needed(2) + headerHeight, across.height, grown.height)
             )
         }
+        reserveSelfLoopRoom(nodes, allEdges, effectiveChildLayout.layerDirection, knownBorderSides, hostInsetsById)
         val nodeSizesById = nodes.associate { node ->
             val inner = hostInnerInsetsById[node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
             val (w, h) = ownSizesById.getValue(node.id).let { (w, h) -> (w + inner[0] + inner[2]) to (h + inner[1] + inner[3]) }
@@ -1173,6 +1179,9 @@ class CompoundLayoutEngine(
             )
         )
 
+        // DIRECT edges are drawn through the child layout's bend points, which can lie beyond the nodes; the content
+        // holds them too, so the edges stay inside the container. The other routings route the edges again.
+        val bends = if (EdgeRouting.DIRECT == routing) laidOut.edgeRoutesByEdgeId.values.flatten() else emptyList()
         return PlannedGraphLayout(
             graphId = graph.id,
             childLayout = effectiveChildLayout,
@@ -1184,8 +1193,8 @@ class CompoundLayoutEngine(
             edgeRoutesByEdgeId = laidOut.edgeRoutesByEdgeId,
             childPlansById = childPlansById,
             containerNodeIds = containerNodeIds,
-            contentWidth = laidOut.contentWidth,
-            contentHeight = laidOut.contentHeight,
+            contentWidth = max(laidOut.contentWidth, bends.maxOfOrNull { it.x } ?: 0.0),
+            contentHeight = max(laidOut.contentHeight, bends.maxOfOrNull { it.y } ?: 0.0),
             hostInsetsById = hostInsetsById,
             hostInnerInsetsById = hostInnerInsetsById,
             busHintsByNodeId = laidOut.busHintsByNodeId
@@ -1300,6 +1309,54 @@ class CompoundLayoutEngine(
         BorderSide.TOP -> 1
         BorderSide.RIGHT -> 2
         BorderSide.BOTTOM -> 3
+    }
+
+    /**
+     * Keeps room in the layout beside each of [nodes] with self loops, so that the loops (placed after routing, see
+     * [SelfLoopPlacer]) stay inside the node's container and clear of other nodes. The room is on a side across the
+     * flow of [direction] (right then left, or bottom then top) that has no ports sticking out. Loops on a port of a
+     * node go out of the port's side ([knownBorderSides] when the port leaves it free), so the room is beyond the
+     * port there. The room is added to [hostInsetsById] (left, top, right, bottom).
+     */
+    private fun reserveSelfLoopRoom(
+        nodes: List<GraphLayoutCompoundNode>,
+        allEdges: List<GraphLayoutCompoundEdge>,
+        direction: LayerDirection,
+        knownBorderSides: Map<String, BorderSide>,
+        hostInsetsById: MutableMap<String, List<Double>>
+    ) {
+        val loopsById = loopCountsById(nodes, allEdges)
+        if (loopsById.isEmpty()) return
+        val placer = SelfLoopPlacer(config.edgeRouter.margin, config.edgeRouter.edgeSpacing)
+        val preferred = if (LayerDirection.LEFT_RIGHT == direction) listOf(3, 1) else listOf(2, 0)
+        nodes.forEach { node ->
+            val insets = (hostInsetsById[node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)).toMutableList()
+            loopsById[node.id]?.let { count ->
+                val side = preferred.firstOrNull { 0.0 == insets[it] } ?: preferred[0]
+                insets[side] = max(insets[side], placer.room(count))
+            }
+            val portRoom = DoubleArray(4)
+            node.ports.forEach { port ->
+                val count = loopsById[port.id] ?: return@forEach
+                val side = port.side ?: knownBorderSides[port.id] ?: return@forEach
+                portRoom[sideIndex(side)] = max(portRoom[sideIndex(side)], placer.room(count))
+            }
+            portRoom.indices.forEach { i -> insets[i] += portRoom[i] }
+            if (insets.any { 0.0 < it }) hostInsetsById[node.id] = insets
+        }
+    }
+
+    /** How many self loops, and edges between a port and its owner (drawn like loops out of the port), each of [nodes] and their ports has. */
+    private fun loopCountsById(nodes: List<GraphLayoutCompoundNode>, allEdges: List<GraphLayoutCompoundEdge>): Map<String, Int> {
+        val ownerByPortId = nodes.flatMap { node -> node.ports.map { it.id to node.id } }.toMap()
+        return allEdges.mapNotNull { e ->
+            when {
+                e.sourceId == e.targetId -> e.sourceId
+                e.targetId == ownerByPortId[e.sourceId] -> e.sourceId
+                e.sourceId == ownerByPortId[e.targetId] -> e.targetId
+                else -> null
+            }
+        }.groupingBy { it }.eachCount()
     }
 
     /** What a set of ports needs from the node they are on, per side (left, top, right, bottom). */

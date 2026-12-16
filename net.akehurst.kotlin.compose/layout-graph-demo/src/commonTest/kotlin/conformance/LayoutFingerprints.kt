@@ -25,31 +25,31 @@ import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 internal object LayoutFingerprints {
     val byRouting: Map<EdgeRouting, String> = mapOf(
         EdgeRouting.RECTILINEAR to listOf(
-            "9d37a49c 147c1ff7 3d9e57ab 1a3ce04b 12badfa 1c124cf ea3cecab d081b67a",
-            "b263bc83 ec3e17b 8f1a844f 2084af1c b9e79fc5 722cd1a3 fa95c50e 10713d9f",
-            "3915ea03 e2b18104 e51a5462 5cc4cfba 188df457 9abc11ed a44fcc8b 6dc6073",
-            "24c701e1 70c1d33a 2bad064e 6dfcd4a0 f3758943 2421ba3a 5e75aefa 8511f7fe",
-            "bb98862 6f00816f 2b31b0b1 e1045ee6 959a63de 29e3864b a69be0cb c781a263",
-            "926336d8 a8e57aaf dffe9aa4 cbfb40ce 120ce688 fcc03292 cdcaf0b0 51d776ab",
-            "4a2b446f d3cdcda1"
+            "b491803f f3a1be7a c0afe8f5 24bda667 eb1cda34 6e280972 5da71baa a31cdb6f",
+            "390c39d2 a8a9daab a570ce8b 932c6203 8fe83f26 d4d3515f 5c00b412 a6ca1d4a",
+            "4d91a2ca 480380bf 51aef2fc b1319729 951670d5 4acc7976 2f14eeb7 1e764644",
+            "707650be 70c1d33a 155a1e17 20a64efb f3758943 2b2ca0a8 2390e3d6 ca772721",
+            "eb2c96d3 ffdf1635 e4085235 9b45460 c3afb16f 6f816444 30ad9e97 ae7bf5cc",
+            "888c095f f81cd7d5 4407e19b 2678e0f4 af4523c7 b0772fba 41a52d3a 4d0cb9d9",
+            "378ea126 41ad0f0f"
         ).joinToString(" "),
         EdgeRouting.DIRECT to listOf(
-            "ac1459cd 80adc624 67e4b82 dea60ef0 8d95c113 4705db9c 633468a4 4ad1dced",
-            "c116515 909c3db0 ccf77be9 157e9cd2 d85330ec 31ff99ba b7c343a8 92250da0",
-            "96c0ad63 117905e3 9eca0dc8 f1b63120 ca6c6d56 5316e77b 9199bf7e 285041bd",
-            "74d844db 56e9f910 209d98da 29cd59f5 cd00f596 2a37a78d f08505 67c061b2",
-            "a52066b0 64dafdfd ca910e25 ba13f245 dfbf6d54 891541b4 ed2ce2d c062eb50",
-            "fb19c64a 16f271f6 9a1794fd 9b3c44d8 cbec4275 133d1eb9 722f5d50 ef208352",
-            "199f78a0 a878f5ba"
+            "798361c1 19453286 d416482b 791209b 4cff0afc a09592d8 65c633a5 66599fb8",
+            "6f7fbb4a e4585feb c458c638 293e8091 7f793875 a4c58884 946dd424 bcffd8a5",
+            "bd84c84 2b947927 d27a8627 a86bf736 a04e0fb2 33ade0d4 4c5af818 938ac693",
+            "5b6d4eee 56e9f910 5b682c4 a3685b6 cd00f596 553705e8 810bd5ae 8364a256",
+            "38cd4c4c 4459f1fa bbc5b257 8b55a669 9169062f b1d4ac18 e3d70447 711fd0b0",
+            "2be4ff58 a41aba0c bbacfbec d170938d 2cbdf78d 4322eed0 e3af06dc 6c0a929",
+            "4c31177 f81aef6a"
         ).joinToString(" "),
         EdgeRouting.BUS to listOf(
-            "ca207952 7b41b3a2 5c72a8e f9f27459 db8e29a4 d393be99 992ad8 806b9e67",
-            "d7ad90e1 1d063bfb 2b2c850d a908785d bbf59c9e 96bc52ef c28e1084 2b98d5fb",
-            "ca6f5bb6 5ae045b2 3a66702c cb452c02 27aef2cb 5e027b7 eb4ecc2 bcc6bfaf",
-            "4bb9933e 70f1d9ee be1cd91e 9f684746 a68becfd dc23dd38 ae67eabc df152ef5",
-            "27c70a2f 2f6806b 562bdb72 d15cd335 b231572b 1c55bda5 31773711 795484e2",
-            "45e9364 2acb7141 bd39833e 32cab3e9 ecfbc4fd da1ea3b1 df48a65e b2679d5d",
-            "df6ca6bc c19aaa5e"
+            "aa0eb6e5 e2d8cd65 e7e2a46 61993343 57447f20 aec62e21 f0a37237 e27c9424",
+            "ccb9e923 8b05467f 8336447 a2196bb1 34dff366 f7c4e1e8 e9497f07 dbcd531",
+            "4e2d7d1 ce0ca146 9c3f4e63 5a2b0dcb f53ff2c7 6c29925c eb4ecc2 3051e388",
+            "afeaed78 70f1d9ee 36ddce77 168e33b0 a68becfd 1ed9063f 9699123a 5cc3110d",
+            "ba029d70 ccd3ad85 75d038a8 181c1d16 f9c648fa 1c55bda5 b77d8226 16fa0004",
+            "10c7d9d9 c831829d f948efc8 f7d93beb a33b316e 8ed466ad 1afb29c2 ea45a6bd",
+            "414b4ddd aa840a08"
         ).joinToString(" ")
     )
 }
