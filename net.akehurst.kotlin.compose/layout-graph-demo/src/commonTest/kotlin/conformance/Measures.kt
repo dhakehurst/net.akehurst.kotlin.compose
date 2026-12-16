@@ -399,8 +399,9 @@ internal object Measures {
     }
 
     /**
-     * The order the cells of GRID level [levelId] should follow, row by row: provisionally the order in which the
-     * caller added the nodes (formal spec part 3, section 4.1, item 10; the engine sorts them by id today).
+     * The order the cells of GRID level [levelId] should follow, row by row: the order in which the caller added the
+     * nodes. Formal spec part 1 v1.4 makes this the fixed order of GRID(fixed); no level asks for a free order yet, so
+     * every GRID level counts as fixed (part 3, section 4.1, item 10; the engine sorts the cells by id today, issue I15).
      */
     private fun gridOrder(a: LayoutAnalysis, levelId: String): List<String> = a.nodesOfLevel(levelId)
 
