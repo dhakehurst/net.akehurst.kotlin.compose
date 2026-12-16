@@ -19,6 +19,7 @@ package net.akehurst.kotlin.compose.layout.graph.demo.conformance
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The score report of formal spec part 3, section 6. It measures C1, C3 and C4, writes the table and its comparison
@@ -32,6 +33,7 @@ class test_ScoreReport {
 
     private companion object {
         const val BASE_RESOURCE = "/conformance/score-base.csv"
+        const val SHOWN = 5
         val outDir = File("../.gradle-build/layout-graph-demo/conformance")
     }
 
@@ -57,6 +59,9 @@ class test_ScoreReport {
         File(outDir, "score-report.md").writeText(report)
         println(report.lines().takeWhile { !it.startsWith("## ") }.joinToString("\n"))
         assertEquals(demoIds.size + GraphGenerator.routings.size * generatedSeedsPerRouting + Corpus.STABLE_PAIRS, rows.size)
+        // A worse score never fails the build, but an instance that could not be laid out or measured does.
+        val errors = rows.filter { null == it.tiers }.map { it.id }
+        assertTrue(errors.isEmpty(), "not laid out or measured: ${errors.take(SHOWN)}")
     }
 
     private fun measured(id: String, set: String, measure: () -> GoalMeasures): ScoreTable.Row =
