@@ -351,9 +351,10 @@ internal object HardConstraints {
         // The port's direct host: its node, or for a port on a port the host port (part 1 v1.8).
         val host = a.portHost.getValue(end)
         val otherNode = a.endNode(other)
-        // Inwards only when the other end itself is the host or (for a node host) inside it; another port of the same host,
-        // or the port itself for a self loop, is not (part 1 v1.7, v1.8).
-        val inwards = other == host || (null != otherNode && host in a.ancestors(otherNode))
+        // Inwards only when the other end is inside a node host (a node in it, or a port of such a node), or is the host
+        // port of a port on a port. The node host itself, another port of the same host, or the port itself for a self
+        // loop is not: those leave outwards (part 1 v1.7, v1.8, v1.9).
+        val inwards = if (a.isPort(host)) other == host else null != otherNode && host in a.ancestors(otherNode)
         return if (leaves(side, p, next, inwards)) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
     }
 
@@ -405,7 +406,7 @@ internal object HardConstraints {
     /**
      * H14: a self loop is three segments out of one side of its node and back, outside the node; the loops on one side
      * of a node are at least the edge spacing apart. Which side the loop uses (the rule of spec section 7.3) is not
-     * tested here.
+     * tested here. An edge between a port and its own owner node is drawn like a self loop too (part 1 v1.9).
      */
     fun h14SelfLoops(a: LayoutAnalysis): List<Violation> {
         val loops = a.routedEdgeIds.filter { e -> a.ends(e)?.let { (s, t) -> s == t && !a.isEdge(s) } ?: false }
@@ -425,7 +426,32 @@ internal object HardConstraints {
                 }
             }
         }
-        return shapeProblems + nesting
+        return shapeProblems + nesting + portLoopProblems(a)
+    }
+
+    /**
+     * H14 for an edge between a port and its own owner node (part 1 v1.9): drawn like a self loop, three segments out
+     * of the port along its side's normal and back into the owner through that side, with its two corners outside the
+     * owner. That it comes back beside the port is not tested here.
+     */
+    private fun portLoopProblems(a: LayoutAnalysis): List<Violation> = a.routedEdgeIds.mapNotNull { e ->
+        val (s, t) = a.ends(e) ?: return@mapNotNull null
+        val portAtSource = a.isPort(s) && !a.isPort(t) && t == a.portHost[s]
+        val portAtTarget = a.isPort(t) && !a.isPort(s) && s == a.portHost[t]
+        if (!portAtSource && !portAtTarget) return@mapNotNull null
+        val port = if (portAtSource) s else t
+        val owner = if (portAtSource) t else s
+        // From the port to the owner.
+        val route = withoutCollinearPoints(a.route(e)).let { if (portAtSource) it else it.reversed() }
+        if (isPortLoopShape(a, port, owner, route)) null else Violation("H14", "$e is not a loop from port $port back into $owner")
+    }
+
+    private fun isPortLoopShape(a: LayoutAnalysis, port: String, owner: String, route: List<GraphPoint>): Boolean {
+        val side = a.result.nodeLayoutsById.getValue(port).borderSide
+        val box = a.box(owner)
+        fun outside() = listOf(route[1], route[2]).none { box.left + EPS < it.x && it.x < box.right - EPS && box.top + EPS < it.y && it.y < box.bottom - EPS }
+        return null != side && 4 == route.size && leaves(side, route[0], route[1], inwards = false) &&
+            leavesThrough(a, owner, side, route[3], route[2]) && outside()
     }
 
     /**
