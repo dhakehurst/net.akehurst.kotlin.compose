@@ -43,7 +43,7 @@ class test_LadderRender {
     private val outDir = File("../.gradle-build/layout-graph-demo/ladder-renders").also { it.mkdirs() }
     private val rungColour = Color(0xFF00A0FF)
 
-    private class Render(val img: BufferedImage, val headers: Map<String, Rect>, val texts: Map<String, Rect>)
+    private class Render(val img: BufferedImage, val headers: Map<String, Rect>, val texts: Map<String, Rect>, val frameLabel: Rect?)
 
     private fun rungTexts(scenario: LadderDemoScenario): List<String> {
         fun walk(events: List<LadderEvent>): List<String> = events.flatMap { e ->
@@ -80,7 +80,8 @@ class test_LadderRender {
             result = Render(
                 img,
                 scenario.model.rails.associate { it.id to bounds(it.id) },
-                rungTexts(scenario).associateWith { bounds(it) }
+                rungTexts(scenario).associateWith { bounds(it) },
+                scenario.frameLabel?.let { bounds(it) }
             )
         }
         return result
@@ -117,6 +118,12 @@ class test_LadderRender {
                 if (blue > 200 && blue - red > 80) count++
             }
             assertTrue(count > 50, "${scenario.id}: no rung lines drawn")
+            // The frame's label is in its tab at the top left, above and left of everything else.
+            r.frameLabel?.let { f ->
+                (headers + r.texts.values).forEach {
+                    assertTrue(f.bottom < it.top && f.left < it.left, "${scenario.id}: frame label $f not above and left of $it")
+                }
+            }
         }
     }
 
