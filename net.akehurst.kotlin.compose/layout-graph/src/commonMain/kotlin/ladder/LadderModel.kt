@@ -1,7 +1,10 @@
 package net.akehurst.kotlin.compose.layout.ladder
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutEdgeContent
 
 /**
@@ -32,19 +35,53 @@ sealed interface LadderEvent {
     val id: String
 }
 
+/** Which side of the ladder, a frame or a group a rung end is on. */
+enum class LadderSide {
+    /** The left side. */
+    LEFT,
+
+    /** The right side. */
+    RIGHT
+}
+
+/** Where one end of a [LadderRung] is. */
+sealed interface LadderRungEnd {
+    /** On the rail [railId] (or on the edge of the bar on it). */
+    data class Rail(val railId: String) : LadderRungEnd
+
+    /**
+     * On the [side] edge of the diagram frame (see [LadderLayoutState.addFrameLabel]), for example a gate of the diagram.
+     * Without a frame, the end is on the outer boundary of the ladder on that side.
+     */
+    data class Frame(val side: LadderSide) : LadderRungEnd
+
+    /** On the [side] edge of the group [groupId], for example a gate of the group. The rung's rail may be inside or outside the group. */
+    data class Group(val groupId: String, val side: LadderSide) : LadderRungEnd
+
+    /**
+     * At a point to the [side] of the rail at the rung's other end, for example a lost or found message.
+     * The distance is [LadderLayoutConfig.freeRungLength], or more if the rung's texts need it.
+     */
+    data class Free(val side: LadderSide) : LadderRungEnd
+}
+
 /**
- * A horizontal arrow from rail [from] to rail [to].
- * When [from] and [to] are the same rail, it is a self-rung: a loop out to the right and back.
+ * A horizontal arrow from [from] to [to].
+ * When both ends are the same rail, it is a self-rung: a loop out to the right and back.
+ * At least one end must be a [LadderRungEnd.Rail].
  */
 data class LadderRung(
     override val id: String,
-    /** The rail the rung starts at. */
-    val from: String,
-    /** The rail the rung ends at. */
-    val to: String
+    /** Where the rung starts. */
+    val from: LadderRungEnd,
+    /** Where the rung ends. */
+    val to: LadderRungEnd
 ) : LadderEvent {
+    /** A rung from rail [from] to rail [to]. */
+    constructor(id: String, from: String, to: String) : this(id, LadderRungEnd.Rail(from), LadderRungEnd.Rail(to))
+
     /** True when the rung starts and ends on the same rail. */
-    val isSelf: Boolean get() = from == to
+    val isSelf: Boolean get() = from is LadderRungEnd.Rail && from == to
 }
 
 /**
@@ -105,6 +142,9 @@ data class LadderLayoutState(
     /** The label drawn in the tab of each group, by group id. */
     val groupLabelById = mutableStateMapOf<String, @Composable () -> Unit>()
 
+    /** The label in the tab of the diagram frame. Null (the default) draws no frame. */
+    var frameLabel: (@Composable () -> Unit)? by mutableStateOf(null)
+
     /** The optional label drawn at the top left of each group part, by part id. */
     val groupPartLabelById = mutableStateMapOf<String, @Composable () -> Unit>()
 
@@ -123,6 +163,14 @@ data class LadderLayoutState(
         groupLabelById[groupId] = content
     }
 
+    /**
+     * Draws a frame round the whole diagram, with [content] in a tab at its top left (for example "sd name").
+     * The view draws the tab. Set [frameLabel] to null to remove the frame.
+     */
+    fun addFrameLabel(content: @Composable () -> Unit) {
+        frameLabel = content
+    }
+
     /** Sets the optional label at the top left of the group part [partId] (for example a condition). */
     fun addGroupPartLabel(partId: String, content: @Composable () -> Unit) {
         groupPartLabelById[partId] = content
@@ -133,12 +181,14 @@ data class LadderLayoutState(
 data class LadderProblem(val eventId: String, val message: String)
 
 /**
- * Checks [this] model for unknown rails, duplicate ids, bars that end without a start or never end,
- * and groups with no rails or no parts.
+ * Checks [this] model for unknown rails and groups, rungs without a rail end, rungs that end on a group they are
+ * not inside, duplicate ids,
+ * bars that end without a start or never end, and groups with no rails or no parts.
  */
 fun LadderModel.validate(): List<LadderProblem> {
     val problems = mutableListOf<LadderProblem>()
     val railIds = rails.map { it.id }.toSet()
+    val groupIds = groupIds(events)
     rails.groupingBy { it.id }.eachCount().filter { it.value > 1 }.keys.forEach {
         problems += LadderProblem(it, "rail id '$it' is used more than once")
     }
@@ -147,11 +197,13 @@ fun LadderModel.validate(): List<LadderProblem> {
     fun checkRail(eventId: String, railId: String) {
         if (railId !in railIds) problems += LadderProblem(eventId, "unknown rail '$railId'")
     }
-    fun walk(events: List<LadderEvent>) {
+
+    /** [enclosing] holds the ids of the groups that [events] are inside. */
+    fun walk(events: List<LadderEvent>, enclosing: Set<String>) {
         events.forEach { e ->
             if (e !is LadderBarEnd && !seen.add(e.id)) problems += LadderProblem(e.id, "id '${e.id}' is used more than once")
             when (e) {
-                is LadderRung -> { checkRail(e.id, e.from); checkRail(e.id, e.to) }
+                is LadderRung -> problems += rungProblems(e, railIds, groupIds, enclosing)
                 is LadderBarStart -> { checkRail(e.id, e.rail); openBars += e.id }
                 is LadderBarEnd -> if (!openBars.remove(e.id)) problems += LadderProblem(e.id, "bar '${e.id}' ends but was not started")
                 is LadderGroup -> {
@@ -160,13 +212,40 @@ fun LadderModel.validate(): List<LadderProblem> {
                     e.rails.forEach { checkRail(e.id, it) }
                     e.parts.forEach { p ->
                         if (!seen.add(p.id)) problems += LadderProblem(p.id, "id '${p.id}' is used more than once")
-                        walk(p.events)
+                        walk(p.events, enclosing + e.id)
                     }
                 }
             }
         }
     }
-    walk(events)
+    walk(events, emptySet())
     openBars.sorted().forEach { problems += LadderProblem(it, "bar '$it' is started but never ends") }
     return problems
+}
+
+/** The ids of all groups in [events], nested ones included. */
+private fun groupIds(events: List<LadderEvent>): Set<String> = events.filterIsInstance<LadderGroup>()
+    .flatMap { g -> listOf(g.id) + g.parts.flatMap { groupIds(it.events) } }
+    .toSet()
+
+/**
+ * Unknown rails and groups at the ends of [rung], an end on a group that is not one of the [enclosing] groups,
+ * and a rung with no rail at either end.
+ */
+private fun rungProblems(rung: LadderRung, railIds: Set<String>, groupIds: Set<String>, enclosing: Set<String>): List<LadderProblem> {
+    val problems = listOf(rung.from, rung.to).mapNotNull { end ->
+        when {
+            end is LadderRungEnd.Rail && end.railId !in railIds -> LadderProblem(rung.id, "unknown rail '${end.railId}'")
+            end is LadderRungEnd.Group && end.groupId !in groupIds -> LadderProblem(rung.id, "unknown group '${end.groupId}'")
+            end is LadderRungEnd.Group && end.groupId !in enclosing ->
+                LadderProblem(rung.id, "rung '${rung.id}' ends on group '${end.groupId}' but is not inside it")
+            else -> null
+        }
+    }
+    val noRail = if (rung.from !is LadderRungEnd.Rail && rung.to !is LadderRungEnd.Rail) {
+        listOf(LadderProblem(rung.id, "rung '${rung.id}' has no rail at either end"))
+    } else {
+        emptyList()
+    }
+    return problems + noRail
 }
