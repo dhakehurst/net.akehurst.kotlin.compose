@@ -25,11 +25,11 @@ import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 internal object LayoutFingerprints {
     val byRouting: Map<EdgeRouting, String> = mapOf(
         EdgeRouting.RECTILINEAR to listOf(
-            "9d37a49c 147c1ff7 3d9e57ab 1a3ce04b 12badfa 1c124cf ea3cecab d081b67a",
-            "b263bc83 ec3e17b 8f1a844f 2084af1c b9e79fc5 722cd1a3 fa95c50e 10713d9f",
+            "47b83e04 147c1ff7 e06eab5f 1a3ce04b 12badfa 1c124cf ea3cecab 4a7f8bc7",
+            "b263bc83 ec3e17b 94f635fc 2084af1c b49550f7 722cd1a3 fa95c50e 10713d9f",
             "3915ea03 e2b18104 e51a5462 5cc4cfba 188df457 9abc11ed a44fcc8b 6dc6073",
-            "24c701e1 70c1d33a 2bad064e 6dfcd4a0 f3758943 2421ba3a 5e75aefa 8511f7fe",
-            "bb98862 6f00816f 2b31b0b1 e1045ee6 959a63de 29e3864b a69be0cb 2cc8c730",
+            "24c701e1 70c1d33a 2bad064e aacf2f84 f3758943 2421ba3a 5e75aefa 8511f7fe",
+            "bb98862 6f00816f fe868231 e1045ee6 959a63de 29e3864b a69be0cb c781a263",
             "926336d8 a8e57aaf dffe9aa4 cbfb40ce 120ce688 fcc03292 cdcaf0b0 51d776ab",
             "4a2b446f d3cdcda1"
         ).joinToString(" "),
@@ -43,12 +43,12 @@ internal object LayoutFingerprints {
             "199f78a0 a878f5ba"
         ).joinToString(" "),
         EdgeRouting.BUS to listOf(
-            "ca207952 7b41b3a2 5c72a8e f9f27459 db8e29a4 d393be99 992ad8 806b9e67",
-            "d7ad90e1 1d063bfb 2b2c850d a908785d bbf59c9e 96bc52ef c28e1084 2b98d5fb",
-            "ca6f5bb6 5ae045b2 3a66702c cb452c02 27aef2cb 5e027b7 eb4ecc2 bcc6bfaf",
-            "4bb9933e 70f1d9ee be1cd91e 9f684746 a68becfd 5725c2ed ae67eabc df152ef5",
-            "27c70a2f 2f6806b 562bdb72 d15cd335 b231572b 1c55bda5 31773711 795484e2",
-            "45e9364 2acb7141 bd39833e 32cab3e9 ecfbc4fd da1ea3b1 df48a65e b2679d5d",
+            "ca207952 7b41b3a2 5c72a8e f9f27459 db8e29a4 d393be99 992ad8 38c023ff",
+            "6b3aea41 1d063bfb 2b2c850d a908785d bbf59c9e 96bc52ef c28e1084 2b98d5fb",
+            "ca6f5bb6 1f4f5e92 3a66702c d15735c5 27aef2cb 5e027b7 eb4ecc2 bcc6bfaf",
+            "4bb9933e 70f1d9ee b551bf5c 9f684746 a68becfd dc23dd38 f42183e7 df152ef5",
+            "f8f5fab3 2f6806b 562bdb72 d15cd335 b231572b 5df393d a061d7f 795484e2",
+            "45e9364 71e9d0af bd39833e 32cab3e9 ecfbc4fd da1ea3b1 df48a65e b2679d5d",
             "df6ca6bc c19aaa5e"
         ).joinToString(" ")
     )

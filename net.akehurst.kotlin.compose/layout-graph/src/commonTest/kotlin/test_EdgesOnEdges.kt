@@ -121,6 +121,50 @@ class test_EdgesOnEdges {
     }
 
     @Test
+    fun an_edge_on_an_edge_leaves_a_node_through_a_side_it_allows() {
+        // C limits the side its outgoing edges leave by: the edge to e1 keeps to it on every side.
+        FlowSide.entries.forEach { flowSide ->
+            val root = abc(EdgeRouting.RECTILINEAR)
+            root.nodes["C"] = GraphLayoutCompoundNode(id = "C", widthHint = 100.0, heightHint = 50.0, outgoingSides = setOf(flowSide))
+            val r = layout(root, EdgeRouting.RECTILINEAR)
+            val e2 = assertNotNull(r.edgeRoutesByEdgeId["e2"])
+            val c = r.nodeLayoutsById.getValue("C")
+            val (p, q) = e2[0] to e2[1]
+            val ok = when (flowSide.toBorderSide(LayerDirection.TOP_DOWN)) {
+                BorderSide.TOP -> 1e-6 > abs(p.y - c.globalY) && 1e-6 > abs(p.x - q.x) && q.y < p.y
+                BorderSide.BOTTOM -> 1e-6 > abs(p.y - c.globalY - c.height) && 1e-6 > abs(p.x - q.x) && q.y > p.y
+                BorderSide.LEFT -> 1e-6 > abs(p.x - c.globalX) && 1e-6 > abs(p.y - q.y) && q.x < p.x
+                BorderSide.RIGHT -> 1e-6 > abs(p.x - c.globalX - c.width) && 1e-6 > abs(p.y - q.y) && q.x > p.x
+            }
+            assertTrue(ok, "$flowSide: e2 $e2 leaves C ${c.globalX},${c.globalY},${c.width},${c.height}")
+        }
+    }
+
+    @Test
+    fun an_edge_from_a_container_to_an_edge_inside_it_stays_inside_even_when_the_container_limits_its_sides() {
+        // K only lets edges leave downstream, but the edge to e1 (inside K) is not limited by that: it starts on K's
+        // border and goes inwards, not out of K and back in.
+        listOf(FlowSide.DOWNSTREAM, FlowSide.RIGHT_OF_FLOW).forEach { flowSide ->
+            val root = GraphLayoutCompoundGraph("root", childLayout = SugiyamaChildLayout(edgeRouting = EdgeRouting.RECTILINEAR))
+            root.nodes["K"] = GraphLayoutCompoundNode(id = "K", outgoingSides = setOf(flowSide))
+            val inner = GraphLayoutCompoundGraph("K")
+            inner.nodes["A"] = GraphLayoutCompoundNode(id = "A", widthHint = 100.0, heightHint = 50.0)
+            inner.nodes["B"] = GraphLayoutCompoundNode(id = "B", widthHint = 100.0, heightHint = 50.0)
+            inner.edges["e1"] = GraphLayoutCompoundEdge("e1", "A", "B")
+            root.children["K"] = inner
+            root.edges["e2"] = edge("e2", "K", "e1")
+            val r = layout(root, EdgeRouting.RECTILINEAR)
+            val e2 = assertNotNull(r.edgeRoutesByEdgeId["e2"])
+            val k = r.nodeLayoutsById.getValue("K")
+            val eps = 1e-6
+            assertTrue(
+                e2.all { it.x >= k.globalX - eps && it.x <= k.globalX + k.width + eps && it.y >= k.globalY - eps && it.y <= k.globalY + k.height + eps },
+                "$flowSide: e2 $e2 stays in K ${k.globalX},${k.globalY},${k.width},${k.height}"
+            )
+        }
+    }
+
+    @Test
     fun position_along_the_edge() {
         val root = abc(EdgeRouting.DIRECT)
         root.edges["e2"] = edge("e2", "C", "e1", targetAlong = 0.25)

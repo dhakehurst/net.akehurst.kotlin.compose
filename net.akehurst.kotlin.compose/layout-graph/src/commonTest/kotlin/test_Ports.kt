@@ -1,6 +1,8 @@
 package net.akehurst.kotlin.compose.layout.graph
 
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -210,6 +212,29 @@ class test_Ports {
         val b = r.edgeRoutesByEdgeId.getValue("b")
         assertTrue(onBorder("Q", b.first()), "b starts on port Q: $b")
         assertTrue(onBorder("B", b.last()), "b ends on B: $b")
+    }
+
+    @Test
+    fun an_edge_from_a_container_to_a_port_inside_it_does_not_run_through_the_ports_owner() {
+        // N, its port P below it, and nodes under N in the container K: the edge from K to P comes up from below.
+        val root = GraphLayoutCompoundGraph("root")
+        root.nodes["K"] = node("K")
+        val inner = GraphLayoutCompoundGraph("K")
+        inner.nodes["N"] = node("N", ports = listOf(port("P", BorderSide.BOTTOM, BorderPlacement.OUTSIDE)))
+        inner.nodes["X"] = node("X")
+        inner.nodes["Y"] = node("Y")
+        inner.edges["nx"] = edge("nx", "N", "X")
+        inner.edges["xy"] = edge("xy", "X", "Y")
+        inner.edges["k"] = edge("k", "K", "P")
+        root.children["K"] = inner
+        val r = layout(root)
+        val route = assertNotNull(r.edgeRoutesByEdgeId["k"])
+        val n = r.nodeLayoutsById.getValue("N")
+        route.zipWithNext().forEach { (a, b) ->
+            val acrossX = min(a.x, b.x) < n.globalX + n.width - eps && max(a.x, b.x) > n.globalX + eps
+            val acrossY = min(a.y, b.y) < n.globalY + n.height - eps && max(a.y, b.y) > n.globalY + eps
+            assertFalse(acrossX && acrossY, "k $route runs through N ${n.globalX},${n.globalY},${n.width},${n.height}")
+        }
     }
 
     @Test
