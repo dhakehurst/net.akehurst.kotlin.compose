@@ -1,12 +1,13 @@
 package net.akehurst.kotlin.compose.layout.graph
 
 import androidx.compose.runtime.*
-import androidx.compose.ui.unit.Constraints
-import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** Where [CompoundGraphLayoutView] puts the graph when it is first laid out. */
 enum class InitialViewPlacement {
@@ -166,4 +167,24 @@ internal fun Constraints.viewportSize(totalWidth: Double, totalHeight: Double): 
     val width = if (hasBoundedWidth) maxWidth else totalWidth.roundToInt().coerceAtLeast(minWidth)
     val height = if (hasBoundedHeight) maxHeight else totalHeight.roundToInt().coerceAtLeast(minHeight)
     return width to height
+}
+
+/** How far the edge labels reach past the rest of the drawing on each side; 0 or more. */
+internal data class EdgeLabelMargin(val left: Double, val top: Double, val right: Double, val bottom: Double) {
+    /** [bounds] grown by this margin on each side. */
+    fun around(bounds: CompoundRect) = CompoundRect(bounds.left - left, bounds.top - top, bounds.right + right, bounds.bottom + bottom)
+
+    /** On each side, the larger of this margin and [other]. */
+    fun atLeast(other: EdgeLabelMargin) = EdgeLabelMargin(
+        max(left, other.left), max(top, other.top), max(right, other.right), max(bottom, other.bottom)
+    )
+
+    companion object {
+        val NONE = EdgeLabelMargin(0.0, 0.0, 0.0, 0.0)
+
+        /** The margin from the drawing [without] its edge labels to the drawing [with] them. */
+        fun of(without: CompoundRect, with: CompoundRect) = EdgeLabelMargin(
+            without.left - with.left, without.top - with.top, with.right - without.right, with.bottom - without.bottom
+        )
+    }
 }
