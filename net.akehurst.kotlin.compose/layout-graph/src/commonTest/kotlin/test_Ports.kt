@@ -188,6 +188,34 @@ class test_Ports {
     }
 
     @Test
+    fun edges_from_a_collapsed_owners_port_into_its_contents_are_hidden() {
+        EdgeRouting.entries.forEach { routing ->
+            val root = GraphLayoutCompoundGraph("root")
+            root.nodes["Host"] = node(
+                "Host",
+                ports = listOf(
+                    port("P", BorderSide.LEFT),
+                    GraphLayoutCompoundPort("Q", BorderSide.RIGHT, widthHint = 20.0, heightHint = 20.0, ports = listOf(port("Qn")))
+                )
+            )
+            root.nodes["Out"] = node("Out")
+            val inner = GraphLayoutCompoundGraph("Host", isCollapsed = true)
+            inner.nodes["C"] = node("C")
+            root.children["Host"] = inner
+            root.edges["in"] = edge("in", "P", "C")
+            root.edges["inNested"] = edge("inNested", "C", "Qn")
+            root.edges["out"] = edge("out", "Out", "P")
+            root.edges["onHidden"] = edge("onHidden", "Out", "in")
+            val r = layout(root, routing)
+
+            assertFalse("in" in r.edgeRoutesByEdgeId, "$routing: edge from a port into hidden contents is hidden")
+            assertFalse("inNested" in r.edgeRoutesByEdgeId, "$routing: edge from a port on a port into hidden contents is hidden")
+            assertEquals("Out" to "P", r.edgeEndpointsByEdgeId["out"], "$routing: edge from outside to the port is shown")
+            assertEquals("Out" to "Host", r.edgeEndpointsByEdgeId["onHidden"], "$routing: edge on a hidden edge ends on the container")
+        }
+    }
+
+    @Test
     fun ports_on_a_port_sit_on_its_outer_side_and_it_grows_to_fit_them() {
         val root = GraphLayoutCompoundGraph("root")
         val nested = listOf(port("Re"), port("Im"))
