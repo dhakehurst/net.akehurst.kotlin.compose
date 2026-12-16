@@ -1,12 +1,13 @@
 package net.akehurst.kotlin.compose.layout.graph
 
 import androidx.compose.runtime.*
-import androidx.compose.ui.unit.Constraints
-import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** Where [CompoundGraphLayoutView] puts the graph when it is first laid out. */
 enum class InitialViewPlacement {
@@ -116,17 +117,21 @@ internal class ShownPlacementHolder {
  */
 internal data class FocusPlacement(val from: GraphLayoutViewState, val to: GraphLayoutViewState, val screen: Offset)
 
-/** The top left corner of everything a layout draws (nodes and edge routes). */
-internal fun layoutTopLeft(layout: CompoundLayoutResult): GraphPoint {
-    val nodeMinX = layout.nodeLayoutsById.values.minOfOrNull { it.globalX }
-    val edgeMinX = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.x }
-    val nodeMinY = layout.nodeLayoutsById.values.minOfOrNull { it.globalY }
-    val edgeMinY = layout.edgeRoutesByEdgeId.values.flatten().minOfOrNull { it.y }
-    val labelMinX = layout.portLabelBoundsById.values.minOfOrNull { it.left }
-    val labelMinY = layout.portLabelBoundsById.values.minOfOrNull { it.top }
-    return GraphPoint(
-        listOfNotNull(nodeMinX, edgeMinX, labelMinX).minOrNull() ?: 0.0,
-        listOfNotNull(nodeMinY, edgeMinY, labelMinY).minOrNull() ?: 0.0
+/**
+ * The box around everything drawn for [layout]: its nodes, edge routes and port labels, and [edgeLabels] (the edge
+ * labels as placed on it, in the layout's coordinates). With nothing in it, the box from (0, 0) to (100, 100).
+ */
+internal fun drawingBounds(layout: CompoundLayoutResult, edgeLabels: List<CompoundRect> = emptyList()): CompoundRect {
+    val nodes = layout.nodeLayoutsById.values
+    val points = layout.edgeRoutesByEdgeId.values.flatten()
+    val labels = layout.portLabelBoundsById.values + edgeLabels
+    return CompoundRect(
+        left = listOfNotNull(nodes.minOfOrNull { it.globalX }, points.minOfOrNull { it.x }, labels.minOfOrNull { it.left }).minOrNull() ?: 0.0,
+        top = listOfNotNull(nodes.minOfOrNull { it.globalY }, points.minOfOrNull { it.y }, labels.minOfOrNull { it.top }).minOrNull() ?: 0.0,
+        right = listOfNotNull(nodes.maxOfOrNull { it.globalX + it.width }, points.maxOfOrNull { it.x }, labels.maxOfOrNull { it.right })
+            .maxOrNull() ?: 100.0,
+        bottom = listOfNotNull(nodes.maxOfOrNull { it.globalY + it.height }, points.maxOfOrNull { it.y }, labels.maxOfOrNull { it.bottom })
+            .maxOrNull() ?: 100.0,
     )
 }
 
@@ -162,4 +167,24 @@ internal fun Constraints.viewportSize(totalWidth: Double, totalHeight: Double): 
     val width = if (hasBoundedWidth) maxWidth else totalWidth.roundToInt().coerceAtLeast(minWidth)
     val height = if (hasBoundedHeight) maxHeight else totalHeight.roundToInt().coerceAtLeast(minHeight)
     return width to height
+}
+
+/** How far the edge labels reach past the rest of the drawing on each side; 0 or more. */
+internal data class EdgeLabelMargin(val left: Double, val top: Double, val right: Double, val bottom: Double) {
+    /** [bounds] grown by this margin on each side. */
+    fun around(bounds: CompoundRect) = CompoundRect(bounds.left - left, bounds.top - top, bounds.right + right, bounds.bottom + bottom)
+
+    /** On each side, the larger of this margin and [other]. */
+    fun atLeast(other: EdgeLabelMargin) = EdgeLabelMargin(
+        max(left, other.left), max(top, other.top), max(right, other.right), max(bottom, other.bottom)
+    )
+
+    companion object {
+        val NONE = EdgeLabelMargin(0.0, 0.0, 0.0, 0.0)
+
+        /** The margin from the drawing [without] its edge labels to the drawing [with] them. */
+        fun of(without: CompoundRect, with: CompoundRect) = EdgeLabelMargin(
+            without.left - with.left, without.top - with.top, with.right - without.right, with.bottom - without.bottom
+        )
+    }
 }

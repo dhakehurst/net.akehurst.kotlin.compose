@@ -402,26 +402,37 @@ private fun CompoundGraphLayoutViewContent(
             .map { GraphPoint(it.globalOffsetX, it.globalOffsetY) }
     }
 
-    val minX = remember(layoutResult) { layoutTopLeft(layoutResult).x }
-    val minY = remember(layoutResult) { layoutTopLeft(layoutResult).y }
-    val maxX = remember(layoutResult) {
-        val nodeMax = layoutResult.nodeLayoutsById.values.maxOfOrNull { it.globalX + it.width }
-        val edgeMax = layoutResult.edgeRoutesByEdgeId.values
-            .flatten()
-            .maxOfOrNull { it.x }
-        val labelMax = layoutResult.portLabelBoundsById.values.maxOfOrNull { it.right }
-        listOfNotNull(nodeMax, edgeMax, labelMax).maxOrNull() ?: 100.0
+    // How far the edge labels, as last placed, reach past the rest of the drawing on each side (in the layout's
+    // pixels). Labels are placed only after a layout is drawn, so a new layout, and each frame of a transition, uses
+    // the margin of the labels placed before it until its own are placed: the drawing does not jump on a relayout.
+    var edgeLabelMargin by remember(state.id) { mutableStateOf(EdgeLabelMargin.NONE) }
+    val currentLayoutResult by rememberUpdatedState(layoutResult)
+    val currentAnimating by rememberUpdatedState(animating)
+    // A layout made before every node was measured is a first guess (the measured one follows at once): its labels may
+    // only widen the margin, so the drawing does not jump for the frame or two the guess is shown.
+    val firstGuess = !animating && computedLayout?.first?.let { inputs -> targetLayout.nodeLayoutsById.keys.any { it !in inputs.contentSizes } } ?: false
+    val currentFirstGuess by rememberUpdatedState(firstGuess)
+    val currentOnEdgeLabelsPlaced by rememberUpdatedState(onEdgeLabelsPlaced)
+    val onLabelsPlaced: (CompoundLayoutResult, List<PlacedEdgeLabel>) -> Unit = remember(state.id, density) {
+        { layoutInDp, labels ->
+            val rects = labels.map {
+                CompoundRect(it.bounds.left * density, it.bounds.top * density, it.bounds.right * density, it.bounds.bottom * density)
+            }
+            val placedMargin = EdgeLabelMargin.of(drawingBounds(currentLayoutResult), drawingBounds(currentLayoutResult, rects))
+            val margin = if (currentFirstGuess) edgeLabelMargin.atLeast(placedMargin) else placedMargin
+            if (edgeLabelMargin != margin) edgeLabelMargin = margin
+            // A transition's frames are not a layout of the graph; its end is reported.
+            if (!currentAnimating) currentOnEdgeLabelsPlaced(layoutInDp, labels)
+        }
     }
-    val maxY = remember(layoutResult) {
-        val nodeMax = layoutResult.nodeLayoutsById.values.maxOfOrNull { it.globalY + it.height }
-        val edgeMax = layoutResult.edgeRoutesByEdgeId.values
-            .flatten()
-            .maxOfOrNull { it.y }
-        val labelMax = layoutResult.portLabelBoundsById.values.maxOfOrNull { it.bottom }
-        listOfNotNull(nodeMax, edgeMax, labelMax).maxOrNull() ?: 100.0
-    }
-    val totalWidth = (maxX - minX).coerceAtLeast(100.0)
-    val totalHeight = (maxY - minY).coerceAtLeast(100.0)
+    // No margin once no edge has a text (the label layer then reports nothing).
+    val anyEdgeText = state.edgeContentById.values.any { it.texts.isNotEmpty() }
+    val labelMargin = if (anyEdgeText) edgeLabelMargin else EdgeLabelMargin.NONE
+    val drawing = remember(layoutResult, labelMargin) { labelMargin.around(drawingBounds(layoutResult)) }
+    val minX = drawing.left
+    val minY = drawing.top
+    val totalWidth = (drawing.right - minX).coerceAtLeast(100.0)
+    val totalHeight = (drawing.bottom - minY).coerceAtLeast(100.0)
     val globalToViewportOffsetX = -minX
     val globalToViewportOffsetY = -minY
 
@@ -462,7 +473,7 @@ private fun CompoundGraphLayoutViewContent(
     // where it was on the screen. It is drawn with at once, and passed to updateView; it is used until the
     // caller's view state changes.
     val focusPlacement: FocusPlacement? = remember(targetLayout) {
-        val (targetMinX, targetMinY) = layoutTopLeft(targetLayout)
+        val (targetMinX, targetMinY) = labelMargin.around(drawingBounds(targetLayout)).let { it.left to it.top }
         focusPlacementFor(shownPlacement.last, targetLayout, targetMinX, targetMinY, focusNodeId, viewState)
     }
     val drawnViewState = when {
@@ -496,22 +507,13 @@ private fun CompoundGraphLayoutViewContent(
     var viewportSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val currentUpdateView by rememberUpdatedState(updateView)
     // Placed for the layout being shown or moved to, not for each drawn step of a transition.
-    val (graphWidth, graphHeight) = remember(targetLayout) {
-        val (tMinX, tMinY) = layoutTopLeft(targetLayout)
-        val tMaxX = listOfNotNull(
-            targetLayout.nodeLayoutsById.values.maxOfOrNull { it.globalX + it.width },
-            targetLayout.edgeRoutesByEdgeId.values.flatten().maxOfOrNull { it.x }
-        ).maxOrNull() ?: 100.0
-        val tMaxY = listOfNotNull(
-            targetLayout.nodeLayoutsById.values.maxOfOrNull { it.globalY + it.height },
-            targetLayout.edgeRoutesByEdgeId.values.flatten().maxOfOrNull { it.y }
-        ).maxOrNull() ?: 100.0
-        (tMaxX - tMinX).toFloat() to (tMaxY - tMinY).toFloat()
+    val (graphWidth, graphHeight) = remember(targetLayout, labelMargin) {
+        labelMargin.around(drawingBounds(targetLayout)).let { (it.right - it.left).toFloat() to (it.bottom - it.top).toFloat() }
     }
     val zoomLimits by rememberUpdatedState(
         effectiveMinZoom(minZoom, graphWidth, graphHeight, viewportSize.width.toFloat(), viewportSize.height.toFloat()) to maxZoom
     )
-    LaunchedEffect(state.id, initialView, targetLayout, viewportSize, userMovedView) {
+    LaunchedEffect(state.id, initialView, targetLayout, graphWidth, graphHeight, viewportSize, userMovedView) {
         // The focus node decides where this layout goes.
         if (focusPlacement != null) return@LaunchedEffect
         if (userMovedView || viewportSize.width <= 0 || viewportSize.height <= 0) return@LaunchedEffect
@@ -671,8 +673,7 @@ private fun CompoundGraphLayoutViewContent(
                     highlightedEdgeId = hoveredLabelEdgeId,
                     highlightColor = colors.edgeHighlight,
                     onLabelHover = { hoveredLabelEdgeId = it },
-                    // A transition's frames are not a layout of the graph; its end is reported.
-                    onLabelsPlaced = if (animating) null else onEdgeLabelsPlaced,
+                    onLabelsPlaced = onLabelsPlaced,
                 )
             }
         }
