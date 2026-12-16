@@ -148,6 +148,32 @@ class test_NodeOutline {
     }
 
     @Test
+    fun route_ends_are_fitted_along_their_end_segment() {
+        val d = CompoundNodeLayout("D", "root", 0.0, 0.0, 0.0, 0.0, 100.0, 100.0, false)
+        val fitter = RouteEndFitter(mapOf("D" to d), mapOf("D" to NodeOutline.Polygon.DIAMOND))
+        // Ends at the box top, 20 to the left of the top corner (the diamond is 20 lower there); the route repeats
+        // its end, as router routes can.
+        val route = listOf(GraphPoint(30.0, -50.0), GraphPoint(30.0, 0.0), GraphPoint(30.0, 0.0))
+        val fitted = fitter.fitted(listOf(GraphPoint(-50.0, -60.0), GraphPoint(-50.0, -50.0)) + route, "X", "D")
+        assertPoint(30.0, 20.0, fitted.last(), "end on the diamond")
+        assertPoint(-50.0, -60.0, fitted.first(), "an end at a node without an outline stays")
+    }
+
+    @Test
+    fun an_end_spread_to_a_corner_of_a_curved_port_slides_onto_it() {
+        // A vertical end segment just left of an ellipse's box misses the ellipse; it slides right, with the
+        // point before it, until it meets the ellipse, and the segment before it (along the side) stays horizontal.
+        val p = CompoundNodeLayout("P", "root", 0.0, 0.0, 0.0, 0.0, 16.0, 16.0, false)
+        val fitter = RouteEndFitter(mapOf("P" to p), mapOf("P" to NodeOutline.Ellipse))
+        val route = listOf(GraphPoint(-40.0, -100.0), GraphPoint(-40.0, -10.0), GraphPoint(-1e-9, -10.0), GraphPoint(-1e-9, 0.0))
+        val fitted = fitter.fitted(route, "X", "P")
+        assertEquals(1.0, onEllipse(p, fitted.last()), 1e-6, "ends on the ellipse: $fitted")
+        assertEquals(1.0, fitted.last().x, eps, "slid 1 past where it touches: $fitted")
+        assertEquals(fitted[2].x, fitted[3].x, eps, "end segment stays vertical: $fitted")
+        assertEquals(fitted[1].y, fitted[2].y, eps, "segment before stays horizontal: $fitted")
+    }
+
+    @Test
     fun edges_to_ports_on_an_ellipse_stay_out_of_it() {
         // A port near the end of the top side: the ellipse is higher than the port beside it, towards the middle.
         listOf(BorderSide.TOP, BorderSide.RIGHT).forEach { side ->

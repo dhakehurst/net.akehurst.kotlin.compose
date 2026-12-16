@@ -109,31 +109,13 @@ internal object KnownFailures {
         ),
         Entry(
             "H4",
-            "an edge from a port of a collapsed container into its hidden contents is drawn (I12)",
-            demo = listOf(
-                "border_placed_nodes_bus_collapsed_Controller",
-                "border_placed_nodes_direct_collapsed_Controller",
-                "border_placed_nodes_rectilinear_collapsed_Controller",
-                "port_labels_bus_collapsed_Drivetrain",
-                "port_labels_direct_collapsed_Drivetrain",
-                "port_labels_rectilinear_collapsed_Drivetrain",
-                "ports_with_ports_bus_collapsed_Equation",
-                "ports_with_ports_direct_collapsed_Equation",
-                "ports_with_ports_rectilinear_collapsed_Equation",
-                "uml_composite_structure_diagram_bus_collapsed_Controller",
-                "uml_composite_structure_diagram_direct_collapsed_Controller",
-                "uml_composite_structure_diagram_rectilinear_collapsed_Controller"
-            )
-        ),
-        Entry(
-            "H4",
             "some edges that end on edges are not drawn at all (I17)",
             generated = mapOf(
                 EdgeRouting.RECTILINEAR to listOf(
                     "15, 22, 83, 89, 180, 206, 210, 362, 446, 452, 477"
                 ),
                 EdgeRouting.DIRECT to listOf(
-                    "15, 22, 83, 89, 108, 180, 206, 210, 269, 284, 333, 340, 362, 446, 452, 477"
+                    "15, 22, 83, 89, 108, 180, 206, 210, 269, 333, 340, 362, 446, 452, 477"
                 ),
                 EdgeRouting.BUS to listOf(
                     "22, 52, 68, 105, 108, 122, 213, 269, 397, 460"
@@ -142,51 +124,22 @@ internal object KnownFailures {
         ),
         Entry(
             "H8",
-            "DIRECT edges at ports end on the owner's border, not at the port (I9)",
-            demo = listOf(
-                "border_placed_nodes_direct",
-                "border_placed_nodes_direct_collapsed_Controller",
-                "node_outlines_direct",
-                "port_labels_direct",
-                "port_labels_direct_collapsed_Drivetrain"
-            )
-        ),
-        Entry(
-            "H8",
-            "RECTILINEAR ends 3-5 dp off non-rectangular outlines (I10); DIRECT edges at ports end on the owner (I9)",
+            "routes that reach an end from inside its node, about half of them the router's no-path fallback (I4), the rest not yet classified",
             generated = mapOf(
                 EdgeRouting.RECTILINEAR to listOf(
-                    "1, 4, 18-19, 27, 34, 36, 42, 48-49, 67, 69, 71, 74, 91-92, 95, 117, 124, 129, 131, 133, 138, 156",
-                    "162, 172, 177, 192, 199-200, 206, 210, 215, 218, 223-224, 226, 230, 232, 252, 256, 267, 276-277, 288",
-                    "292, 294, 305, 318, 324-325, 332, 334, 345, 362-364, 371, 373, 378, 381, 391, 393-394, 397, 399, 401",
-                    "403, 409, 413-414, 419-420, 428, 431, 452, 457, 462, 464, 486-487, 489-490"
-                ),
-                EdgeRouting.DIRECT to listOf(
-                    "0-1, 3-4, 6-10, 12-14, 16-19, 21-24, 26-27, 29, 31-34, 36-40, 42-43, 45-46, 48-49, 51-54, 56-62",
-                    "64-74, 76-91, 93-98, 101-105, 109-115, 117-118, 120-127, 129-131, 133-135, 137-159, 161-162, 164",
-                    "166, 169-174, 177-184, 186-195, 197, 199-200, 202, 205-207, 210-214, 216-224, 226-230, 232-233",
-                    "235-240, 242-245, 247-250, 252, 254-257, 259-268, 270-273, 275-280, 282, 284-285, 287-294, 296, 298",
-                    "302-304, 306-308, 310, 312-329, 331-339, 341, 344-357, 359-364, 366-367, 369-374, 376-380, 382-386",
-                    "388, 390-391, 393-395, 397-406, 409, 411-416, 419-421, 423-425, 427-436, 438-441, 444, 446-454, 456",
-                    "458, 460-463, 465-469, 471-473, 475-476, 478-491, 494-496, 498-499"
+                    "19, 36, 48, 69, 117, 138, 162, 226, 252, 256, 318, 332, 345, 363, 401, 420, 431, 452, 490"
                 ),
                 EdgeRouting.BUS to listOf(
-                    "1, 7-10, 14, 33, 46, 60, 80, 89, 91, 105, 111, 134, 137, 153, 179, 181, 186, 188, 197, 205, 213, 215",
-                    "218-219, 226, 239, 243, 279, 284, 290, 302, 310, 313, 318, 325, 327-329, 334-335, 340, 347-348, 360",
-                    "364, 366, 370, 373, 383, 397, 413, 425, 446, 451-452, 457, 461-462, 473, 486"
+                    "7, 10, 179, 181, 188, 213, 218, 284, 327, 360, 366, 370, 383"
                 )
             )
         ),
         Entry(
             "H10",
-            "BUS route along a node border in edges_on_edges; edges from ports into their collapsed owner (I12)",
+            "BUS route along a node border in edges_on_edges",
             demo = listOf(
-                "border_placed_nodes_bus_collapsed_Controller",
-                "border_placed_nodes_rectilinear_collapsed_Controller",
                 "edges_on_edges_bus",
-                "edges_on_edges_direct_bus",
-                "ports_with_ports_bus_collapsed_Equation",
-                "ports_with_ports_rectilinear_collapsed_Equation"
+                "edges_on_edges_direct_bus"
             )
         ),
         Entry(
@@ -227,15 +180,15 @@ internal object KnownFailures {
                     "449, 451-454, 457-458, 463, 465-469, 471, 473, 475, 478-479, 481-482, 484-485, 487-488, 490, 496-497"
                 ),
                 EdgeRouting.DIRECT to listOf(
-                    "0-4, 7-8, 12-14, 16-18, 20-21, 27, 29-32, 34-35, 37-39, 42, 48-49, 52, 56, 58-61, 65, 67-73, 76-82",
-                    "85-86, 90-94, 97, 99, 101-105, 107, 109-112, 117, 120-127, 131, 134-135, 137-138, 143-145, 147-150",
-                    "152-154, 156, 161-162, 164-165, 169, 174, 178-181, 183, 186, 189-193, 195, 197-199, 202, 204",
-                    "206-207, 209-211, 213, 216-219, 221, 223, 226-227, 229-232, 235, 237, 239-241, 243-244, 247, 254-257",
-                    "259-260, 262-265, 268, 270-272, 276-278, 280, 284-285, 287, 289-292, 304, 307-310, 312, 314, 316-317",
-                    "319-324, 326-327, 332, 334-335, 338, 341-342, 344, 349, 353, 355-357, 359-360, 362, 364, 367, 369",
-                    "371, 376-377, 379, 383, 385, 387-388, 391, 393, 395, 397-404, 407-408, 411-412, 415-416, 418-419",
-                    "421, 423-425, 428-429, 432, 435-436, 438-439, 441, 444, 449-450, 452-454, 458, 462-463, 465-469, 471",
-                    "473, 475, 479, 481-488, 490, 496-497"
+                    "0-4, 7-8, 12-14, 16-18, 20-21, 27, 29-32, 34-35, 37-39, 42, 48-49, 52, 56, 58-61, 65, 67-73, 76-77",
+                    "79-82, 85-86, 90-94, 97, 99, 101-105, 107, 109-112, 117, 120-127, 129, 131, 134-135, 137-138",
+                    "143-145, 147-150, 152-154, 156, 161-162, 165, 169, 174, 178-181, 183, 186, 189-193, 195, 197-199",
+                    "202, 204, 206-207, 209-211, 213-214, 216-219, 221, 223, 226-227, 229-232, 235, 237, 239-241, 243-244",
+                    "247, 254-257, 259-260, 262-265, 268, 270-272, 276-278, 280, 284-285, 287, 289-292, 304, 307-310, 312",
+                    "314, 316-317, 319-324, 326-327, 332, 334-335, 338, 341-342, 344, 349, 353, 355-357, 359-360, 362",
+                    "364, 367, 369, 371, 376-377, 379, 383, 385, 387-388, 391, 393, 395, 397-404, 407-408, 411-412",
+                    "414-416, 418-419, 421, 423-425, 428-429, 432, 435-436, 438-439, 441, 444, 449-450, 452-454, 458",
+                    "462-463, 465-469, 471, 473, 475, 479, 481-488, 490, 496-497"
                 ),
                 EdgeRouting.BUS to listOf(
                     "0-4, 8-10, 13-14, 17-19, 27, 29, 31-32, 38-40, 42-43, 46-47, 49, 52, 56-60, 62, 64-66, 68-69, 71",
@@ -247,16 +200,6 @@ internal object KnownFailures {
                     "376-377, 379, 382, 385, 388, 390-391, 394, 397-404, 411-412, 414, 419-421, 424, 429, 432-434, 436",
                     "438, 441, 444, 454, 456-457, 461, 465-469, 471, 473, 475, 477-482, 484-486, 488-490, 496"
                 )
-            )
-        ),
-        Entry(
-            "H12",
-            "edges from a port into its own collapsed owner, which should be hidden (I12)",
-            demo = listOf(
-                "ports_with_ports_bus_collapsed_Equation",
-                "ports_with_ports_rectilinear_collapsed_Equation",
-                "uml_composite_structure_diagram_bus_collapsed_Controller",
-                "uml_composite_structure_diagram_rectilinear_collapsed_Controller"
             )
         ),
         Entry(

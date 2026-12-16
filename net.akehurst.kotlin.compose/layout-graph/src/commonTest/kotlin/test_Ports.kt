@@ -188,6 +188,59 @@ class test_Ports {
     }
 
     @Test
+    fun direct_edges_end_at_their_ports() {
+        val root = GraphLayoutCompoundGraph("root")
+        root.nodes["Host"] = node("Host", w = 200.0, h = 80.0, ports = listOf(port("P", BorderSide.TOP), port("Q", BorderSide.RIGHT)))
+        root.nodes["A"] = node("A")
+        root.nodes["B"] = node("B")
+        root.edges["a"] = edge("a", "A", "P")
+        root.edges["b"] = edge("b", "Q", "B")
+        val r = layout(root, EdgeRouting.DIRECT)
+        fun onBorder(id: String, q: GraphPoint): Boolean {
+            val n = r.nodeLayoutsById.getValue(id)
+            val inX = n.globalX - eps <= q.x && n.globalX + n.width + eps >= q.x
+            val inY = n.globalY - eps <= q.y && n.globalY + n.height + eps >= q.y
+            val onX = abs(q.x - n.globalX) < eps || abs(q.x - n.globalX - n.width) < eps
+            val onY = abs(q.y - n.globalY) < eps || abs(q.y - n.globalY - n.height) < eps
+            return inX && inY && (onX || onY)
+        }
+        val a = r.edgeRoutesByEdgeId.getValue("a")
+        assertTrue(onBorder("A", a.first()), "a starts on A: $a")
+        assertTrue(onBorder("P", a.last()), "a ends on port P: $a")
+        val b = r.edgeRoutesByEdgeId.getValue("b")
+        assertTrue(onBorder("Q", b.first()), "b starts on port Q: $b")
+        assertTrue(onBorder("B", b.last()), "b ends on B: $b")
+    }
+
+    @Test
+    fun edges_from_a_collapsed_owners_port_into_its_contents_are_hidden() {
+        EdgeRouting.entries.forEach { routing ->
+            val root = GraphLayoutCompoundGraph("root")
+            root.nodes["Host"] = node(
+                "Host",
+                ports = listOf(
+                    port("P", BorderSide.LEFT),
+                    GraphLayoutCompoundPort("Q", BorderSide.RIGHT, widthHint = 20.0, heightHint = 20.0, ports = listOf(port("Qn")))
+                )
+            )
+            root.nodes["Out"] = node("Out")
+            val inner = GraphLayoutCompoundGraph("Host", isCollapsed = true)
+            inner.nodes["C"] = node("C")
+            root.children["Host"] = inner
+            root.edges["in"] = edge("in", "P", "C")
+            root.edges["inNested"] = edge("inNested", "C", "Qn")
+            root.edges["out"] = edge("out", "Out", "P")
+            root.edges["onHidden"] = edge("onHidden", "Out", "in")
+            val r = layout(root, routing)
+
+            assertFalse("in" in r.edgeRoutesByEdgeId, "$routing: edge from a port into hidden contents is hidden")
+            assertFalse("inNested" in r.edgeRoutesByEdgeId, "$routing: edge from a port on a port into hidden contents is hidden")
+            assertEquals("Out" to "P", r.edgeEndpointsByEdgeId["out"], "$routing: edge from outside to the port is shown")
+            assertEquals("Out" to "Host", r.edgeEndpointsByEdgeId["onHidden"], "$routing: edge on a hidden edge ends on the container")
+        }
+    }
+
+    @Test
     fun ports_on_a_port_sit_on_its_outer_side_and_it_grows_to_fit_them() {
         val root = GraphLayoutCompoundGraph("root")
         val nested = listOf(port("Re"), port("Im"))
