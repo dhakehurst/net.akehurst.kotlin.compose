@@ -120,15 +120,6 @@ internal object KnownFailures {
             )
         ),
         Entry(
-            "H11",
-            "the router's no-path fallback (I4), and self loops placed outside their container (I11)",
-            generated = mapOf(
-                EdgeRouting.BUS to listOf(
-                    "107, 127"
-                )
-            )
-        ),
-        Entry(
             "H12",
             "side restrictions not always met (I13); port ends leaving the wrong way, edges from a port to its own owner leave inwards (part 1 v1.9)",
             generated = mapOf(
@@ -148,15 +139,6 @@ internal object KnownFailures {
                     "288, 292-294, 299, 308, 313, 316, 318-319, 321, 325, 332, 334, 340, 344-345, 348-349, 355-356, 364",
                     "366-367, 377-378, 383, 385, 388, 393, 400, 404, 407, 411, 413, 415-416, 419, 423, 428, 431, 435, 449",
                     "451-452, 457-458, 463, 468-469, 471, 475, 479-480, 482, 484, 487-490, 495, 498"
-                )
-            )
-        ),
-        Entry(
-            "H15",
-            "bus members that do not leave the bus node through the bus side (I20)",
-            generated = mapOf(
-                EdgeRouting.BUS to listOf(
-                    "30, 107, 127, 149, 152-153, 193, 271, 291, 335, 350, 480, 497"
                 )
             )
         )
