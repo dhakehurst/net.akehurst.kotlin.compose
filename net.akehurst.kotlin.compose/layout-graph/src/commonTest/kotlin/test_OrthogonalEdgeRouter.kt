@@ -59,26 +59,9 @@ class test_OrthogonalEdgeRouter {
     }
 
     @Test
-    fun edge_goes_through_a_channel_narrower_than_twice_the_margin() {
-        // N1 and N2 are 18 dp apart (between m and 2m, m = 12) and long: the route goes through the channel, at least
-        // half the margin from both, instead of round them. S and T are off the channel's lines.
-        val s = node("S", 0.0, 60.0, 20.0, 20.0)
-        val n1 = node("N1", 100.0, -300.0, 100.0, 400.0)
-        val n2 = node("N2", 100.0, 118.0, 100.0, 400.0)
-        val t = node("T", 280.0, 140.0, 20.0, 20.0)
-        val route = router.route(listOf(s, n1, n2, t), listOf(RouterEdge("e", "S", "T"))).getValue("e")
-        assertOrthogonal(route)
-        val throughChannel = route.zipWithNext().any { (a, b) ->
-            abs(a.y - b.y) < 1e-6 && a.y in 106.0 - 1e-6..112.0 + 1e-6 && 100.0 >= minOf(a.x, b.x) && 200.0 <= maxOf(a.x, b.x)
-        }
-        assertTrue(throughChannel, "route $route goes through the channel, half the margin from N1 and N2")
-        listOf(n1, n2).forEach { n -> assertTrue(!crossesInterior(route, n), "route $route crosses ${n.id}") }
-    }
-
-    @Test
-    fun edge_with_no_way_through_keeping_half_the_margin_still_keeps_out_of_the_nodes() {
+    fun edge_with_no_way_through_keeping_the_margin_still_keeps_out_of_the_nodes() {
         // T is walled in; the only way in is a gap of 8 dp (less than the margin) between W1 and W2. The search
-        // keeping half the margin finds no path, so it searches again keeping only out of the nodes. (S is off T's
+        // keeping the margin finds no path, so it searches again keeping only out of the nodes. (S is off T's
         // line, so the single-bend fallback would run through WB.)
         val s = node("S", 0.0, 300.0, 20.0, 20.0)
         val t = node("T", 200.0, 100.0, 20.0, 20.0)

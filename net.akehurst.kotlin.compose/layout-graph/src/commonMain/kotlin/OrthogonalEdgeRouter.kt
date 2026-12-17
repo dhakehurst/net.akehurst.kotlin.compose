@@ -92,8 +92,8 @@ data class RouterEdge(
  */
 class OrthogonalEdgeRouter(
     /**
-     * Distance edges keep from the nodes they go around, in dp. Half of it is kept always (formal spec part 1, H10);
-     * running closer than the whole of it costs [clearanceCostFactor] times the length.
+     * Distance edges keep from the nodes they go around, in dp. Where no route keeps it, an edge still keeps out of the
+     * nodes; spreading the routes apart keeps half of it (formal spec part 1, H10).
      */
     val margin: Double = 12.0,
     /** Cost of one bend, in dp of route length: a higher cost gives fewer bends and longer routes. */
@@ -114,9 +114,7 @@ class OrthogonalEdgeRouter(
      * edge that crosses another is routed again with this cost, so it goes round where that is cheaper, for example
      * into another side of its target. 0 routes each edge on its own.
      */
-    val crossingCost: Double = 2 * bendCost,
-    /** Cost multiplier for running closer to a node than [margin] (but not closer than half of it). */
-    val clearanceCostFactor: Double = 3.0
+    val crossingCost: Double = 2 * bendCost
 ) {
 
     private val eps = 1e-6
@@ -609,11 +607,10 @@ class OrthogonalEdgeRouter(
         crossings: List<Pair<GraphPoint, GraphPoint>> = emptyList(),
         /** Fixed lines: running along one costs as much as running along a container's border band. */
         along: FixedIndex = FixedIndex.NONE,
-        /** How far the route must keep from the [obstacles]; closer than [margin] costs more. */
-        clearance: Double = margin / 2.0
+        /** How far the route must keep from the [obstacles]. */
+        clearance: Double = margin
     ): List<GraphPoint> {
         val inflated = obstacles.map { it.inflate(clearance) }
-        val near = obstacles.map { it.inflate(margin) }
         val xs = mutableSetOf<Double>()
         val ys = mutableSetOf<Double>()
         listOf(source, target).forEach { r ->
@@ -633,11 +630,7 @@ class OrthogonalEdgeRouter(
         }
         sourceDir?.takeIf { 0.0 < sourceLength }?.let { stub(source, it, sourceLength, sourceAt) }?.let { (x, y) -> xs.add(x); ys.add(y) }
         targetDir?.takeIf { 0.0 < targetLength }?.let { stub(target, it, targetLength, targetAt) }?.let { (x, y) -> xs.add(x); ys.add(y) }
-        near.forEach { r -> xs.add(r.left); xs.add(r.right); ys.add(r.top); ys.add(r.bottom) }
-        // Where two nodes are closer than twice the margin, a line through the middle of the channel between them,
-        // which keeps the clearance from both.
-        xs.addAll(channelMiddles(obstacles.map { it.right }, obstacles.map { it.left }, margin))
-        ys.addAll(channelMiddles(obstacles.map { it.bottom }, obstacles.map { it.top }, margin))
+        inflated.forEach { r -> xs.add(r.left); xs.add(r.right); ys.add(r.top); ys.add(r.bottom) }
         bands.forEach { (outer, inner) ->
             // Lines just inside the child area and just outside the border, so routes can keep clear of both.
             xs.add(inner.left + margin); xs.add(inner.right - margin); ys.add(inner.top + margin); ys.add(inner.bottom - margin)
@@ -672,9 +665,6 @@ class OrthogonalEdgeRouter(
         val pointInObstacle = insideAnyObstacle(inflated, xArr, yArr)
         val hMidInObstacle = insideAnyObstacle(inflated, xMid, yArr) // (x_i + x_i+1) / 2, y_j
         val vMidInObstacle = insideAnyObstacle(inflated, xArr, yMid) // x_i, (y_j + y_j+1) / 2
-        // Closer than the margin to a node (but not closer than the clearance): allowed, at a cost.
-        val hMidNear = insideAnyObstacle(near, xMid, yArr)
-        val vMidNear = insideAnyObstacle(near, xArr, yMid)
         fun blockedGridPoint(xi: Int, yi: Int) = outsideConfine(xArr[xi], yArr[yi]) || pointInObstacle[xi * yArr.size + yi]
         fun blockedSegment(xi1: Int, yi1: Int, xi2: Int, yi2: Int): Boolean {
             val midBlocked = if (yi1 == yi2) {
@@ -765,7 +755,9 @@ class OrthogonalEdgeRouter(
         var end = -1
         var gaveUp = false
         scratch.polls = 0
-        while (queue.isNotEmpty()) {
+        // An end point inside an obstacle cannot be reached: no need to search everywhere else first.
+        val unreachable = blockedGridPoint(tx, ty)
+        while (!unreachable && queue.isNotEmpty()) {
             if (++scratch.polls > scratch.pollLimit) {
                 gaveUp = true; break
             }
@@ -804,9 +796,7 @@ class OrthogonalEdgeRouter(
                 }
                 // Crossing a band or a fixed line is fine; running along it is expensive.
                 val alongLength = lengthAlongBands(x1, y1, x2, y2) + along.lengthAlong(x1, y1, x2, y2)
-                val isNear = if (yi == nyi) hMidNear[min(xi, nxi) * ny + yi] else vMidNear[xi * (ny - 1) + min(yi, nyi)]
-                val nearLength = if (isNear) length * (clearanceCostFactor - 1.0) else 0.0
-                val step = length + alongLength * (bandCostFactor - 1.0) + nearLength + crossCount * crossingCost
+                val step = length + alongLength * (bandCostFactor - 1.0) + crossCount * crossingCost
                 val turn = if (nd != dir) bendCost else 0.0
                 val next = (nxi * ny + nyi) * 4 + nd
                 val nc = cost + step + turn
@@ -817,8 +807,8 @@ class OrthogonalEdgeRouter(
             }
         }
         if (end < 0) {
-            // Over the search limit: no route. No free path keeping the clearance: search again only keeping out of
-            // the nodes (I4); with no path even then, fall back to a single bend.
+            // Over the search limit: no route. No free path keeping the margin: search again only keeping out of the
+            // nodes (I4); with no path even then, fall back to a single bend.
             val fallback = listOf(startPoint, GraphPoint(endPoint.x, startPoint.y), endPoint)
             return when {
                 gaveUp -> emptyList()
@@ -1038,29 +1028,4 @@ private class IntMinQueue {
         val s = seqs[a]; seqs[a] = seqs[b]; seqs[b] = s
         val t = items[a]; items[a] = items[b]; items[b] = t
     }
-}
-
-/**
- * The middle of each channel from one of [ends] (right or bottom sides) to one of [starts] (left or top sides) that is
- * at least [margin] but less than twice it wide: there a route keeps half the margin from both nodes.
- */
-private fun channelMiddles(ends: List<Double>, starts: List<Double>, margin: Double): List<Double> {
-    val eps = 1e-6
-    val sorted = starts.sorted()
-    val result = mutableListOf<Double>()
-    ends.forEach { e ->
-        // First start at least the margin beyond e.
-        var lo = 0
-        var hi = sorted.size
-        while (lo < hi) {
-            val mid = (lo + hi) ushr 1
-            if (sorted[mid] >= e + margin - eps) hi = mid else lo = mid + 1
-        }
-        var i = lo
-        while (i < sorted.size && sorted[i] < e + 2 * margin - eps) {
-            result.add((e + sorted[i]) / 2.0)
-            i++
-        }
-    }
-    return result
 }
