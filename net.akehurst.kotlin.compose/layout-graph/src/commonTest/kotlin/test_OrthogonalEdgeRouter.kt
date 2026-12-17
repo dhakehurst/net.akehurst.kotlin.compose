@@ -59,6 +59,27 @@ class test_OrthogonalEdgeRouter {
     }
 
     @Test
+    fun edge_with_no_way_through_keeping_the_margin_still_keeps_out_of_the_nodes() {
+        // T is walled in; the only way in is a gap of 8 dp (less than the margin) between W1 and W2. The search
+        // keeping the margin finds no path, so it searches again keeping only out of the nodes. (S is off T's
+        // line, so the single-bend fallback would run through WB.)
+        val s = node("S", 0.0, 300.0, 20.0, 20.0)
+        val t = node("T", 200.0, 100.0, 20.0, 20.0)
+        val walls = listOf(
+            node("W1", 150.0, 0.0, 20.0, 106.0),
+            node("W2", 150.0, 114.0, 20.0, 106.0),
+            node("WT", 150.0, -20.0, 170.0, 20.0),
+            node("WB", 150.0, 220.0, 170.0, 20.0),
+            node("WR", 300.0, 0.0, 20.0, 220.0)
+        )
+        val route = router.route(listOf(s, t) + walls, listOf(RouterEdge("e", "S", "T"))).getValue("e")
+        assertOrthogonal(route)
+        assertTrue(onBorder(route.first(), s), "route starts at ${route.first()}, not on the border of S")
+        assertTrue(onBorder(route.last(), t), "route ends at ${route.last()}, not on the border of T")
+        walls.forEach { w -> assertTrue(!crossesInterior(route, w), "route $route crosses ${w.id}") }
+    }
+
+    @Test
     fun edge_goes_around_an_unrelated_container_but_into_its_own() {
         val box = node("Box", 0.0, 150.0, 200.0, 100.0)
         val inner = node("Inner", 50.0, 175.0, container = "Box")

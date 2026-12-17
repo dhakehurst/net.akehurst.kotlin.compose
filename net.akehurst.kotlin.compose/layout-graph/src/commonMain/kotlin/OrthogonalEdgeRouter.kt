@@ -91,7 +91,10 @@ data class RouterEdge(
  * The result is deterministic for identical input.
  */
 class OrthogonalEdgeRouter(
-    /** Distance edges keep from the nodes they go around, in dp. */
+    /**
+     * Distance edges keep from the nodes they go around, in dp. Where no route keeps it, an edge still keeps out of the
+     * nodes; spreading the routes apart keeps half of it (formal spec part 1, H10).
+     */
     val margin: Double = 12.0,
     /** Cost of one bend, in dp of route length: a higher cost gives fewer bends and longer routes. */
     val bendCost: Double = 40.0,
@@ -153,7 +156,8 @@ class OrthogonalEdgeRouter(
 
     /**
      * Where an edge's route may not go when its segments are pushed apart: through [rects] (the nodes it went
-     * around, and its own source and target), with its ends off [source] and [target], or out of [confine].
+     * around, grown by half the router margin, and its own source and target, not grown), with its ends off [source]
+     * and [target], or out of [confine].
      */
     internal class KeepOut(
         val rects: List<Rect>,
@@ -392,7 +396,7 @@ class OrthogonalEdgeRouter(
         fun holders(id: String): List<Rect> = (chain(id) - id).mapNotNull { rectById[it] }
         val placer = SelfLoopPlacer(margin, edgeSpacing)
         val ownPlaced = placer.place(ownLoops, others, routes, rectById, ::related, fixedEnds, ::holders)
-        val portPlaced = PortLoopPlacer(margin, edgeSpacing).loops(portLoops, nodesById, rectById, routes + ownPlaced)
+        val portPlaced = PortLoopPlacer(margin, edgeSpacing).loops(portLoops, nodesById, rectById, routes + ownPlaced, ownPlaced.keys)
         val placed = ownPlaced + portPlaced
         keepOutById?.let { keepOuts ->
             ownLoops.filter { it.id in placed }.forEach { loop ->
@@ -486,9 +490,12 @@ class OrthogonalEdgeRouter(
         job.edge.sourceAnchor?.point, job.edge.targetAnchor?.point, job.sourceLength, job.targetLength, crossings, job.along
     )
 
-    /** What the spreading of [job]'s route must keep: out of the nodes, on its ends, inside its container. */
+    /**
+     * What the spreading of [job]'s route must keep: half the margin from the nodes it goes around (H10), on its ends,
+     * inside its container.
+     */
     internal fun keepOutOf(job: Job) = KeepOut(
-        rects = if (job.nested) job.obstacles else job.obstacles + job.source + job.target,
+        rects = job.obstacles.map { it.inflate(margin / 2.0) } + if (job.nested) emptyList() else listOf(job.source, job.target),
         source = job.source,
         target = job.target,
         confine = job.confine,
@@ -599,9 +606,11 @@ class OrthogonalEdgeRouter(
         /** Segments of other routes: crossing one costs [crossingCost]. */
         crossings: List<Pair<GraphPoint, GraphPoint>> = emptyList(),
         /** Fixed lines: running along one costs as much as running along a container's border band. */
-        along: FixedIndex = FixedIndex.NONE
+        along: FixedIndex = FixedIndex.NONE,
+        /** How far the route must keep from the [obstacles]. */
+        clearance: Double = margin
     ): List<GraphPoint> {
-        val inflated = obstacles.map { it.inflate(margin) }
+        val inflated = obstacles.map { it.inflate(clearance) }
         val xs = mutableSetOf<Double>()
         val ys = mutableSetOf<Double>()
         listOf(source, target).forEach { r ->
@@ -746,7 +755,9 @@ class OrthogonalEdgeRouter(
         var end = -1
         var gaveUp = false
         scratch.polls = 0
-        while (queue.isNotEmpty()) {
+        // An end point inside an obstacle cannot be reached: no need to search everywhere else first.
+        val unreachable = blockedGridPoint(tx, ty)
+        while (!unreachable && queue.isNotEmpty()) {
             if (++scratch.polls > scratch.pollLimit) {
                 gaveUp = true; break
             }
@@ -796,9 +807,17 @@ class OrthogonalEdgeRouter(
             }
         }
         if (end < 0) {
-            // Over the search limit: no route. No free path: fall back to a single bend.
+            // Over the search limit: no route. No free path keeping the margin: search again only keeping out of the
+            // nodes (I4); with no path even then, fall back to a single bend.
             val fallback = listOf(startPoint, GraphPoint(endPoint.x, startPoint.y), endPoint)
-            return if (gaveUp) emptyList() else clipEnds(fallback, source, target, sourceDir, targetDir, sourceAt, targetAt, nested)
+            return when {
+                gaveUp -> emptyList()
+                eps < clearance -> findPath(
+                    source, target, obstacles, bands, nested, sourceDir, targetDir, confine, scratch, sourceAt, targetAt,
+                    sourceLength, targetLength, crossings, along, clearance = 0.0
+                )
+                else -> clipEnds(fallback, source, target, sourceDir, targetDir, sourceAt, targetAt, nested)
+            }
         }
         val points = mutableListOf<GraphPoint>()
         var cur = end
