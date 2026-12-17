@@ -48,7 +48,7 @@ internal object LayoutFingerprints {
             "4e2d7d1 b3074d06 9c3f4e63 5a2b0dcb f53ff2c7 62a68804 eb4ecc2 3051e388",
             "e48d433d 70f1d9ee 3f52183f 310410b2 a68becfd c8c2c64 9699123a 5cc3110d",
             "4cfd187f ccd3ad85 75d038a8 df09cb68 aff88afe c0c3ec76 b77d8226 16fa0004",
-            "10c7d9d9 c831829d f948efc8 854943af a33b316e 8ed466ad 66fde36c ea45a6bd",
+            "10c7d9d9 c831829d f948efc8 a9801921 a33b316e 8ed466ad 66fde36c ea45a6bd",
             "414b4ddd aa840a08"
         ).joinToString(" ")
     )

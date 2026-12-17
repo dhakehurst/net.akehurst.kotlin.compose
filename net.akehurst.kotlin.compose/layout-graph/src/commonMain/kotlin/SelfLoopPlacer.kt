@@ -30,6 +30,9 @@ private const val LOOP_POINTS = 4
 
 private const val LOOP_EPS = 1e-6
 
+/** How many times deeper a loop between a port and its owner may go to keep clear of the owner's other loops. */
+private const val MAX_LOOP_BUMPS = 8
+
 /** Largest part of half a side that the ends of a self loop may span. */
 private const val LOOP_MAX_SPAN = 0.8
 
@@ -197,12 +200,39 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
                         .mapNotNull { rectById[it.id] }
                     val taken = (routes.values + result.values).flatMap { listOf(it.first(), it.last()) }
                         .mapNotNull { alongSide(it, ownerRect, side) }
-                    val route = portLoop(portRect, ownerRect, side, k, neighbours, taken)
+                    val ownerPorts = nodesById.values.filter { port.borderHostId == it.borderHostId }.mapNotNull { rectById[it.id] }
+                    val loopsOnSide = loopsOn(ownerRect, side, ownerPorts, routes.values + result.values)
+                    val route = clearOf(loopsOnSide, k) { depth -> portLoop(portRect, ownerRect, side, depth, neighbours, taken) }
                     result[edge.id] = if (fromPort) route else route.reversed()
                 }
             }
         }
         return result
+    }
+
+    /**
+     * The first of the routes [at] depth [k], [k] + 1, ... (a few at most) whose middle segment is at least the edge
+     * spacing from the middle segments of the [loops] it runs beside, so that loops of one node do not share a line.
+     */
+    private fun clearOf(loops: List<List<GraphPoint>>, k: Int, at: (Int) -> List<GraphPoint>): List<GraphPoint> {
+        fun clashes(route: List<GraphPoint>) = loops.any { other -> tooClose(route[1], route[2], other[1], other[2], edgeSpacing) }
+        var depth = k
+        var route = at(depth)
+        while (clashes(route) && depth < k + MAX_LOOP_BUMPS) {
+            depth++
+            route = at(depth)
+        }
+        return route
+    }
+
+    /**
+     * The [routes] that are loops of the owner [owner] on [side]: four points, one end on the side and the other there
+     * too or on one of the owner's ports ([ownerPorts]).
+     */
+    private fun loopsOn(owner: LoopRect, side: BorderSide, ownerPorts: List<LoopRect>, routes: Collection<List<GraphPoint>>): List<List<GraphPoint>> {
+        fun onSide(p: GraphPoint) = null != alongSide(p, owner, side)
+        fun atOwner(p: GraphPoint) = onSide(p) || ownerPorts.any { it.containsClosed(p, LOOP_EPS) }
+        return routes.filter { LOOP_POINTS == it.size && atOwner(it.first()) && atOwner(it.last()) && (onSide(it.first()) || onSide(it.last())) }
     }
 
     /**
@@ -315,4 +345,14 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
         }
         return p.takeIf { it in free }
     }
+}
+
+/** Whether the parallel segments [a]-[b] and [c]-[d] run side by side closer than [spacing]. */
+private fun tooClose(a: GraphPoint, b: GraphPoint, c: GraphPoint, d: GraphPoint, spacing: Double): Boolean {
+    val horizontal = LOOP_EPS > abs(a.y - b.y) && LOOP_EPS > abs(c.y - d.y)
+    val vertical = LOOP_EPS > abs(a.x - b.x) && LOOP_EPS > abs(c.x - d.x)
+    val across = if (horizontal) abs(a.y - c.y) else abs(a.x - c.x)
+    val (lo1, hi1) = if (horizontal) min(a.x, b.x) to max(a.x, b.x) else min(a.y, b.y) to max(a.y, b.y)
+    val (lo2, hi2) = if (horizontal) min(c.x, d.x) to max(c.x, d.x) else min(c.y, d.y) to max(c.y, d.y)
+    return (horizontal || vertical) && LOOP_EPS < min(hi1, hi2) - max(lo1, lo2) && spacing - LOOP_EPS > across
 }
