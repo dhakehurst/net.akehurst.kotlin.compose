@@ -406,27 +406,45 @@ internal object HardConstraints {
     /**
      * H14: a self loop is three segments out of one side of its node and back, outside the node; the loops on one side
      * of a node are at least the edge spacing apart. Which side the loop uses (the rule of spec section 7.3) is not
-     * tested here. An edge between a port and its own owner node is drawn like a self loop too (part 1 v1.9).
+     * tested here. An edge between a port and its own owner node is drawn like a self loop too (part 1 v1.9), and is
+     * spaced from the node's other loops in the same way.
      */
     fun h14SelfLoops(a: LayoutAnalysis): List<Violation> {
         val loops = a.routedEdgeIds.filter { e -> a.ends(e)?.let { (s, t) -> s == t && !a.isEdge(s) } ?: false }
         val shapes = loops.associateWith { withoutCollinearPoints(a.route(it)) }
         val shapeProblems = loops.filter { e -> !isLoopShape(a, a.ends(e)!!.first, shapes.getValue(e)) }
             .map { e -> Violation("H14", "$e is not a three-segment loop out of one side of its node") }
+        val loopsByNode = loops.map { e -> Triple(e, a.ends(e)!!.first, shapes.getValue(e)) } + portLoops(a)
+        val nesting = loopsByNode.groupBy { it.second }.values.flatMap { group -> loopSpacingProblems(a, group) }
+        return shapeProblems + nesting + portLoopProblems(a)
+    }
+
+    /**
+     * H14 spacing: two loops of one node (self loops and loops from its ports back into it) whose middle segments run
+     * side by side are at least the edge spacing apart. Each loop is (edge, node, route without collinear points).
+     */
+    private fun loopSpacingProblems(a: LayoutAnalysis, group: List<Triple<String, String, List<GraphPoint>>>): List<Violation> {
         val spacing = a.config.edgeRouter.edgeSpacing
-        val nesting = loops.groupBy { a.ends(it)!!.first }.values.flatMap { group ->
-            pairs(group).filter { (x, y) -> 4 == shapes.getValue(x).size && 4 == shapes.getValue(y).size }.mapNotNull { (x, y) ->
-                val mx = Segment(shapes.getValue(x)[1], shapes.getValue(x)[2])
-                val my = Segment(shapes.getValue(y)[1], shapes.getValue(y)[2])
-                val parallel = (mx.isHorizontal && my.isHorizontal) || (mx.isVertical && my.isVertical)
-                if (parallel && EPS < overlapAlong(mx, my) && spacing - EPS > distanceAcross(mx, my)) {
-                    Violation("H14", "loops $x and $y are ${fmt(distanceAcross(mx, my))} apart")
-                } else {
-                    null
-                }
+        return pairs(group.filter { 4 == it.third.size }).mapNotNull { (x, y) ->
+            val mx = Segment(x.third[1], x.third[2])
+            val my = Segment(y.third[1], y.third[2])
+            val parallel = (mx.isHorizontal && my.isHorizontal) || (mx.isVertical && my.isVertical)
+            if (parallel && EPS < overlapAlong(mx, my) && spacing - EPS > distanceAcross(mx, my)) {
+                Violation("H14", "loops ${x.first} and ${y.first} are ${fmt(distanceAcross(mx, my))} apart")
+            } else {
+                null
             }
         }
-        return shapeProblems + nesting + portLoopProblems(a)
+    }
+
+    /** The edges between a port and its own owner node (part 1 v1.9), as (edge, owner, route from the port). */
+    private fun portLoops(a: LayoutAnalysis): List<Triple<String, String, List<GraphPoint>>> = a.routedEdgeIds.mapNotNull { e ->
+        val (s, t) = a.ends(e) ?: return@mapNotNull null
+        val portAtSource = a.isPort(s) && !a.isPort(t) && t == a.portHost[s]
+        val portAtTarget = a.isPort(t) && !a.isPort(s) && s == a.portHost[t]
+        if (!portAtSource && !portAtTarget) return@mapNotNull null
+        val route = withoutCollinearPoints(a.route(e)).let { if (portAtSource) it else it.reversed() }
+        Triple(e, if (portAtSource) t else s, route)
     }
 
     /**
@@ -434,15 +452,9 @@ internal object HardConstraints {
      * of the port along its side's normal and back into the owner through that side, with its two corners outside the
      * owner. That it comes back beside the port is not tested here.
      */
-    private fun portLoopProblems(a: LayoutAnalysis): List<Violation> = a.routedEdgeIds.mapNotNull { e ->
-        val (s, t) = a.ends(e) ?: return@mapNotNull null
-        val portAtSource = a.isPort(s) && !a.isPort(t) && t == a.portHost[s]
-        val portAtTarget = a.isPort(t) && !a.isPort(s) && s == a.portHost[t]
-        if (!portAtSource && !portAtTarget) return@mapNotNull null
-        val port = if (portAtSource) s else t
-        val owner = if (portAtSource) t else s
-        // From the port to the owner.
-        val route = withoutCollinearPoints(a.route(e)).let { if (portAtSource) it else it.reversed() }
+    private fun portLoopProblems(a: LayoutAnalysis): List<Violation> = portLoops(a).mapNotNull { (e, owner, route) ->
+        val (s, t) = a.ends(e)!!
+        val port = if (owner == t) s else t
         if (isPortLoopShape(a, port, owner, route)) null else Violation("H14", "$e is not a loop from port $port back into $owner")
     }
 

@@ -156,6 +156,15 @@ internal object KnownFailures {
             )
         ),
         Entry(
+            "H14",
+            "BUS loops from a port back into its owner closer than the edge spacing to other loops of that node",
+            generated = mapOf(
+                EdgeRouting.BUS to listOf(
+                    "43, 195, 204, 390, 465"
+                )
+            )
+        ),
+        Entry(
             "H15",
             "bus members that do not leave the bus node through the bus side (I20)",
             generated = mapOf(
