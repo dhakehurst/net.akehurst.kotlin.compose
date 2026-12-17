@@ -93,6 +93,8 @@ private enum class ConnectionSide { TOP, BOTTOM, LEFT, RIGHT }
  * @param nodeHeight The height of each node.
  * @param layerSpacing The vertical distance between layers.
  * @param nodeSpacing The horizontal distance between nodes in the same layer.
+ * @param minimumGap The smallest gap between two nodes, also where they are attached to the same edge and so closer
+ * than [nodeSpacing]; edges keep half of it from the nodes.
  */
 class SugiyamaLayout<NT : Any>(
     private val nodeWidth: (NT) -> Double = { 100.0 },
@@ -103,6 +105,7 @@ class SugiyamaLayout<NT : Any>(
     private val portStrategy: PortStrategy = PortStrategy.UNIQUE,
     private val edgePriority: EdgePriority = EdgePriority.FEWEST_CROSSINGS,
     private val nodeClearance: Double = 0.25, // as fraction of nodeSpacing
+    private val minimumGap: Double = 0.0,
     /** Negative to keep a node at the left of its layer, positive to keep it at the right. */
     private val horizontalPull: (NT) -> Double = { 0.0 },
     /**
@@ -987,7 +990,7 @@ class SugiyamaLayout<NT : Any>(
         val intermediateCenters = centerPath.subList(1, centerPath.size - 1)
 
         // Build obstacle rectangles with clearance
-        val clearance = nodeSpacing * nodeClearance
+        val clearance = max(nodeSpacing * nodeClearance, minimumGap / 2.0)
         val obstacles = nodePositions.map { (node, pos) ->
             val w = nodeWidth(node)
             val h = nodeHeight(node)
@@ -1248,7 +1251,13 @@ class SugiyamaLayout<NT : Any>(
         fun spacing(a: SNode<NT>, b: SNode<NT>): Double {
             val anchorA = anchorOf[a] ?: a
             val anchorB = anchorOf[b] ?: b
-            return if (a != b && anchorA == anchorB) nodeSpacing * nodeClearance else nodeSpacing
+            // Two nodes keep at least the minimum gap; a node keeps half of it from the edge (dummy) it is next to.
+            val near = when {
+                null != a.originalNode && null != b.originalNode -> max(nodeSpacing * nodeClearance, minimumGap)
+                null != a.originalNode || null != b.originalNode -> max(nodeSpacing * nodeClearance, minimumGap / 2.0)
+                else -> nodeSpacing * nodeClearance
+            }
+            return if (a != b && anchorA == anchorB) near else nodeSpacing
         }
         val centre = mutableMapOf<SNode<NT>, Double>()
         // Start from the packed, centred placement.

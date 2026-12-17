@@ -1175,7 +1175,8 @@ class CompoundLayoutEngine(
                 edges = edges,
                 horizontalPullById = pullById,
                 previousBoundsById = previousByGraphId[graph.id].orEmpty().filterKeys { it in graph.nodes },
-                edgeAttachments = attachments
+                edgeAttachments = attachments,
+                minimumGap = config.edgeRouter.margin
             )
         )
 

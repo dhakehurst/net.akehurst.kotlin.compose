@@ -33,7 +33,7 @@ data class TreeChildLayout(
     val parentEnd: TreeParentEnd = TreeParentEnd.TARGET,
     /** Where the trunk to a node's children leaves the node. */
     val trunkSide: TreeTrunkSide = TreeTrunkSide.SIDE,
-    /** Vertical gap between rows. */
+    /** Vertical gap between rows; at least [ChildLayoutInput.minimumGap] is used. */
     val rowSpacing: Double = 24.0,
     /** Extra vertical gap between one tree and the next root. */
     val treeSpacing: Double = 24.0,
@@ -73,13 +73,14 @@ data class TreeChildLayout(
         val childrenById = parentById.entries.groupBy({ it.value }, { it.key })
             .mapValues { (_, children) -> children.sortedBy { order.getValue(it) } }
 
+        val rowGap = max(rowSpacing, input.minimumGap)
         val topLeftById = mutableMapOf<String, GraphPoint>()
         val hints = mutableMapOf<String, BusHint>()
         var y = 0.0
         fun place(id: String, x: Double) {
             val (w, h) = size(id)
             topLeftById[id] = GraphPoint(x, y)
-            y += h + rowSpacing
+            y += h + rowGap
             val children = childrenById[id].orEmpty()
             if (children.isEmpty()) return
             val inset = min(trunkInset, w / 2.0)
