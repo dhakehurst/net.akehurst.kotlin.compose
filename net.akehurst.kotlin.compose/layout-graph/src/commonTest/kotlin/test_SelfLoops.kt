@@ -377,6 +377,25 @@ class test_SelfLoops {
     }
 
     @Test
+    fun a_self_loop_on_a_port_goes_out_of_the_port_s_outward_side() {
+        // P is on A's left side and counts as inside A, so A is no obstacle to P's loop; still the loop may only leave
+        // P outwards, to the left (formal spec part 1, H12), not on P's other sides.
+        listOf(BorderSide.LEFT, BorderSide.TOP).forEach { side ->
+            val p = when (side) {
+                BorderSide.LEFT -> RouterNode("P", -5.0, 25.0, 10.0, 10.0, "A", borderHostId = "A", borderSide = side)
+                else -> RouterNode("P", 45.0, -5.0, 10.0, 10.0, "A", borderHostId = "A", borderSide = side)
+            }
+            val nodes = listOf(RouterNode("A", 0.0, 0.0, 100.0, 60.0, null), p)
+            val route = OrthogonalEdgeRouter().route(nodes, listOf(RouterEdge("pp", "P", "P"))).getValue("pp")
+            assertEquals(4, route.size, "$side: $route")
+            when (side) {
+                BorderSide.LEFT -> assertTrue(route.all { p.x + 1e-6 >= it.x } && route[1].x < p.x - 1e-6, "$side: $route")
+                else -> assertTrue(route.all { p.y + 1e-6 >= it.y } && route[1].y < p.y - 1e-6, "$side: $route")
+            }
+        }
+    }
+
+    @Test
     fun loops_of_one_node_do_not_share_a_line() {
         // A has a self loop on its right side, its middle at x = 129 from y = 25 to 35, and ports P1 and P2 on that
         // side, each with an edge back into A. The port loops go out at least as far as the self loop would, so

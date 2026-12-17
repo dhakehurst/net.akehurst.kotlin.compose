@@ -351,11 +351,13 @@ internal object HardConstraints {
         // The port's direct host: its node, or for a port on a port the host port (part 1 v1.8).
         val host = a.portHost.getValue(end)
         val otherNode = a.endNode(other)
-        // Inwards only when the other end is inside a node host (a node in it, or a port of such a node), or is the host
-        // port of a port on a port. The node host itself, another port of the same host, or the port itself for a self
-        // loop is not: those leave outwards (part 1 v1.7, v1.8, v1.9).
-        val inwards = if (a.isPort(host)) other == host else null != otherNode && host in a.ancestors(otherNode)
-        return if (leaves(side, p, next, inwards)) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
+        // Inwards only when the other end is inside a node host (a node in it, or a port of such a node). The node host
+        // itself, another port of the same host, the port itself for a self loop, and anything from a port on a port
+        // (nothing is inside a port) are not: those leave outwards (part 1 v1.7, v1.8, v1.9, v1.10).
+        val inwards = !a.isPort(host) && null != otherNode && host in a.ancestors(otherNode)
+        // The end on a host port of an edge from a port on it is part of a port loop, checked by H14 (part 1 v1.10).
+        val portLoopOwner = end == a.portHost[other]
+        return if (portLoopOwner || leaves(side, p, next, inwards)) null else Violation("H12", "$e does not leave $end at a right angle to its $side side")
     }
 
     /** An end at a node that limits its sides leaves through one of the allowed sides ([leavesThrough]) (part 1 v1.6). */
@@ -406,8 +408,8 @@ internal object HardConstraints {
     /**
      * H14: a self loop is three segments out of one side of its node and back, outside the node; the loops on one side
      * of a node are at least the edge spacing apart. Which side the loop uses (the rule of spec section 7.3) is not
-     * tested here. An edge between a port and its own owner node is drawn like a self loop too (part 1 v1.9), and is
-     * spaced from the node's other loops in the same way.
+     * tested here. An edge between a port and its own owner (its node, or for a port on a port its host port) is drawn
+     * like a self loop too (part 1 v1.9, v1.10), and is spaced from the owner's other loops in the same way.
      */
     fun h14SelfLoops(a: LayoutAnalysis): List<Violation> {
         val loops = a.routedEdgeIds.filter { e -> a.ends(e)?.let { (s, t) -> s == t && !a.isEdge(s) } ?: false }
@@ -437,18 +439,21 @@ internal object HardConstraints {
         }
     }
 
-    /** The edges between a port and its own owner node (part 1 v1.9), as (edge, owner, route from the port). */
+    /**
+     * The edges between a port and its own owner, its direct host node or host port (part 1 v1.9, v1.10), as (edge,
+     * owner, route from the port).
+     */
     private fun portLoops(a: LayoutAnalysis): List<Triple<String, String, List<GraphPoint>>> = a.routedEdgeIds.mapNotNull { e ->
         val (s, t) = a.ends(e) ?: return@mapNotNull null
-        val portAtSource = a.isPort(s) && !a.isPort(t) && t == a.portHost[s]
-        val portAtTarget = a.isPort(t) && !a.isPort(s) && s == a.portHost[t]
+        val portAtSource = a.isPort(s) && t == a.portHost[s]
+        val portAtTarget = a.isPort(t) && s == a.portHost[t]
         if (!portAtSource && !portAtTarget) return@mapNotNull null
         val route = withoutCollinearPoints(a.route(e)).let { if (portAtSource) it else it.reversed() }
         Triple(e, if (portAtSource) t else s, route)
     }
 
     /**
-     * H14 for an edge between a port and its own owner node (part 1 v1.9): drawn like a self loop, three segments out
+     * H14 for an edge between a port and its own owner (part 1 v1.9, v1.10): drawn like a self loop, three segments out
      * of the port along its side's normal and back into the owner through that side, with its two corners outside the
      * owner. That it comes back beside the port is not tested here.
      */

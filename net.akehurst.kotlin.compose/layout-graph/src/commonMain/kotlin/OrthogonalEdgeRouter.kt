@@ -395,7 +395,10 @@ class OrthogonalEdgeRouter(
         val fixedEnds = fixed.endsByNodeId.flatMap { (id, ends) -> ends.map { id to it.side } }
         fun holders(id: String): List<Rect> = (chain(id) - id).mapNotNull { rectById[it] }
         val placer = SelfLoopPlacer(margin, edgeSpacing)
-        val ownPlaced = placer.place(ownLoops, others, routes, rectById, ::related, fixedEnds, ::holders)
+        // A loop on a port goes out of the port's outward side (H12).
+        val ownPlaced = placer.place(ownLoops, others, routes, rectById, ::related, fixedEnds, ::holders) { id ->
+            nodesById[id]?.takeIf { null != it.borderHostId }?.borderSide
+        }
         val portPlaced = PortLoopPlacer(margin, edgeSpacing).loops(portLoops, nodesById, rectById, routes + ownPlaced, ownPlaced.keys)
         val placed = ownPlaced + portPlaced
         keepOutById?.let { keepOuts ->

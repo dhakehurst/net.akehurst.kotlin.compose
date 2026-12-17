@@ -29,7 +29,7 @@ internal object LayoutFingerprints {
             "48e17a5a 9c16f4b d15dfdbb 4fe38dfe d7022188 d4d3515f 2b736112 a6ca1d4a",
             "e8117899 f87e2d0a 9f30420 ada7f370 1750b7c7 f8da7b0e 2f14eeb7 d3bc3b40",
             "d77efaaa 70c1d33a 7f51cbb4 f63cc974 f3758943 7b3209d 5ed54073 dd705b09",
-            "e5f1cf6d ce4e9978 827f546a b65a3438 788acb33 667f6a33 c419e87b 281d440c",
+            "e5f1cf6d ce4e9978 827f546a bd88d640 788acb33 667f6a33 c419e87b 281d440c",
             "eb96abb9 3a0f62fc fd9abe61 36a81bac e347d8a7 6a7fda8e 479c32e4 3187b217",
             "e6302edf 5e23962c"
         ).joinToString(" "),
@@ -37,16 +37,16 @@ internal object LayoutFingerprints {
             "798361c1 19453286 d416482b 791209b 4cff0afc a09592d8 cb696f23 66599fb8",
             "6f7fbb4a df5904a3 c458c638 f15e2883 7f793875 a4c58884 946dd424 bcffd8a5",
             "bd84c84 2b947927 d27a8627 a86bf736 a04e0fb2 33ade0d4 4c5af818 938ac693",
-            "1be388ab 56e9f910 5b682c4 6b8a2f2d cd00f596 f409d9a0 810bd5ae 8364a256",
-            "c1f1eb23 938583af bbc5b257 8b55a669 1a9eea0d eaee4c75 e3d70447 c97b9fc5",
+            "1be388ab 56e9f910 fe5d58c6 6b8a2f2d cd00f596 f409d9a0 810bd5ae 8364a256",
+            "c1f1eb23 938583af bbc5b257 b9e57781 1a9eea0d eaee4c75 e3d70447 c97b9fc5",
             "2be4ff58 a41aba0c bbacfbec d170938d 2cbdf78d 4322eed0 e94cfe27 6c0a929",
             "4c31177 f81aef6a"
         ).joinToString(" "),
         EdgeRouting.BUS to listOf(
             "bf487054 d8992c11 a2cbbd37 136bb06 1d1c154f 1b997a47 a73bd219 3b6bcccf",
             "5dae811 832b008e 9d81fa4 e21159a1 34dff366 d0813f1f df335f9b dbcd531",
-            "ca6fe03f d6354a9 2e04b641 165f1ee6 20edd43f 9296386c eb4ecc2 7335fd9a",
-            "51fab41 70f1d9ee 71d6fcab 8f9e01bd a68becfd d74392f8 18487e2 805539ee",
+            "ca6fe03f 48e8e0eb 2e04b641 165f1ee6 20edd43f 9296386c eb4ecc2 7335fd9a",
+            "51fab41 70f1d9ee 71d6fcab 8f9e01bd a68becfd d74392f8 18487e2 63166a0c",
             "4cfd187f 4e71e6d2 5f4ed912 4ecb38e8 7a869fd5 562f67f6 ea9021d7 fd507876",
             "598567f6 d1655389 9ea02123 e3e3da1c bd6a6164 8ed466ad 66fde36c ea45a6bd",
             "2a01f781 43ee7c57"
