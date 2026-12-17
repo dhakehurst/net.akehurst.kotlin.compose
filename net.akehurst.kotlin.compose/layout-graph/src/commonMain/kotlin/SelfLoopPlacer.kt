@@ -16,6 +16,7 @@
 
 package net.akehurst.kotlin.compose.layout.graph
 
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -23,6 +24,11 @@ private typealias LoopRect = OrthogonalEdgeRouter.Rect
 
 /** Sides tried for self loops, in order of preference when they are equally free. */
 private val LOOP_SIDES = listOf(BorderSide.RIGHT, BorderSide.LEFT, BorderSide.BOTTOM, BorderSide.TOP)
+
+/** The points of a self loop: out of a side, along it and back in. */
+private const val LOOP_POINTS = 4
+
+private const val LOOP_EPS = 1e-6
 
 /** Largest part of half a side that the ends of a self loop may span. */
 private const val LOOP_MAX_SPAN = 0.8
@@ -39,7 +45,7 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
     /**
      * Routes for [loops], given the [routes] of the [others] edges (their ends, and [fixedEnds], count against a side). [rectById]
      * holds every node; [related] says whether a node is the loop's node, contains it or is inside it, and so is no
-     * obstacle to its loops.
+     * obstacle to its loops; [holders] gives the boxes of the containers a node is inside, which its loops stay in.
      */
     fun place(
         loops: List<RouterEdge>,
@@ -48,7 +54,8 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
         rectById: Map<String, LoopRect>,
         related: (loopNodeId: String, otherNodeId: String) -> Boolean,
         /** Other lines' ends at node sides (for example buses'), by node id and side, one entry per end. */
-        fixedEnds: List<Pair<String, BorderSide>> = emptyList()
+        fixedEnds: List<Pair<String, BorderSide>> = emptyList(),
+        holders: (loopNodeId: String) -> List<LoopRect> = { emptyList() }
     ): Map<String, List<GraphPoint>> {
         if (loops.isEmpty()) return emptyMap()
         val endsByNodeSide = mutableMapOf<Pair<String, BorderSide>, Int>()
@@ -69,9 +76,10 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
             val r = rectById[nodeId] ?: return@forEach
             val sorted = onNode.sortedBy { it.id }
             val obstacles = rectById.entries.filter { (id, _) -> !related(nodeId, id) }.map { it.value }
+            val containers = holders(nodeId)
             val side = LOOP_SIDES.sortedWith(
                 compareBy(
-                    { side -> obstacles.any { o -> overlaps(loopArea(r, side, sorted.size), o) } },
+                    { side -> hardProblems(r, side, sorted.size, obstacles, containers) },
                     { side -> routesThrough(loopArea(r, side, sorted.size), nodeId, passing) },
                     { side -> endsByNodeSide[nodeId to side] ?: 0 }
                 )
@@ -80,6 +88,37 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
         }
         return result
     }
+
+    /**
+     * How many of the two hard limits the [n] loops on [side] of [r] break: running through or near one of the
+     * [obstacles], and coming out of one of the [containers] the node is inside.
+     */
+    private fun hardProblems(r: LoopRect, side: BorderSide, n: Int, obstacles: List<LoopRect>, containers: List<LoopRect>): Int {
+        val area = loopArea(r, side, n)
+        val outer = loop(r, side, n - 1)
+        val nearObstacle = obstacles.any { o -> overlaps(area, o) }
+        val outside = containers.any { c -> outer.any { p -> p.x < c.left || p.x > c.right || p.y < c.top || p.y > c.bottom } }
+        return (if (nearObstacle) 1 else 0) + (if (outside) 1 else 0)
+    }
+
+    /**
+     * Whether [route] is still a loop out of one side of [r] and back, with its ends at least [edgeSpacing] apart
+     * (spreading the routes moves loop ends, and can move them onto each other).
+     */
+    fun isLoopOn(route: List<GraphPoint>?, r: LoopRect): Boolean {
+        if (null == route || LOOP_POINTS != route.size) return false
+        val first = route.first()
+        val out = route[1]
+        val back = route[2]
+        val last = route.last()
+        val side = sideLeft(r, first, out)
+        val horizontal = BorderSide.TOP == side || BorderSide.BOTTOM == side
+        val apart = if (horizontal) abs(first.x - last.x) else abs(first.y - last.y)
+        return null != side && side == sideLeft(r, last, back) && edgeSpacing <= apart + LOOP_EPS
+    }
+
+    /** How far [count] loops on one side of a node reach out from it, with [margin] / 2 beyond them (as [place] checks). */
+    fun room(count: Int): Double = if (0 >= count) 0.0 else depth(count - 1) + margin / 2.0
 
     /** How far the [k]th loop on a side goes out from it. */
     private fun depth(k: Int) = 2 * margin + k * edgeSpacing
@@ -124,5 +163,156 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
             BorderSide.BOTTOM -> listOf(GraphPoint(x + a, b), GraphPoint(x + a, b + d), GraphPoint(x - a, b + d), GraphPoint(x - a, b))
             BorderSide.TOP -> listOf(GraphPoint(x - a, r.top), GraphPoint(x - a, r.top - d), GraphPoint(x + a, r.top - d), GraphPoint(x + a, r.top))
         }
+    }
+}
+
+/**
+ * Places edges between a port and its owner, which are drawn like self loops (part 1 H14), the same size as
+ * [SelfLoopPlacer]'s loops.
+ */
+internal class PortLoopPlacer(private val margin: Double, private val edgeSpacing: Double) {
+
+    /**
+     * Routes for the [edges] between a port and its owner, drawn like self loops ([portLoop]), several between the
+     * same two nesting outwards, clear of the other ports on the port's side and of the ends of the [routes] drawn
+     * already on that side of the owner.
+     */
+    fun loops(
+        edges: List<RouterEdge>,
+        nodesById: Map<String, RouterNode>,
+        rectById: Map<String, LoopRect>,
+        routes: Map<String, List<GraphPoint>>
+    ): Map<String, List<GraphPoint>> {
+        val result = mutableMapOf<String, List<GraphPoint>>()
+        edges.groupBy { setOf(it.sourceId, it.targetId) }.values.forEach { group ->
+            group.sortedBy { it.id }.forEachIndexed { k, edge ->
+                val fromPort = edge.targetId == nodesById[edge.sourceId]?.borderHostId
+                val port = nodesById.getValue(if (fromPort) edge.sourceId else edge.targetId)
+                val side = port.borderSide
+                val portRect = rectById[port.id]
+                val ownerRect = port.borderHostId?.let { rectById[it] }
+                if (null != side && null != portRect && null != ownerRect) {
+                    val neighbours = nodesById.values
+                        .filter { port.id != it.id && port.borderHostId == it.borderHostId && side == it.borderSide }
+                        .mapNotNull { rectById[it.id] }
+                    val taken = (routes.values + result.values).flatMap { listOf(it.first(), it.last()) }
+                        .mapNotNull { alongSide(it, ownerRect, side) }
+                    val route = portLoop(portRect, ownerRect, side, k, neighbours, taken)
+                    result[edge.id] = if (fromPort) route else route.reversed()
+                }
+            }
+        }
+        return result
+    }
+
+    /**
+     * The [k]th edge between a port ([port], on [side] of its owner [owner]) and the owner itself, drawn like a self
+     * loop (part 1 H14): out of the port along the side's outward normal, along the side and back into the owner
+     * through the same side, beside the port. The route runs from the port to the owner; it goes towards the middle of
+     * the side, or the other way when there is no room for it there. It comes back clear of the [neighbours] (the
+     * other ports on that side, by half the margin) and of the places along the side [taken] by other ends (by the
+     * edge spacing), and runs out beyond the neighbours it passes.
+     */
+    fun portLoop(
+        port: LoopRect,
+        owner: LoopRect,
+        side: BorderSide,
+        k: Int,
+        neighbours: List<LoopRect> = emptyList(),
+        taken: List<Double> = emptyList()
+    ): List<GraphPoint> {
+        val horizontal = BorderSide.TOP == side || BorderSide.BOTTOM == side
+        fun span(r: LoopRect) = if (horizontal) r.left..r.right else r.top..r.bottom
+        val portSpan = span(port)
+        val portMid = (portSpan.start + portSpan.endInclusive) / 2.0
+        val beside = beside(portSpan, span(owner), k, neighbours.map { span(it) }, taken)
+        // Out beyond the port, the owner's side (a port placed inside its owner is within the side) and the
+        // neighbours that the loop passes.
+        val passed = neighbours.filter { span(it).endInclusive > min(portMid, beside) && span(it).start < max(portMid, beside) }
+        val far = outermost(passed + port + owner, side) + outward(side) * (2 * margin + k * edgeSpacing)
+        fun at(along: Double, across: Double) = if (horizontal) GraphPoint(along, across) else GraphPoint(across, along)
+        return listOf(at(portMid, outer(port, side)), at(portMid, far), at(beside, far), at(beside, outer(owner, side)))
+    }
+
+    /** 1 when [side] faces towards growing coordinates (right, bottom), -1 otherwise. */
+    private fun outward(side: BorderSide) = if (BorderSide.RIGHT == side || BorderSide.BOTTOM == side) 1.0 else -1.0
+
+    /** The coordinate of [r]'s [side]. */
+    private fun outer(r: LoopRect, side: BorderSide) = when (side) {
+        BorderSide.LEFT -> r.left
+        BorderSide.RIGHT -> r.right
+        BorderSide.TOP -> r.top
+        BorderSide.BOTTOM -> r.bottom
+    }
+
+    /** The [side] of [rects] that is furthest out in that side's direction. */
+    private fun outermost(rects: List<LoopRect>, side: BorderSide): Double {
+        val outers = rects.map { outer(it, side) }
+        return if (0.0 < outward(side)) outers.max() else outers.min()
+    }
+
+    /** Where [p] is along [side] of [r], when it is on that side; null otherwise. */
+    private fun alongSide(p: GraphPoint, r: LoopRect, side: BorderSide): Double? {
+        val horizontal = BorderSide.TOP == side || BorderSide.BOTTOM == side
+        val across = if (horizontal) p.y else p.x
+        val along = if (horizontal) p.x else p.y
+        val span = if (horizontal) r.left..r.right else r.top..r.bottom
+        return along.takeIf { LOOP_EPS > abs(across - outer(r, side)) && along in span }
+    }
+
+    /**
+     * Where along the owner's [sideRange] the [k]th loop of a port (along the side at [portSpan]) comes back: beside
+     * the port towards the side's middle, or the other way when there is no room there, inside the side's ends, half
+     * the margin clear of the port and its [neighbours] and the edge spacing clear of the [taken] places, nearer the
+     * port when there is no room further out. Where the side
+     * has no such place, in the middle of the nearest gap between the ports and the taken places. A side shorter than
+     * the margin has only its middle.
+     */
+    private fun beside(
+        portSpan: ClosedRange<Double>,
+        sideRange: ClosedRange<Double>,
+        k: Int,
+        neighbours: List<ClosedRange<Double>>,
+        taken: List<Double>
+    ): Double {
+        val portMid = (portSpan.start + portSpan.endInclusive) / 2.0
+        val sideMid = (sideRange.start + sideRange.endInclusive) / 2.0
+        val free = min(sideMid, sideRange.start + margin / 2.0)..max(sideMid, sideRange.endInclusive - margin / 2.0)
+        val reach = (portSpan.endInclusive - portSpan.start) / 2.0 + margin + k * edgeSpacing
+        val towardsMiddle = if (portMid <= sideMid) 1.0 else -1.0
+        val takenRanges = taken.map { (it - edgeSpacing)..(it + edgeSpacing) }
+        val blocked = (neighbours + portSpan).map { (it.start - margin / 2.0)..(it.endInclusive + margin / 2.0) } + takenRanges
+        val wanted = portMid + towardsMiddle * reach
+        val otherWay = portMid - towardsMiddle * reach
+        // Where there is no room that far out: nearer the port, still clear, on the same side of it.
+        return freeFrom(wanted, towardsMiddle, free, blocked)
+            ?: freeFrom(otherWay, -towardsMiddle, free, blocked)
+            ?: freeFrom(otherWay.coerceIn(free), towardsMiddle, free, blocked)?.takeIf { 0.0 > (it - portMid) * towardsMiddle }
+            ?: freeFrom(wanted.coerceIn(free), -towardsMiddle, free, blocked)?.takeIf { 0.0 < (it - portMid) * towardsMiddle }
+            ?: gapMiddles(free, neighbours + portSpan + takenRanges).minByOrNull { abs(it - wanted) }
+            ?: (portMid - towardsMiddle * reach).coerceIn(free)
+    }
+
+    /** The middles of the gaps in [free] between the [blocked] ranges. */
+    private fun gapMiddles(free: ClosedRange<Double>, blocked: List<ClosedRange<Double>>): List<Double> {
+        val result = mutableListOf<Double>()
+        var from = free.start
+        blocked.sortedBy { it.start }.forEach { b ->
+            if (from + LOOP_EPS < b.start && from < free.endInclusive) result.add((from + min(b.start, free.endInclusive)) / 2.0)
+            from = max(from, b.endInclusive)
+        }
+        if (from + LOOP_EPS < free.endInclusive) result.add((from + free.endInclusive) / 2.0)
+        return result
+    }
+
+    /** The first place from [start] on, going in direction [dir], that is in [free] and outside [blocked]; null if none. */
+    private fun freeFrom(start: Double, dir: Double, free: ClosedRange<Double>, blocked: List<ClosedRange<Double>>): Double? {
+        var p = start
+        var hit = blocked.firstOrNull { p > it.start + LOOP_EPS && p < it.endInclusive - LOOP_EPS }
+        while (p in free && null != hit) {
+            p = if (0.0 < dir) hit.endInclusive else hit.start
+            hit = blocked.firstOrNull { p > it.start + LOOP_EPS && p < it.endInclusive - LOOP_EPS }
+        }
+        return p.takeIf { it in free }
     }
 }

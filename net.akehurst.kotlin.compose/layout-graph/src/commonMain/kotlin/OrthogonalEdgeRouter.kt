@@ -162,7 +162,9 @@ class OrthogonalEdgeRouter(
         val confine: Rect?,
         /** Shortest first and last segment wanted (for the end symbols); 0 for no limit. */
         val sourceEndLength: Double = 0.0,
-        val targetEndLength: Double = 0.0
+        val targetEndLength: Double = 0.0,
+        /** Whether the route may not move at all (an edge between a port and its owner); the others move clear of it. */
+        val fixed: Boolean = false
     )
 
     /** What [findPath] needs to route one edge, worked out once and used again for a second pass. */
@@ -200,7 +202,7 @@ class OrthogonalEdgeRouter(
         val scratch = SearchScratch()
         val jobs = mutableListOf<Job>()
         val pollsById = mutableMapOf<String, Int>()
-        val (loops, others) = edges.sortedBy { it.id }.partition { it.sourceId == it.targetId }
+        val (loops, others) = edges.sortedBy { it.id }.partition { it.sourceId == it.targetId || isPortToOwner(it, graph.nodesById) }
         others.forEach { edge ->
             val job = graph.jobFor(edge)?.let { ends.anchorClearOfFixed(it) } ?: return@forEach
             jobs.add(job)
@@ -211,14 +213,23 @@ class OrthogonalEdgeRouter(
         rerouteCrossing(jobs, routes, scratch, graph.rectById.values, pollsById)
         ends.splitForks(jobs, routes, scratch, keepOutById, pollsById)
         ends.clearFixedEnds(jobs, routes, scratch, keepOutById, pollsById)
-        routes.putAll(selfLoopRoutes(nodes, loops.filter { it.sourceId in graph.rectById }, jobs.map { it.edge }, routes, fixed, keepOutById))
+        val placedLoops = selfLoopRoutes(nodes, loops.filter { it.sourceId in graph.rectById }, jobs.map { it.edge }, routes, fixed, keepOutById)
+        routes.putAll(placedLoops)
         val spreader = RouteSpreader(edgeSpacing, endSymbolGap)
-        return spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, graph.rectById, keepOutById)
+        val spread = spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, graph.rectById, keepOutById)
+        // A self loop that spreading has bent out of shape keeps the route it was placed with; so does every edge
+        // between a port and its owner (spreading only moves the other routes clear of it).
+        val loopShape = SelfLoopPlacer(margin, edgeSpacing)
+        val broken = placedLoops.filter { (id, _) ->
+            val loop = loops.first { it.id == id }
+            loop.sourceId != loop.targetId || !loopShape.isLoopOn(spread[id], graph.rectById.getValue(loop.sourceId))
+        }
+        return spread + broken
     }
 
     /** The [nodes] as the searches see them, and the [Job] for routing an edge among them. */
     private inner class JobBuilder(private val nodes: List<RouterNode>, private val along: FixedIndex) {
-        private val nodesById = nodes.associateBy { it.id }
+        val nodesById = nodes.associateBy { it.id }
         val rectById = nodes.associate { it.id to Rect(it.x, it.y, it.x + it.width, it.y + it.height) }
         private val ancestorsById = mutableMapOf<String, Set<String>>()
 
@@ -344,12 +355,17 @@ class OrthogonalEdgeRouter(
         )
     }
 
+    /** Whether [edge] runs between a port and the node it is on (drawn like a self loop, see [SelfLoopPlacer.portLoop]). */
+    internal fun isPortToOwner(edge: RouterEdge, nodesById: Map<String, RouterNode>): Boolean =
+        edge.targetId == nodesById[edge.sourceId]?.borderHostId || edge.sourceId == nodesById[edge.targetId]?.borderHostId
+
     /**
      * Routes for the self loops among [loops] (edges whose source is their target), given the [routes] of the
      * [others] edges: a small loop out of one side of the node and back, on the side with the fewest other edge ends
      * that has room for it (see [SelfLoopPlacer]). When [keepOutById] is given, what the spreading of each loop must
      * keep is put in it: out of the other nodes, its ends on its node, inside its node's container, and its first and
-     * last segments long enough for its end symbols.
+     * last segments long enough for its end symbols. Edges among [loops] between a port and its owner are drawn like
+     * self loops too ([PortLoopPlacer.loops]).
      */
     internal fun selfLoopRoutes(
         nodes: List<RouterNode>,
@@ -362,6 +378,7 @@ class OrthogonalEdgeRouter(
         if (loops.isEmpty()) return emptyMap()
         val nodesById = nodes.associateBy { it.id }
         val rectById = nodes.associate { it.id to Rect(it.x, it.y, it.x + it.width, it.y + it.height) }
+        val (ownLoops, portLoops) = loops.partition { it.sourceId == it.targetId }
         fun chain(id: String): Set<String> {
             val result = mutableSetOf(id)
             var current = nodesById[id]?.containerId
@@ -372,9 +389,13 @@ class OrthogonalEdgeRouter(
         // A node is no obstacle to a loop on itself, a node it contains, or a node it is inside. Ports are obstacles.
         fun related(loopNodeId: String, otherId: String): Boolean = loopNodeId in chain(otherId) || otherId in chain(loopNodeId)
         val fixedEnds = fixed.endsByNodeId.flatMap { (id, ends) -> ends.map { id to it.side } }
-        val placed = SelfLoopPlacer(margin, edgeSpacing).place(loops, others, routes, rectById, ::related, fixedEnds)
+        fun holders(id: String): List<Rect> = (chain(id) - id).mapNotNull { rectById[it] }
+        val placer = SelfLoopPlacer(margin, edgeSpacing)
+        val ownPlaced = placer.place(ownLoops, others, routes, rectById, ::related, fixedEnds, ::holders)
+        val portPlaced = PortLoopPlacer(margin, edgeSpacing).loops(portLoops, nodesById, rectById, routes + ownPlaced)
+        val placed = ownPlaced + portPlaced
         keepOutById?.let { keepOuts ->
-            loops.filter { it.id in placed }.forEach { loop ->
+            ownLoops.filter { it.id in placed }.forEach { loop ->
                 val r = rectById.getValue(loop.sourceId)
                 val rects = rectById.filterKeys { !related(loop.sourceId, it) }.values.toList() + r
                 // The same shortest end segments as an ordinary edge's job gets for its end symbols.
@@ -383,6 +404,11 @@ class OrthogonalEdgeRouter(
                     sourceEndLength = if (0.0 < loop.sourceEndLength) loop.sourceEndLength + endSymbolGap else 0.0,
                     targetEndLength = if (0.0 < loop.targetEndLength) loop.targetEndLength + endSymbolGap else 0.0
                 )
+            }
+            // An edge between a port and its owner keeps its place: the other routes are spread clear of it.
+            portPlaced.keys.forEach { id ->
+                val r = rectById.getValue(portLoops.first { id == it.id }.sourceId)
+                keepOuts[id] = KeepOut(emptyList(), r, r, null, fixed = true)
             }
         }
         return placed
