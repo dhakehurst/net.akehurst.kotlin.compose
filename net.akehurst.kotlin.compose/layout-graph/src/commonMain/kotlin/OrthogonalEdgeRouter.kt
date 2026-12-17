@@ -158,7 +158,8 @@ class OrthogonalEdgeRouter(
 
     /**
      * Where an edge's route may not go when its segments are pushed apart: through [rects] (the nodes it went
-     * around, and its own source and target), with its ends off [source] and [target], or out of [confine].
+     * around, grown by half the router margin, and its own source and target, not grown), with its ends off [source]
+     * and [target], or out of [confine].
      */
     internal class KeepOut(
         val rects: List<Rect>,

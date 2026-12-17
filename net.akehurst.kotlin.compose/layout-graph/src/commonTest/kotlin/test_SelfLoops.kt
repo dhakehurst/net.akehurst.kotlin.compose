@@ -175,6 +175,26 @@ class test_SelfLoops {
     }
 
     @Test
+    fun loops_go_out_further_only_where_the_outermost_still_fits() {
+        // As above, but R right of A leaves room for exactly two loops (2m + s + m/2 = 38 dp) and the route runs down
+        // the first loop's line. Moving both loops out would put the second into R, so they keep their usual levels.
+        val a = OrthogonalEdgeRouter.Rect(0.0, 0.0, 100.0, 50.0)
+        val rects = mapOf(
+            "A" to a,
+            "L" to OrthogonalEdgeRouter.Rect(-30.0, 0.0, -20.0, 50.0),
+            "T" to OrthogonalEdgeRouter.Rect(0.0, -30.0, 100.0, -20.0),
+            "B" to OrthogonalEdgeRouter.Rect(0.0, 70.0, 100.0, 80.0),
+            "R" to OrthogonalEdgeRouter.Rect(138.5, 0.0, 150.0, 50.0)
+        )
+        fun p(x: Double, y: Double) = GraphPoint(x, y)
+        val routes = mapOf("pass" to listOf(p(124.0, -100.0), p(124.0, 200.0)))
+        val loops = listOf(RouterEdge("aa", "A", "A"), RouterEdge("ab", "A", "A"))
+        val placed = SelfLoopPlacer(12.0, 8.0).place(loops, listOf(RouterEdge("pass", "T", "B")), routes, rects, { n, o -> n == o })
+        val middles = loops.map { e -> assertNotNull(placed[e.id])[1].x }
+        assertEquals(listOf(124.0, 132.0), middles, "loops at their usual levels, clear of R")
+    }
+
+    @Test
     fun loop_keeps_room_for_its_end_symbol_when_spread() {
         // An arrowhead 14 dp long at the loop's target end: like any edge, its last segment must keep that plus the gap.
         val router = OrthogonalEdgeRouter()

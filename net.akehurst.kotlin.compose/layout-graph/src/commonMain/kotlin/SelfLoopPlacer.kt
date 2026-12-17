@@ -360,8 +360,9 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
 /**
  * The nesting levels of [count] loops on one side of a node, each further out than the one before: the first level
  * (a few at most beyond the usual one) whose loop ([loopAt]) has its middle segment at least [spacing] from the
- * parallel [segments] of other routes, so that spreading does not push it onto a loop beside it. A level that is
- * [blocked] (near another node or out of a container) is not taken; the usual level when there is no such one.
+ * parallel [segments] of other routes, so that spreading does not push it onto a loop beside it. A loop goes beyond
+ * its usual level only where the outermost loop, as far beyond its own, is not [blocked] (near another node or out of
+ * a container), so the loops after it still fit; otherwise it keeps the level after the loop inside it.
  */
 private fun clearLevels(
     count: Int,
@@ -372,9 +373,10 @@ private fun clearLevels(
 ): List<Int> {
     fun clashes(route: List<GraphPoint>) = segments.any { (c, d) -> tooClose(route[1], route[2], c, d, spacing) }
     val levels = mutableListOf<Int>()
-    repeat(count) {
+    repeat(count) { i ->
         val k = (levels.lastOrNull() ?: -1) + 1
-        levels.add((k..k + MAX_LOOP_BUMPS).firstOrNull { j -> (k == j || !blocked(j)) && !clashes(loopAt(j)) } ?: k)
+        // A level beyond the usual one only where the outermost loop, pushed out as far, still fits.
+        levels.add((k..k + MAX_LOOP_BUMPS).firstOrNull { j -> (i == j || !blocked(j + count - 1 - i)) && !clashes(loopAt(j)) } ?: k)
     }
     return levels
 }
