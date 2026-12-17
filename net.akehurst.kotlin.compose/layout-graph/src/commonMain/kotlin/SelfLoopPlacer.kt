@@ -36,11 +36,32 @@ private const val MAX_LOOP_BUMPS = 8
 /** Largest part of half a side that the ends of a self loop may span. */
 private const val LOOP_MAX_SPAN = 0.8
 
+/** How many ends of the [others] edges' [routes], and of [fixedEnds], meet each node side. */
+private fun endsByNodeSide(
+    others: List<RouterEdge>,
+    routes: Map<String, List<GraphPoint>>,
+    rectById: Map<String, LoopRect>,
+    fixedEnds: List<Pair<String, BorderSide>>
+): Map<Pair<String, BorderSide>, Int> {
+    val result = mutableMapOf<Pair<String, BorderSide>, Int>()
+    fun count(key: Pair<String, BorderSide>) {
+        result[key] = (result[key] ?: 0) + 1
+    }
+    fixedEnds.forEach(::count)
+    others.forEach { e ->
+        val r = routes[e.id]?.takeIf { 2 <= it.size } ?: return@forEach
+        rectById[e.sourceId]?.let { sideLeft(it, r.first(), r[1]) }?.let { count(e.sourceId to it) }
+        rectById[e.targetId]?.let { sideLeft(it, r.last(), r[r.size - 2]) }?.let { count(e.targetId to it) }
+    }
+    return result
+}
+
 /**
  * Places self loops (edges whose source and target are the same node): each is a small rectangular loop out of one
  * side of its node and back into it. The side is one that has room for the loops (no other node within them), then
  * one that the fewest other routes pass through, then the one with the fewest other edge ends; on ties right, left,
- * bottom, top. Several loops on one node nest, each [edgeSpacing]
+ * bottom, top. A loop on a port uses the port's outward side, the only side an edge may leave a port through
+ * (formal spec part 1, H12). Several loops on one node nest, each [edgeSpacing]
  * further out and wider than the one inside it; a loop whose middle segment would run closer than [edgeSpacing] beside
  * another route goes out further, a few edge spacings at most, where that keeps it clear of other nodes.
  */
@@ -49,7 +70,8 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
     /**
      * Routes for [loops], given the [routes] of the [others] edges (their ends, and [fixedEnds], count against a side). [rectById]
      * holds every node; [related] says whether a node is the loop's node, contains it or is inside it, and so is no
-     * obstacle to its loops; [holders] gives the boxes of the containers a node is inside, which its loops stay in.
+     * obstacle to its loops; [holders] gives the boxes of the containers a node is inside, which its loops stay in;
+     * [fixedSide] gives the side a node's loops must use (a port's outward side), or null to choose one.
      */
     fun place(
         loops: List<RouterEdge>,
@@ -59,19 +81,11 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
         related: (loopNodeId: String, otherNodeId: String) -> Boolean,
         /** Other lines' ends at node sides (for example buses'), by node id and side, one entry per end. */
         fixedEnds: List<Pair<String, BorderSide>> = emptyList(),
-        holders: (loopNodeId: String) -> List<LoopRect> = { emptyList() }
+        holders: (loopNodeId: String) -> List<LoopRect> = { emptyList() },
+        fixedSide: (loopNodeId: String) -> BorderSide? = { null }
     ): Map<String, List<GraphPoint>> {
         if (loops.isEmpty()) return emptyMap()
-        val endsByNodeSide = mutableMapOf<Pair<String, BorderSide>, Int>()
-        fun count(key: Pair<String, BorderSide>) {
-            endsByNodeSide[key] = (endsByNodeSide[key] ?: 0) + 1
-        }
-        fixedEnds.forEach(::count)
-        others.forEach { e ->
-            val r = routes[e.id]?.takeIf { 2 <= it.size } ?: return@forEach
-            rectById[e.sourceId]?.let { sideLeft(it, r.first(), r[1]) }?.let { count(e.sourceId to it) }
-            rectById[e.targetId]?.let { sideLeft(it, r.last(), r[r.size - 2]) }?.let { count(e.targetId to it) }
-        }
+        val endsByNodeSide = endsByNodeSide(others, routes, rectById, fixedEnds)
         val passing = others.mapNotNull { e -> routes[e.id]?.takeIf { 2 <= it.size }?.let { e to it.zipWithNext() } }
         val result = mutableMapOf<String, List<GraphPoint>>()
         val loopsByNode = loops.filter { it.sourceId == it.targetId }.groupBy { it.sourceId }
@@ -81,7 +95,7 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
             val sorted = onNode.sortedBy { it.id }
             val obstacles = rectById.entries.filter { (id, _) -> !related(nodeId, id) }.map { it.value }
             val containers = holders(nodeId)
-            val side = LOOP_SIDES.sortedWith(
+            val side = fixedSide(nodeId) ?: LOOP_SIDES.sortedWith(
                 compareBy(
                     { side -> hardProblems(r, side, sorted.size, obstacles, containers) },
                     { side -> routesThrough(loopArea(r, side, sorted.size), nodeId, passing) },
