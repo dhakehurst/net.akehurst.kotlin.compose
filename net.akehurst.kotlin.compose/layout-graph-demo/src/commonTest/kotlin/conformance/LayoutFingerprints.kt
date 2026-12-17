@@ -29,7 +29,7 @@ internal object LayoutFingerprints {
             "390c39d2 c24e9cf5 a570ce8b 4fe38dfe 8fe83f26 d4d3515f 5c00b412 a6ca1d4a",
             "4d91a2ca 480380bf 51aef2fc b1319729 951670d5 4acc7976 2f14eeb7 1e764644",
             "d77efaaa 70c1d33a 155a1e17 b8b0d81d f3758943 d5e733fe 2390e3d6 ca772721",
-            "e5f1cf6d 188ffffc e4085235 9b45460 75d55f51 667f6a33 30ad9e97 ae7bf5cc",
+            "e5f1cf6d 188ffffc e4085235 9b45460 75d55f51 667f6a33 30ad9e97 54efee2",
             "888c095f f81cd7d5 4407e19b 2678e0f4 af4523c7 b0772fba 479c32e4 4d0cb9d9",
             "378ea126 41ad0f0f"
         ).joinToString(" "),
@@ -38,13 +38,13 @@ internal object LayoutFingerprints {
             "6f7fbb4a df5904a3 c458c638 f15e2883 7f793875 a4c58884 946dd424 bcffd8a5",
             "bd84c84 2b947927 d27a8627 a86bf736 a04e0fb2 33ade0d4 4c5af818 938ac693",
             "1be388ab 56e9f910 5b682c4 6b8a2f2d cd00f596 f409d9a0 810bd5ae 8364a256",
-            "c1f1eb23 938583af bbc5b257 8b55a669 1a9eea0d eaee4c75 e3d70447 711fd0b0",
+            "c1f1eb23 938583af bbc5b257 8b55a669 1a9eea0d eaee4c75 e3d70447 c97b9fc5",
             "2be4ff58 a41aba0c bbacfbec d170938d 2cbdf78d 4322eed0 e94cfe27 6c0a929",
             "4c31177 f81aef6a"
         ).joinToString(" "),
         EdgeRouting.BUS to listOf(
             "aa0eb6e5 bcb9c9fe e7e2a46 661ad21b 57447f20 aec62e21 a73bd219 e27c9424",
-            "ccb9e923 7f46e66b 8336447 e21159a1 34dff366 f7c4e1e8 3c12a405 dbcd531",
+            "ccb9e923 7f46e66b 8336447 e21159a1 34dff366 d0813f1f 3c12a405 dbcd531",
             "4e2d7d1 b3074d06 9c3f4e63 5a2b0dcb f53ff2c7 62a68804 eb4ecc2 3051e388",
             "e48d433d 70f1d9ee 3f52183f 310410b2 a68becfd c8c2c64 9699123a 5cc3110d",
             "4cfd187f ccd3ad85 75d038a8 df09cb68 aff88afe c0c3ec76 b77d8226 16fa0004",

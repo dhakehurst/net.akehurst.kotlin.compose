@@ -201,6 +201,7 @@ data class SugiyamaChildLayout(
                 nodeHeight = { node -> nodeSizesById.getValue(node.id).height },
                 layerSpacing = max(layerSpacing, input.minimumGap),
                 nodeSpacing = max(nodeSpacing, input.minimumGap),
+                minimumGap = input.minimumGap,
                 edgeRouting = edgeRouting,
                 horizontalPull = { node -> input.horizontalPullById[node.id] ?: 0.0 },
                 previousBounds = { node -> input.previousBoundsById[node.id] }
