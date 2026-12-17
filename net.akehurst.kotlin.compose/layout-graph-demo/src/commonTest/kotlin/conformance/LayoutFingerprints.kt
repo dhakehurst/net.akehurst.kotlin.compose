@@ -46,7 +46,7 @@ internal object LayoutFingerprints {
             "bf487054 d8992c11 a2cbbd37 136bb06 1d1c154f 1b997a47 a73bd219 3b6bcccf",
             "5dae811 832b008e 9d81fa4 e21159a1 34dff366 d0813f1f df335f9b dbcd531",
             "ca6fe03f d6354a9 2e04b641 165f1ee6 20edd43f 9296386c eb4ecc2 7335fd9a",
-            "51fab41 70f1d9ee 71d6fcab 8f9e01bd a68becfd d74392f8 9699123a 805539ee",
+            "51fab41 70f1d9ee 71d6fcab 8f9e01bd a68becfd d74392f8 18487e2 805539ee",
             "4cfd187f 4e71e6d2 5f4ed912 4ecb38e8 7a869fd5 562f67f6 ea9021d7 fd507876",
             "598567f6 d1655389 9ea02123 e3e3da1c bd6a6164 8ed466ad 66fde36c ea45a6bd",
             "2a01f781 43ee7c57"

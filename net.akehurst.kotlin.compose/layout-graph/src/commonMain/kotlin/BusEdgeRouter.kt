@@ -424,7 +424,10 @@ class BusEdgeRouter(
                             // Too narrow to spread: keep them [busSpacing] apart around the middle.
                             (shareLo + shareHi) / 2.0 + (level - (n - 1) / 2.0) * busSpacing
                         }
-                        spacedCoordByGroup[p.group] = absU(p.group.side, coord)
+                        // A cluster is connected through overlapping channels, but its members' channels need not
+                        // all overlap: a bus moves only to a line inside its own channel, half the bus spacing clear
+                        // of its sides.
+                        if (coord > p.chLo + busSpacing / 2.0 && coord < p.chHi - busSpacing / 2.0) spacedCoordByGroup[p.group] = absU(p.group.side, coord)
                     }
                 }
             }
