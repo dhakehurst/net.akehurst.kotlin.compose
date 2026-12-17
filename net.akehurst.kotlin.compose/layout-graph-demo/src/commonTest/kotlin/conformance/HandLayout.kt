@@ -62,9 +62,10 @@ internal class HandLayout(private val routing: EdgeRouting = EdgeRouting.RECTILI
         nodeLayouts[id] = nodeLayouts.getValue(id).copy(isContainer = true)
     }
 
-    /** Places port [id] of [owner] at the box ([x], [y], [w], [h]), with an optional label box. */
-    fun port(id: String, owner: String, x: Double, y: Double, w: Double = 6.0, h: Double = 6.0, label: CompoundRect? = null) {
-        nodeLayouts[id] = CompoundNodeLayout(id, nodeLayouts.getValue(owner).ownerGraphId, x, y, x, y, w, h, isContainer = false, borderHostId = owner)
+    /** Places port [id] of [owner] at the box ([x], [y], [w], [h]) on [side], with an optional label box. */
+    fun port(id: String, owner: String, x: Double, y: Double, w: Double = 6.0, h: Double = 6.0, label: CompoundRect? = null, side: BorderSide? = null) {
+        val ownerGraphId = nodeLayouts.getValue(owner).ownerGraphId
+        nodeLayouts[id] = CompoundNodeLayout(id, ownerGraphId, x, y, x, y, w, h, isContainer = false, borderHostId = owner, borderSide = side)
         label?.let { portLabels[id] = it }
     }
 
