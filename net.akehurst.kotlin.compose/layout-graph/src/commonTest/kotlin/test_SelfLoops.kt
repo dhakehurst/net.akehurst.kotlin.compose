@@ -149,6 +149,32 @@ class test_SelfLoops {
     }
 
     @Test
+    fun nested_loops_keep_clear_of_a_route_running_beside_them() {
+        // Nodes left of, above and below A leave only its right side for two loops. Another route runs down where the
+        // second loop would go (two margins and one edge spacing out): spreading would push that loop onto the first
+        // one, so it goes one edge spacing further out instead.
+        val a = OrthogonalEdgeRouter.Rect(0.0, 0.0, 100.0, 50.0)
+        val rects = mapOf(
+            "A" to a,
+            "L" to OrthogonalEdgeRouter.Rect(-30.0, 0.0, -20.0, 50.0),
+            "T" to OrthogonalEdgeRouter.Rect(0.0, -30.0, 100.0, -20.0),
+            "B" to OrthogonalEdgeRouter.Rect(0.0, 70.0, 100.0, 80.0)
+        )
+        fun p(x: Double, y: Double) = GraphPoint(x, y)
+        val routes = mapOf("pass" to listOf(p(132.0, -100.0), p(132.0, 200.0)))
+        val loops = listOf(RouterEdge("aa", "A", "A"), RouterEdge("ab", "A", "A"))
+        val placed = SelfLoopPlacer(12.0, 8.0).place(loops, listOf(RouterEdge("pass", "T", "B")), routes, rects, { n, o -> n == o })
+        val middles = loops.map { e ->
+            val r = assertNotNull(placed[e.id])
+            assertEquals(r[1].x, r[2].x, "a loop on the right: $r")
+            r[1].x
+        }
+        assertEquals(124.0, middles[0])
+        assertTrue(middles.all { 8.0 <= abs(it - 132.0) }, "loops clear of the passing route: $middles")
+        assertTrue(8.0 <= abs(middles[0] - middles[1]), "loops apart: $middles")
+    }
+
+    @Test
     fun loop_keeps_room_for_its_end_symbol_when_spread() {
         // An arrowhead 14 dp long at the loop's target end: like any edge, its last segment must keep that plus the gap.
         val router = OrthogonalEdgeRouter()

@@ -30,7 +30,7 @@ private const val LOOP_POINTS = 4
 
 private const val LOOP_EPS = 1e-6
 
-/** How many times deeper a loop between a port and its owner may go to keep clear of the owner's other loops. */
+/** How many edge spacings deeper a loop may go to keep clear of other loops and of routes running beside it. */
 private const val MAX_LOOP_BUMPS = 8
 
 /** Largest part of half a side that the ends of a self loop may span. */
@@ -41,7 +41,8 @@ private const val LOOP_MAX_SPAN = 0.8
  * side of its node and back into it. The side is one that has room for the loops (no other node within them), then
  * one that the fewest other routes pass through, then the one with the fewest other edge ends; on ties right, left,
  * bottom, top. Several loops on one node nest, each [edgeSpacing]
- * further out and wider than the one inside it.
+ * further out and wider than the one inside it; a loop whose middle segment would run closer than [edgeSpacing] beside
+ * another route goes out further, a few edge spacings at most, where that keeps it clear of other nodes.
  */
 internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacing: Double) {
 
@@ -87,7 +88,11 @@ internal class SelfLoopPlacer(private val margin: Double, private val edgeSpacin
                     { side -> endsByNodeSide[nodeId to side] ?: 0 }
                 )
             ).first()
-            sorted.forEachIndexed { k, e -> result[e.id] = loop(r, side, k) }
+            val segments = passing.flatMap { it.second }
+            val levels = clearLevels(sorted.size, segments, edgeSpacing, { j -> 0 < hardProblems(r, side, j + 1, obstacles, containers) }) { j ->
+                loop(r, side, j)
+            }
+            sorted.forEachIndexed { i, e -> result[e.id] = loop(r, side, levels[i]) }
         }
         return result
     }
@@ -184,7 +189,9 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
         edges: List<RouterEdge>,
         nodesById: Map<String, RouterNode>,
         rectById: Map<String, LoopRect>,
-        routes: Map<String, List<GraphPoint>>
+        routes: Map<String, List<GraphPoint>>,
+        /** Which of the [routes] are loops (self loops placed already); only those count as loops beside a new one. */
+        loopIds: Set<String> = routes.keys
     ): Map<String, List<GraphPoint>> {
         val result = mutableMapOf<String, List<GraphPoint>>()
         edges.groupBy { setOf(it.sourceId, it.targetId) }.values.forEach { group ->
@@ -201,8 +208,8 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
                     val taken = (routes.values + result.values).flatMap { listOf(it.first(), it.last()) }
                         .mapNotNull { alongSide(it, ownerRect, side) }
                     val ownerPorts = nodesById.values.filter { port.borderHostId == it.borderHostId }.mapNotNull { rectById[it.id] }
-                    val loopsOnSide = loopsOn(ownerRect, side, ownerPorts, routes.values + result.values)
-                    val route = clearOf(loopsOnSide, k) { depth -> portLoop(portRect, ownerRect, side, depth, neighbours, taken) }
+                    val loopsOnSide = loopsOn(ownerRect, side, ownerPorts, routes.filterKeys { it in loopIds }.values + result.values)
+                    val route = clearOf(loopsOnSide) { extra -> portLoop(portRect, ownerRect, side, k, neighbours, taken, extra) }
                     result[edge.id] = if (fromPort) route else route.reversed()
                 }
             }
@@ -211,16 +218,17 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
     }
 
     /**
-     * The first of the routes [at] depth [k], [k] + 1, ... (a few at most) whose middle segment is at least the edge
-     * spacing from the middle segments of the [loops] it runs beside, so that loops of one node do not share a line.
+     * The first of the routes [at] 0, 1, ... (a few at most) extra edge spacings out whose middle segment is at least
+     * the edge spacing from the middle segments of the [loops] it runs beside, so that loops of one node do not share
+     * a line.
      */
-    private fun clearOf(loops: List<List<GraphPoint>>, k: Int, at: (Int) -> List<GraphPoint>): List<GraphPoint> {
+    private fun clearOf(loops: List<List<GraphPoint>>, at: (Int) -> List<GraphPoint>): List<GraphPoint> {
         fun clashes(route: List<GraphPoint>) = loops.any { other -> tooClose(route[1], route[2], other[1], other[2], edgeSpacing) }
-        var depth = k
-        var route = at(depth)
-        while (clashes(route) && depth < k + MAX_LOOP_BUMPS) {
-            depth++
-            route = at(depth)
+        var extra = 0
+        var route = at(extra)
+        while (clashes(route) && MAX_LOOP_BUMPS > extra) {
+            extra++
+            route = at(extra)
         }
         return route
     }
@@ -249,7 +257,9 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
         side: BorderSide,
         k: Int,
         neighbours: List<LoopRect> = emptyList(),
-        taken: List<Double> = emptyList()
+        taken: List<Double> = emptyList(),
+        /** How many edge spacings further out than the [k]th loop's depth it runs (to keep clear of other loops). */
+        extra: Int = 0
     ): List<GraphPoint> {
         val horizontal = BorderSide.TOP == side || BorderSide.BOTTOM == side
         fun span(r: LoopRect) = if (horizontal) r.left..r.right else r.top..r.bottom
@@ -259,7 +269,7 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
         // Out beyond the port, the owner's side (a port placed inside its owner is within the side) and the
         // neighbours that the loop passes.
         val passed = neighbours.filter { span(it).endInclusive > min(portMid, beside) && span(it).start < max(portMid, beside) }
-        val far = outermost(passed + port + owner, side) + outward(side) * (2 * margin + k * edgeSpacing)
+        val far = outermost(passed + port + owner, side) + outward(side) * (2 * margin + (k + extra) * edgeSpacing)
         fun at(along: Double, across: Double) = if (horizontal) GraphPoint(along, across) else GraphPoint(across, along)
         return listOf(at(portMid, outer(port, side)), at(portMid, far), at(beside, far), at(beside, outer(owner, side)))
     }
@@ -345,6 +355,28 @@ internal class PortLoopPlacer(private val margin: Double, private val edgeSpacin
         }
         return p.takeIf { it in free }
     }
+}
+
+/**
+ * The nesting levels of [count] loops on one side of a node, each further out than the one before: the first level
+ * (a few at most beyond the usual one) whose loop ([loopAt]) has its middle segment at least [spacing] from the
+ * parallel [segments] of other routes, so that spreading does not push it onto a loop beside it. A level that is
+ * [blocked] (near another node or out of a container) is not taken; the usual level when there is no such one.
+ */
+private fun clearLevels(
+    count: Int,
+    segments: List<Pair<GraphPoint, GraphPoint>>,
+    spacing: Double,
+    blocked: (Int) -> Boolean,
+    loopAt: (Int) -> List<GraphPoint>
+): List<Int> {
+    fun clashes(route: List<GraphPoint>) = segments.any { (c, d) -> tooClose(route[1], route[2], c, d, spacing) }
+    val levels = mutableListOf<Int>()
+    repeat(count) {
+        val k = (levels.lastOrNull() ?: -1) + 1
+        levels.add((k..k + MAX_LOOP_BUMPS).firstOrNull { j -> (k == j || !blocked(j)) && !clashes(loopAt(j)) } ?: k)
+    }
+    return levels
 }
 
 /** Whether the parallel segments [a]-[b] and [c]-[d] run side by side closer than [spacing]. */
