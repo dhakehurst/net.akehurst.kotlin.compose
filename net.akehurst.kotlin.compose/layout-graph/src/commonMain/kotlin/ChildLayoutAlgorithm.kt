@@ -55,7 +55,13 @@ data class ChildLayoutInput(
      * [edges]; the engine routes them after the edges they end on. Algorithms may place each node near its edge, or
      * ignore them.
      */
-    val edgeAttachments: List<ChildLayoutEdgeAttachment> = emptyList()
+    val edgeAttachments: List<ChildLayoutEdgeAttachment> = emptyList(),
+    /**
+     * The smallest gap in dp the engine needs between two nodes of this level, so that an edge fits between them
+     * clear of both (formal spec part 1, H3): the edge router's margin. A layout keeps its nodes at least this far
+     * apart, using it in place of any smaller spacing of its own; a grid of cells may let its cells touch.
+     */
+    val minimumGap: Double = 0.0
 )
 
 /**
@@ -116,9 +122,9 @@ enum class LayerDirection {
  * The companion object holds the named presets that used to be `CompoundLayoutProfile`.
  */
 data class SugiyamaChildLayout(
-    /** Distance between layers, in dp (vertical for TOP_DOWN). */
+    /** Distance between layers, in dp (vertical for TOP_DOWN); at least [ChildLayoutInput.minimumGap] is used. */
     val layerSpacing: Double = 100.0,
-    /** Distance between neighbouring nodes in a layer, in dp. */
+    /** Distance between neighbouring nodes in a layer, in dp; at least [ChildLayoutInput.minimumGap] is used. */
     val nodeSpacing: Double = 100.0,
     /**
      * How this level's own edges are routed when the graph's routing is [EdgeRouting.DIRECT]. With other routings the
@@ -193,8 +199,8 @@ data class SugiyamaChildLayout(
             SugiyamaLayout<GraphLayoutCompoundNode>(
                 nodeWidth = { node -> nodeSizesById.getValue(node.id).width },
                 nodeHeight = { node -> nodeSizesById.getValue(node.id).height },
-                layerSpacing = layerSpacing,
-                nodeSpacing = nodeSpacing,
+                layerSpacing = max(layerSpacing, input.minimumGap),
+                nodeSpacing = max(nodeSpacing, input.minimumGap),
                 edgeRouting = edgeRouting,
                 horizontalPull = { node -> input.horizontalPullById[node.id] ?: 0.0 },
                 previousBounds = { node -> input.previousBoundsById[node.id] }
