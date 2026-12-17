@@ -162,7 +162,9 @@ class OrthogonalEdgeRouter(
         val confine: Rect?,
         /** Shortest first and last segment wanted (for the end symbols); 0 for no limit. */
         val sourceEndLength: Double = 0.0,
-        val targetEndLength: Double = 0.0
+        val targetEndLength: Double = 0.0,
+        /** Whether the route may not move at all (an edge between a port and its owner); the others move clear of it. */
+        val fixed: Boolean = false
     )
 
     /** What [findPath] needs to route one edge, worked out once and used again for a second pass. */
@@ -357,34 +359,13 @@ class OrthogonalEdgeRouter(
     internal fun isPortToOwner(edge: RouterEdge, nodesById: Map<String, RouterNode>): Boolean =
         edge.targetId == nodesById[edge.sourceId]?.borderHostId || edge.sourceId == nodesById[edge.targetId]?.borderHostId
 
-    /** Routes for [edges] between a port and its owner, several between the same two nesting outwards. */
-    private fun portOwnerLoops(edges: List<RouterEdge>, nodesById: Map<String, RouterNode>, rectById: Map<String, Rect>): Map<String, List<GraphPoint>> {
-        val placer = PortLoopPlacer(margin, edgeSpacing)
-        val result = mutableMapOf<String, List<GraphPoint>>()
-        edges.groupBy { setOf(it.sourceId, it.targetId) }.values.forEach { group ->
-            group.sortedBy { it.id }.forEachIndexed { k, edge ->
-                val fromPort = edge.targetId == nodesById[edge.sourceId]?.borderHostId
-                val portId = if (fromPort) edge.sourceId else edge.targetId
-                val port = nodesById.getValue(portId)
-                val side = port.borderSide
-                val portRect = rectById[portId]
-                val ownerRect = port.borderHostId?.let { rectById[it] }
-                if (null != side && null != portRect && null != ownerRect) {
-                    val route = placer.portLoop(portRect, ownerRect, side, k)
-                    result[edge.id] = if (fromPort) route else route.reversed()
-                }
-            }
-        }
-        return result
-    }
-
     /**
      * Routes for the self loops among [loops] (edges whose source is their target), given the [routes] of the
      * [others] edges: a small loop out of one side of the node and back, on the side with the fewest other edge ends
      * that has room for it (see [SelfLoopPlacer]). When [keepOutById] is given, what the spreading of each loop must
      * keep is put in it: out of the other nodes, its ends on its node, inside its node's container, and its first and
      * last segments long enough for its end symbols. Edges among [loops] between a port and its owner are drawn like
-     * self loops too ([PortLoopPlacer.portLoop]).
+     * self loops too ([PortLoopPlacer.loops]).
      */
     internal fun selfLoopRoutes(
         nodes: List<RouterNode>,
@@ -410,7 +391,9 @@ class OrthogonalEdgeRouter(
         val fixedEnds = fixed.endsByNodeId.flatMap { (id, ends) -> ends.map { id to it.side } }
         fun holders(id: String): List<Rect> = (chain(id) - id).mapNotNull { rectById[it] }
         val placer = SelfLoopPlacer(margin, edgeSpacing)
-        val placed = placer.place(ownLoops, others, routes, rectById, ::related, fixedEnds, ::holders) + portOwnerLoops(portLoops, nodesById, rectById)
+        val ownPlaced = placer.place(ownLoops, others, routes, rectById, ::related, fixedEnds, ::holders)
+        val portPlaced = PortLoopPlacer(margin, edgeSpacing).loops(portLoops, nodesById, rectById, routes + ownPlaced)
+        val placed = ownPlaced + portPlaced
         keepOutById?.let { keepOuts ->
             ownLoops.filter { it.id in placed }.forEach { loop ->
                 val r = rectById.getValue(loop.sourceId)
@@ -421,6 +404,11 @@ class OrthogonalEdgeRouter(
                     sourceEndLength = if (0.0 < loop.sourceEndLength) loop.sourceEndLength + endSymbolGap else 0.0,
                     targetEndLength = if (0.0 < loop.targetEndLength) loop.targetEndLength + endSymbolGap else 0.0
                 )
+            }
+            // An edge between a port and its owner keeps its place: the other routes are spread clear of it.
+            portPlaced.keys.forEach { id ->
+                val r = rectById.getValue(portLoops.first { id == it.id }.sourceId)
+                keepOuts[id] = KeepOut(emptyList(), r, r, null, fixed = true)
             }
         }
         return placed

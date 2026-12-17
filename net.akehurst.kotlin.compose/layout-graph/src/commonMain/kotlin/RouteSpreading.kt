@@ -52,7 +52,9 @@ private class RouteEnd(
     val width: Double,
     val label: Double = 0.0,
     /** Whether the end is one of a self loop's. */
-    val isLoop: Boolean = false
+    val isLoop: Boolean = false,
+    /** Whether the end may not move (see [KeepOut.fixed]); the other ends on its side are spread around it. */
+    val fixed: Boolean = false
 ) {
     /** Whether the end needs room on the side: it has an end symbol or a label beside its line. */
     val needsRoom get() = 0.0 < width || 0.0 < label
@@ -113,14 +115,22 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         edges.sortedBy { it.id }.forEach { edge ->
             val pts = routes[edge.id]?.takeIf { 2 <= it.size && null != keepOutById[edge.id] } ?: return@forEach
             listOf(true, false).forEach { isSource ->
-                routeEnd(edge, isSource, pts, rectById)?.let { (key, end) -> result.getOrPut(key) { mutableListOf() }.add(end) }
+                routeEnd(edge, isSource, pts, rectById, keepOutById.getValue(edge.id).fixed)?.let { (key, end) ->
+                    result.getOrPut(key) { mutableListOf() }.add(end)
+                }
             }
         }
         return result
     }
 
     /** The source or target end of [edge]'s route [pts], with its node and side; null if it does not leave a side straight. */
-    private fun routeEnd(edge: RouterEdge, isSource: Boolean, pts: List<GraphPoint>, rectById: Map<String, Rect>): Pair<Pair<String, BorderSide>, RouteEnd>? {
+    private fun routeEnd(
+        edge: RouterEdge,
+        isSource: Boolean,
+        pts: List<GraphPoint>,
+        rectById: Map<String, Rect>,
+        fixed: Boolean
+    ): Pair<Pair<String, BorderSide>, RouteEnd>? {
         val nodeId = if (isSource) edge.sourceId else edge.targetId
         val end = if (isSource) pts.first() else pts.last()
         val next = if (isSource) pts[1] else pts[pts.size - 2]
@@ -130,7 +140,7 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         // A label beside a vertical line (on a top or bottom side) takes its width across the line.
         val label = (if (isSource) edge.sourceLabelSize else edge.targetLabelSize)?.let { if (acrossX) it.width else it.height } ?: 0.0
         val isLoop = edge.sourceId == edge.targetId
-        return (nodeId to side) to RouteEnd(edge.id, isSource, if (acrossX) end.x else end.y, width, label, isLoop)
+        return (nodeId to side) to RouteEnd(edge.id, isSource, if (acrossX) end.x else end.y, width, label, isLoop, fixed)
     }
 
     /**
@@ -175,7 +185,7 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
         val insetLo = lo + max(sorted.first().width, edgeSpacing) / 2.0
         val insetHi = hi - max(sorted.last().width, edgeSpacing) / 2.0
         val fitsInset = gaps.sum() <= insetHi - insetLo
-        val wanted = spreadKeepingOrder(sorted.map { it.along }, gaps, if (fitsInset) insetLo else lo, if (fitsInset) insetHi else hi)
+        val wanted = spreadAroundFixed(sorted.map { it.along }, sorted.map { it.fixed }, gaps, if (fitsInset) insetLo else lo, if (fitsInset) insetHi else hi)
         sorted.forEachIndexed { i, end ->
             val delta = wanted[i] - end.along
             val before = routes.getValue(end.edgeId)
@@ -302,7 +312,7 @@ private fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<Gra
     fun crossed(pts: List<GraphPoint>) = (first..last).flatMap { j -> keepOut.rects.filter { it.crossedBy(pts[j], pts[j + 1], EPS) } }.toSet()
     fun endsOn(pts: List<GraphPoint>) = keepOut.source.containsClosed(pts.first(), EPS) && keepOut.target.containsClosed(pts.last(), EPS)
     fun confined(pts: List<GraphPoint>) = keepOut.confine?.let { c -> (first..last + 1).all { c.containsClosed(pts[it], EPS) } } ?: true
-    return crossed(before).containsAll(crossed(after)) && endsLongEnough(keepOut, before, after) &&
+    return !keepOut.fixed && crossed(before).containsAll(crossed(after)) && endsLongEnough(keepOut, before, after) &&
         (endsOn(after) || !endsOn(before)) &&
         (confined(after) || !confined(before))
 }
@@ -340,48 +350,6 @@ private fun sharedLength(route: List<GraphPoint>, from: Int, to: Int, others: Co
     (max(0, from)..min(route.size - 2, to)).sumOf { j ->
         others.sumOf { other -> other.zipWithNext().sumOf { (c, d) -> overlap(route[j], route[j + 1], c, d) } }
     }
-
-/**
- * Positions for [alongs] (ascending) with at least [gaps] between neighbours, as close to [alongs] as possible
- * (least squares), inside [lo]..[hi]; where they do not fit, spread over the whole of [lo]..[hi].
- */
-private fun spreadKeepingOrder(alongs: List<Double>, gaps: List<Double>, lo: Double, hi: Double): List<Double> {
-    val offsets = gaps.runningFold(0.0) { acc, g -> acc + g }
-    val span = offsets.last()
-    return when {
-        alongs.zipWithNext().withIndex().all { (i, p) -> p.second - p.first >= gaps[i] - EPS } -> alongs
-        span > hi - lo -> offsets.map { lo + it * (hi - lo) / span }
-        else -> {
-            val base = nonDecreasingFit(alongs.indices.map { alongs[it] - offsets[it] })
-            val result = base.indices.map { base[it] + offsets[it] }
-            val shift = when {
-                result.first() < lo -> lo - result.first()
-                result.last() > hi -> hi - result.last()
-                else -> 0.0
-            }
-            result.map { it + shift }
-        }
-    }
-}
-
-/** The non-decreasing sequence closest (least squares) to [values]: pool adjacent violators. */
-private fun nonDecreasingFit(values: List<Double>): List<Double> {
-    val means = mutableListOf<Double>()
-    val counts = mutableListOf<Int>()
-    values.forEach { v ->
-        means.add(v)
-        counts.add(1)
-        while (2 <= means.size && means[means.size - 2] > means.last()) {
-            val n = counts[counts.size - 2] + counts.last()
-            val mean = (means[means.size - 2] * counts[counts.size - 2] + means.last() * counts.last()) / n
-            means.removeAt(means.lastIndex)
-            counts.removeAt(counts.lastIndex)
-            means[means.lastIndex] = mean
-            counts[counts.lastIndex] = n
-        }
-    }
-    return means.indices.flatMap { k -> List(counts[k]) { means[k] } }
-}
 
 /** The segments of [routes] that are horizontal or vertical. */
 private fun segments(routes: Map<String, List<GraphPoint>>): List<Seg> = routes.flatMap { (id, pts) ->

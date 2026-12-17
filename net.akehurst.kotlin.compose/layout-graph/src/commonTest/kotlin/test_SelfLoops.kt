@@ -281,6 +281,70 @@ class test_SelfLoops {
         assertEquals(100.0, route.last().x, "$route")
     }
 
+    @Test
+    fun port_loop_comes_back_clear_of_a_neighbouring_port() {
+        // P1 and P2 on A's right side: the way towards the middle is blocked by P2, so the loop comes back the other way.
+        val a = OrthogonalEdgeRouter.Rect(0.0, 0.0, 100.0, 60.0)
+        val p1 = OrthogonalEdgeRouter.Rect(95.0, 24.0, 105.0, 34.0)
+        val p2 = OrthogonalEdgeRouter.Rect(95.0, 42.0, 105.0, 52.0)
+        val route = PortLoopPlacer(12.0, 8.0).portLoop(p1, a, BorderSide.RIGHT, 0, listOf(p2))
+        assertEquals(4, route.size, "$route")
+        val back = route.last()
+        assertEquals(100.0, back.x, "$route")
+        assertTrue(back.y <= p1.top - 6.0 || p1.bottom + 6.0 <= back.y, "comes back clear of P1: $route")
+        assertTrue(back.y <= p2.top - 6.0 || p2.bottom + 6.0 <= back.y, "comes back clear of P2: $route")
+    }
+
+    @Test
+    fun port_loops_keep_clear_of_neighbouring_ports_and_their_edges() {
+        listOf(2, 3, 4).forEach { portCount ->
+            val router = OrthogonalEdgeRouter()
+            val half = router.margin / 2.0
+            val ports = (1..portCount).map { i ->
+                RouterNode("P$i", 95.0, 60.0 * i / (portCount + 1) - 5.0, 10.0, 10.0, null, borderHostId = "A", borderSide = BorderSide.RIGHT)
+            }
+            val nodes = listOf(RouterNode("A", 0.0, 0.0, 100.0, 60.0, null), RouterNode("B", 200.0, 10.0, 40.0, 40.0, null)) + ports
+            val edges = listOf(RouterEdge("pa", "P1", "A", targetEndWidth = 10.0), RouterEdge("pa2", "P1", "A", targetEndWidth = 10.0)) +
+                (2..portCount).map { RouterEdge("qb$it", "P$it", "B", targetEndWidth = 10.0) }
+            val routes = router.route(nodes, edges)
+            val a = OrthogonalEdgeRouter.Rect(0.0, 0.0, 100.0, 60.0)
+            listOf("pa", "pa2").forEach { id ->
+                val route = routes.getValue(id)
+                assertEquals(4, route.size, "$portCount ports, $id: $route")
+                assertEquals(a.right, route.last().x, "$portCount ports, $id: $route")
+                // With two ports there is room to keep half the margin from P2; with more, the side is full, so the
+                // loop comes back between two ports.
+                val clearance = if (2 == portCount) half else 0.0
+                ports.drop(1).forEach { p ->
+                    val near = OrthogonalEdgeRouter.Rect(p.x, p.y, p.x + p.width, p.y + p.height).inflate(clearance - 1e-6)
+                    assertTrue(route.zipWithNext().none { (u, v) -> near.crossedBy(u, v, 1e-6) }, "$portCount ports, $id runs by ${p.id}: $route")
+                }
+            }
+            // No two lines run on top of each other, except where two edges leave the same port point (as any two do).
+            val segs = routes.flatMap { (id, pts) -> pts.zipWithNext().mapIndexed { k, seg -> Triple(id, k, seg) } }
+            segs.forEach { (i, k, s) ->
+                segs.filter { (j, l, t) -> i < j && !(0 == k && 0 == l && s.first == t.first) }.forEach { (j, _, t) ->
+                    assertFalse(overlap(s, t), "$portCount ports: $i and $j overlap: ${routes[i]} ${routes[j]}")
+                }
+            }
+        }
+    }
+
+    /** Whether segments [s] and [t] lie on the same line and overlap. */
+    private fun overlap(s: Pair<GraphPoint, GraphPoint>, t: Pair<GraphPoint, GraphPoint>): Boolean {
+        fun range(a: Double, b: Double) = minOf(a, b)..maxOf(a, b)
+        val sH = 1e-6 > abs(s.first.y - s.second.y)
+        val tH = 1e-6 > abs(t.first.y - t.second.y)
+        return when {
+            sH && tH && 1e-6 > abs(s.first.y - t.first.y) -> lengthOf(range(s.first.x, s.second.x), range(t.first.x, t.second.x))
+            !sH && !tH && 1e-6 > abs(s.first.x - t.first.x) -> lengthOf(range(s.first.y, s.second.y), range(t.first.y, t.second.y))
+            else -> false
+        }
+    }
+
+    private fun lengthOf(u: ClosedFloatingPointRange<Double>, v: ClosedFloatingPointRange<Double>) =
+        1e-6 < minOf(u.endInclusive, v.endInclusive) - maxOf(u.start, v.start)
+
     /** Whether segments [s] and [t] (one horizontal, one vertical) cross. */
     private fun crosses(s: Pair<GraphPoint, GraphPoint>, t: Pair<GraphPoint, GraphPoint>): Boolean {
         val (h, v) = if (1e-6 > abs(s.first.y - s.second.y)) s to t else t to s
