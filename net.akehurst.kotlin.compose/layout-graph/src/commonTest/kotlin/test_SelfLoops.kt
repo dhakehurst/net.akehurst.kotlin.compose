@@ -330,6 +330,31 @@ class test_SelfLoops {
         }
     }
 
+    @Test
+    fun loops_of_one_node_do_not_share_a_line() {
+        // A has a self loop on its right side, its middle at x = 129 from y = 25 to 35, and ports P1 and P2 on that
+        // side, each with an edge back into A. The port loops go out at least as far as the self loop would, so
+        // without spacing their middles would lie on the self loop's line or on each other's.
+        val a = RouterNode("A", 0.0, 0.0, 100.0, 60.0, null)
+        // P1 sits wholly outside A, further out than the margin.
+        val p1 = RouterNode("P1", 100.0, 10.0, 18.0, 10.0, null, borderHostId = "A", borderSide = BorderSide.RIGHT)
+        val p2 = RouterNode("P2", 95.0, 40.0, 10.0, 10.0, null, borderHostId = "A", borderSide = BorderSide.RIGHT)
+        val nodes = listOf(a, p1, p2)
+        val rects = nodes.associate { it.id to OrthogonalEdgeRouter.Rect(it.x, it.y, it.x + it.width, it.y + it.height) }
+        val selfLoop = listOf(GraphPoint(100.0, 25.0), GraphPoint(129.0, 25.0), GraphPoint(129.0, 35.0), GraphPoint(100.0, 35.0))
+        val edges = listOf(RouterEdge("p1a", "P1", "A"), RouterEdge("p2a", "P2", "A"))
+        val placed = PortLoopPlacer(12.0, 8.0).loops(edges, nodes.associateBy { it.id }, rects, mapOf("aa" to selfLoop))
+        val middles = (placed.values + listOf(selfLoop)).map { it[1] to it[2] }
+        middles.forEachIndexed { i, m ->
+            middles.drop(i + 1).forEach { n ->
+                val top = maxOf(minOf(m.first.y, m.second.y), minOf(n.first.y, n.second.y))
+                val bottom = minOf(maxOf(m.first.y, m.second.y), maxOf(n.first.y, n.second.y))
+                val overlap = bottom - top
+                assertTrue(0.0 >= overlap || 8.0 - 1e-6 <= abs(m.first.x - n.first.x), "middles $m and $n share a line: $placed")
+            }
+        }
+    }
+
     /** Whether segments [s] and [t] lie on the same line and overlap. */
     private fun overlap(s: Pair<GraphPoint, GraphPoint>, t: Pair<GraphPoint, GraphPoint>): Boolean {
         fun range(a: Double, b: Double) = minOf(a, b)..maxOf(a, b)
