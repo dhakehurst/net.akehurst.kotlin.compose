@@ -287,16 +287,20 @@ internal object HardConstraints {
         }
     }
 
-    /** H10: RECTILINEAR and BUS routes keep at least half the router margin from their obstacles. */
+    /**
+     * H10: RECTILINEAR and BUS routes keep at least half the router margin from their obstacles; not within half the
+     * margin of a border that a GRID cell shares with a touching cell (part 1 v1.11, [GridBorders]).
+     */
     fun h10AvoidUnrelatedNodes(a: LayoutAnalysis): List<Violation> {
         if (!isOrthogonal(a)) return emptyList()
         val half = a.config.edgeRouter.margin / 2.0
+        val grid = GridBorders(a)
         return a.routedEdgeIds.flatMap { e ->
             val segments = segmentsOf(a.route(e))
             val obstacles = a.obstacleNodes(e).map { it to a.box(it) } + a.obstaclePorts(e).map { it to a.box(it) } +
                 a.portLabelBoxes.map { (p, b) -> "label of $p" to b }
             obstacles.mapNotNull { (name, box) ->
-                val d = segments.minOfOrNull { distance(it, box) } ?: return@mapNotNull null
+                val d = segments.flatMap { grid.outsideBands(it, name, half) }.minOfOrNull { distance(it, box) } ?: return@mapNotNull null
                 if (half - EPS > d) Violation("H10", "$e is ${fmt(d)} from $name") else null
             }
         }
@@ -315,19 +319,46 @@ internal object HardConstraints {
     /**
      * H12: for RECTILINEAR and BUS, an end at a port leaves along the port's side normal, outwards, or inwards when the
      * other end itself is the port's owner or inside it; an end at a node that limits its sides leaves through an allowed side,
-     * except self loops, edges between a node and something inside it, and edges to the node's own ports.
+     * except self loops, edges between a node and something inside it, and edges to the node's own ports; and except
+     * where a GRID cell's side is shared with a touching cell ([gridExempt]).
      */
     fun h12Perpendicular(a: LayoutAnalysis): List<Violation> {
         if (!isOrthogonal(a)) return emptyList()
+        val grid = GridBorders(a)
         return a.routedEdgeIds.flatMap { e ->
             val (s, t) = a.ends(e) ?: return@flatMap emptyList()
             val route = withoutCollinearPoints(a.route(e))
             if (2 > route.size) return@flatMap emptyList()
+            val last = route.size - 1
             listOfNotNull(
-                endProblem(a, e, s, t, route[0], route[1], isSource = true),
-                endProblem(a, e, t, s, route[route.size - 1], route[route.size - 2], isSource = false)
+                endProblem(a, e, s, t, route[0], route[1], isSource = true)?.takeUnless { gridExempt(a, grid, s, route[0], isSource = true) },
+                endProblem(a, e, t, s, route[last], route[last - 1], isSource = false)?.takeUnless { gridExempt(a, grid, t, route[last], isSource = false) }
             )
         }
+    }
+
+    /**
+     * H12 GRID exemption (part 1 v1.11): an end on a GRID cell (or on a port of one, or a port on such a port) at [p]
+     * is not held to its side where that side is shared with a touching cell there; with a side restriction, only when
+     * every allowed side is.
+     */
+    private fun gridExempt(a: LayoutAnalysis, grid: GridBorders, end: String, p: GraphPoint, isSource: Boolean): Boolean {
+        val cell = if (a.isEdge(end)) null else grid.cellOf(end)
+        val sides = when {
+            null == cell -> emptyList()
+            a.isPort(end) -> {
+                // The side of the cell that the port (or the port it sits on) is on.
+                var port = end
+                while (cell != a.portHost.getValue(port)) port = a.portHost.getValue(port)
+                listOfNotNull(a.result.nodeLayoutsById.getValue(port).borderSide)
+            }
+            else -> {
+                val node = a.modelNodesById.getValue(end)
+                val direction = a.result.graphLayoutsById[a.levelOfNode.getValue(end)]?.childLayout?.layerDirection ?: LayerDirection.TOP_DOWN
+                (if (isSource) node.outgoingSides else node.incomingSides).orEmpty().map { it.toBorderSide(direction) }
+            }
+        }
+        return null != cell && sides.isNotEmpty() && sides.all { grid.isSharedAt(cell, it, p) }
     }
 
     private fun endProblem(a: LayoutAnalysis, e: String, end: String, other: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? = when {
