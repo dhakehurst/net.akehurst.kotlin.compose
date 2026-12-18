@@ -342,7 +342,9 @@ class OrthogonalEdgeRouter(
                 sourceLength = if (0.0 < edge.sourceEndLength) edge.sourceEndLength + endSymbolGap else 0.0,
                 targetLength = if (0.0 < edge.targetEndLength) edge.targetEndLength + endSymbolGap else 0.0,
                 along = along,
-                ownPorts = ownPorts(edge.sourceId) + ownPorts(edge.targetId)
+                // Not for a node that holds the other end: a nested route runs inside it, where its ports must stay obstacles.
+                ownPorts = (if (edge.sourceId in targetAncestors) emptyMap() else ownPorts(edge.sourceId)) +
+                    (if (edge.targetId in sourceAncestors) emptyMap() else ownPorts(edge.targetId))
             )
         }
 
@@ -362,7 +364,12 @@ class OrthogonalEdgeRouter(
             val end = nodesById[endId]
             if (null == end || null != end.borderHostId) return emptyMap()
             val hole = rectById.getValue(endId)
-            return nodes.filter { endId == ownerOfPort(it.id) }.associate { rectById.getValue(it.id) to hole }
+            return portsByOwner[endId].orEmpty().associate { rectById.getValue(it) to hole }
+        }
+
+        /** The ids of the ports and port labels on each node, by the node's id. */
+        private val portsByOwner: Map<String, List<String>> by lazy {
+            nodes.mapNotNull { n -> ownerOfPort(n.id)?.let { it to n.id } }.groupBy({ it.first }, { it.second })
         }
     }
 

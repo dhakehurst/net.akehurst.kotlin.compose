@@ -160,4 +160,19 @@ class test_OrthogonalEdgeRouter {
             assertTrue(router.margin / 2.0 <= closest, "route $route is $closest from ${port.id}")
         }
     }
+
+    /**
+     * An edge between a container and a node inside it runs inside the container, so the container's own ports stay
+     * obstacles there: the route keeps half the margin from them (formal spec part 1, H10).
+     */
+    @Test
+    fun ports_of_a_container_stay_obstacles_for_its_nested_edges() {
+        val c = node("C", 0.0, 0.0, w = 300.0, h = 200.0)
+        val port = RouterNode("pB", 142.0, 192.0, 16.0, 16.0, null, borderHostId = "C", borderSide = BorderSide.BOTTOM)
+        val x = node("X", 42.0, 172.0, w = 40.0, h = 24.0, container = "C")
+        val route = router.route(listOf(c, port, x), listOf(RouterEdge("e", "X", "C"))).getValue("e")
+        assertOrthogonal(route)
+        val closest = route.zipWithNext().minOf { (p, q) -> distance(p, q, port) }
+        assertTrue(router.margin / 2.0 <= closest, "route $route is $closest from pB")
+    }
 }
