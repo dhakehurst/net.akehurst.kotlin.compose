@@ -132,4 +132,32 @@ class test_OrthogonalEdgeRouter {
         val edges = listOf(RouterEdge("e", "A", "B"))
         assertEquals(router.route(nodes, edges), router.route(nodes, edges))
     }
+
+    /** Distance between the horizontal or vertical segment [a]-[b] and node [n]'s rectangle; 0 when they meet. */
+    private fun distance(a: GraphPoint, b: GraphPoint, n: RouterNode): Double {
+        val dx = maxOf(0.0, maxOf(n.x - maxOf(a.x, b.x), minOf(a.x, b.x) - (n.x + n.width)))
+        val dy = maxOf(0.0, maxOf(n.y - maxOf(a.y, b.y), minOf(a.y, b.y) - (n.y + n.height)))
+        return kotlin.math.hypot(dx, dy)
+    }
+
+    /**
+     * A small node whose own ports, with the margin around them, cover its centre: the route still starts at the
+     * centre and leaves through the one side centre that keeps the margin from the ports, instead of running along
+     * the node's border past a port (formal spec part 1, H10).
+     */
+    @Test
+    fun own_ports_do_not_block_the_inside_of_their_node() {
+        val a = node("A", 0.0, 0.0, w = 120.0, h = 46.0)
+        val top = RouterNode("pTop", 52.0, -8.0, 16.0, 20.0, null, borderHostId = "A", borderSide = BorderSide.TOP)
+        val bottom = RouterNode("pBottom", 52.0, 34.0, 16.0, 20.0, null, borderHostId = "A", borderSide = BorderSide.BOTTOM)
+        val right = RouterNode("pRight", 120.0, 15.0, 15.0, 16.0, null, borderHostId = "A", borderSide = BorderSide.RIGHT)
+        val b = node("B", 0.0, 300.0)
+        val route = router.route(listOf(a, top, bottom, right, b), listOf(RouterEdge("e", "A", "B"))).getValue("e")
+        assertOrthogonal(route)
+        assertEquals(GraphPoint(0.0, 23.0), route.first(), "route $route does not leave A at its left side centre")
+        listOf(top, bottom, right).forEach { port ->
+            val closest = route.zipWithNext().minOf { (p, q) -> distance(p, q, port) }
+            assertTrue(router.margin / 2.0 <= closest, "route $route is $closest from ${port.id}")
+        }
+    }
 }

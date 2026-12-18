@@ -129,6 +129,12 @@ class OrthogonalEdgeRouter(
         /** Extra room on each side of a corridor to a port, so its centre line is clearly outside obstacles. */
         const val CORRIDOR_SLACK = 0.5
 
+        /**
+         * How far inside an end node the margin of one of its own ports stops blocking: the node's border stays blocked,
+         * so no route leaves the node beside the port.
+         */
+        const val OWN_PORT_HOLE_INSET = 0.01
+
         /** How many times the states of an edge's first search its search in the crossing pass may take. */
         const val REROUTE_POLL_FACTOR = 2
 
@@ -149,6 +155,20 @@ class OrthogonalEdgeRouter(
         val cx get() = (left + right) / 2.0
         val cy get() = (top + bottom) / 2.0
         fun inflate(d: Double) = Rect(left - d, top - d, right + d, bottom + d)
+
+        /** This rectangle without the inside of [hole]: up to four rectangles, or this one when they do not overlap. */
+        fun minus(hole: Rect): List<Rect> {
+            val top = max(this.top, hole.top)
+            val bottom = min(this.bottom, hole.bottom)
+            if (max(left, hole.left) >= min(right, hole.right) || top >= bottom) return listOf(this)
+            return listOfNotNull(
+                Rect(left, this.top, right, hole.top).takeIf { it.bottom > it.top },
+                Rect(left, hole.bottom, right, this.bottom).takeIf { it.bottom > it.top },
+                Rect(left, top, hole.left, bottom).takeIf { it.right > it.left },
+                Rect(hole.right, top, right, bottom).takeIf { it.right > it.left }
+            )
+        }
+
         fun containsStrict(x: Double, y: Double, e: Double) = x > left + e && x < right - e && y > top + e && y < bottom - e
         fun containsClosed(p: GraphPoint, e: Double) = p.x >= left - e && p.x <= right + e && p.y >= top - e && p.y <= bottom + e
 
@@ -191,7 +211,12 @@ class OrthogonalEdgeRouter(
         val sourceLength: Double,
         val targetLength: Double,
         /** Lines drawn already (see [FixedLines]) that the route should not run along. */
-        val along: FixedIndex = FixedIndex.NONE
+        val along: FixedIndex = FixedIndex.NONE,
+        /**
+         * Obstacles among [obstacles] that are ports (or port labels) on the source node or the target node, each with
+         * that node: their margin does not block the inside of the node, so the route can start or end at its centre.
+         */
+        val ownPorts: Map<Rect, Rect> = emptyMap()
     )
 
     /**
@@ -316,8 +341,28 @@ class OrthogonalEdgeRouter(
                 confine,
                 sourceLength = if (0.0 < edge.sourceEndLength) edge.sourceEndLength + endSymbolGap else 0.0,
                 targetLength = if (0.0 < edge.targetEndLength) edge.targetEndLength + endSymbolGap else 0.0,
-                along = along
+                along = along,
+                ownPorts = ownPorts(edge.sourceId) + ownPorts(edge.targetId)
             )
+        }
+
+        /** The node a port (or port label, by its router id) is on, through any ports between them; null for a node. */
+        private fun ownerOfPort(id: String): String? {
+            var current: String = nodesById[id.removePrefix(PORT_LABEL_ROUTER_ID_PREFIX)]?.borderHostId ?: return null
+            var host: String? = nodesById[current]?.borderHostId
+            while (null != host) {
+                current = host
+                host = nodesById[current]?.borderHostId
+            }
+            return current
+        }
+
+        /** The ports and port labels on node [endId], each with the node's rectangle; empty when [endId] is a port. */
+        private fun ownPorts(endId: String): Map<Rect, Rect> {
+            val end = nodesById[endId]
+            if (null == end || null != end.borderHostId) return emptyMap()
+            val hole = rectById.getValue(endId)
+            return nodes.filter { endId == ownerOfPort(it.id) }.associate { rectById.getValue(it.id) to hole }
         }
     }
 
@@ -497,7 +542,8 @@ class OrthogonalEdgeRouter(
 
     internal fun findPath(job: Job, scratch: SearchScratch, crossings: List<Pair<GraphPoint, GraphPoint>>): List<GraphPoint> = findPath(
         job.source, job.target, job.obstacles, job.bands, job.nested, job.sourceDir, job.targetDir, job.confine, scratch,
-        job.edge.sourceAnchor?.point, job.edge.targetAnchor?.point, job.sourceLength, job.targetLength, crossings, job.along
+        job.edge.sourceAnchor?.point, job.edge.targetAnchor?.point, job.sourceLength, job.targetLength, crossings, job.along,
+        ownPorts = job.ownPorts
     )
 
     /**
@@ -622,11 +668,18 @@ class OrthogonalEdgeRouter(
         /**
          * Whether the route may also turn at the end point, a margin out from the target, instead of coming in
          * straight from further out. Used only when no route comes in straight, for example where the end point
-         * lies on the edge of [confine] (a node next to its container's border).
+         * lies on the edge of [confine] (a node next to its container's border). The retry with clearance 0 keeps it.
          */
-        turnAtEnd: Boolean = false
+        turnAtEnd: Boolean = false,
+        /** Obstacles that are ports on an end node, each with that node (see [Job.ownPorts]). */
+        ownPorts: Map<Rect, Rect> = emptyMap()
     ): List<GraphPoint> {
-        val inflated = obstacles.map { it.inflate(clearance) }
+        // The margin around a port of an end node does not block the inside of that node, but it does block its border:
+        // the route still leaves the node at a side centre that keeps the margin from the port.
+        val inflated = obstacles.flatMap { o ->
+            val node = ownPorts[o]
+            if (null == node) listOf(o.inflate(clearance)) else o.inflate(clearance).minus(node.inflate(-OWN_PORT_HOLE_INSET))
+        }
         val xs = mutableSetOf<Double>()
         val ys = mutableSetOf<Double>()
         listOf(source, target).forEach { r ->
@@ -768,10 +821,14 @@ class OrthogonalEdgeRouter(
             set(s, 0.0, -1)
             queue.add(h(sx, sy) + hBends(sx, sy, d), 0.0, s)
         }
+        // Whether a route heading nd may turn into arrival at the end point. As in the main loop, a nested edge
+        // (between a container and something in it) does not keep room for its end symbols.
+        fun turnsInto(nd: Int, arrival: Int): Boolean = nd != arrival && nd != (arrival + 2) % 4 && (nested || !tooShortBend(ex, ey, nd, arrival))
+
         // With turnAtEnd: reaching the end point across arrivalDir, then turning into the target there.
         fun arriveByTurning(from: Int, nd: Int, cost: Double) {
             val arrival = arrivalDir ?: return
-            if (nd == arrival || nd == (arrival + 2) % 4 || tooShortBend(ex, ey, nd, arrival)) return
+            if (!turnsInto(nd, arrival)) return
             val fin = (tx * ny + ty) * 4 + arrival
             val fc = cost + bendCost
             if (fc + eps < dist(fin)) {
@@ -843,11 +900,12 @@ class OrthogonalEdgeRouter(
                 gaveUp -> emptyList()
                 !turnAtEnd && null != targetDir && !unreachable -> findPath(
                     source, target, obstacles, bands, nested, sourceDir, targetDir, confine, scratch, sourceAt, targetAt,
-                    sourceLength, targetLength, crossings, along, clearance, turnAtEnd = true
+                    sourceLength, targetLength, crossings, along, clearance, turnAtEnd = true, ownPorts = ownPorts
                 )
+                // Keeps turnAtEnd: when the first retry let the route turn at the end point, this one does too.
                 eps < clearance -> findPath(
                     source, target, obstacles, bands, nested, sourceDir, targetDir, confine, scratch, sourceAt, targetAt,
-                    sourceLength, targetLength, crossings, along, clearance = 0.0, turnAtEnd = turnAtEnd
+                    sourceLength, targetLength, crossings, along, clearance = 0.0, turnAtEnd = turnAtEnd, ownPorts = ownPorts
                 )
                 else -> clipEnds(fallback, source, target, sourceDir, targetDir, sourceAt, targetAt, nested)
             }
