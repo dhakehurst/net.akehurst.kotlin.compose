@@ -18,6 +18,7 @@ package net.akehurst.kotlin.compose.layout.graph.demo.conformance
 
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutEngine
 import net.akehurst.kotlin.compose.layout.graph.CompoundLayoutResult
+import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundEdge
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraph
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
@@ -101,16 +102,28 @@ class test_HardConstraints {
 
     /**
      * H16 (a): laying out a generated instance again, with a new or the same engine, gives the same layout. The demo
-     * scenarios are covered by test_LayoutDeterminismAndParity.
+     * scenarios are covered by test_LayoutDeterminismAndParity. One test per routing, so that each stays within the
+     * JS test timeout.
      */
     @Test
-    fun H16_deterministic() {
-        GraphGenerator.corpus(PARITY_SEEDS).forEach { instance ->
+    fun H16_deterministic_rectilinear() = deterministic(EdgeRouting.RECTILINEAR)
+
+    /** H16 (a) for [EdgeRouting.DIRECT]. */
+    @Test
+    fun H16_deterministic_direct() = deterministic(EdgeRouting.DIRECT)
+
+    /** H16 (a) for [EdgeRouting.BUS]. */
+    @Test
+    fun H16_deterministic_bus() = deterministic(EdgeRouting.BUS)
+
+    private fun deterministic(routing: EdgeRouting) {
+        (0 until PARITY_SEEDS).map { GraphGenerator.generate(it, routing) }.forEach { instance ->
             val engine = CompoundLayoutEngine(instance.config)
             fun layOut() = engine.layout(
                 instance.state,
                 portLabelSizesById = instance.portLabelSizesById,
-                edgeEndLabelSizesById = instance.edgeEndLabelSizesById
+                edgeEndLabelSizesById = instance.edgeEndLabelSizesById,
+                edgeMiddleLabelSizesById = instance.edgeMiddleLabelSizesById
             )
             val first = layOut()
             assertEquals(first, layOut(), "${instance.id}: same engine again")

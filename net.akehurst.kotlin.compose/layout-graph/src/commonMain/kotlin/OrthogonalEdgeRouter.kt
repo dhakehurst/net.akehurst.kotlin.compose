@@ -77,7 +77,13 @@ data class RouterEdge(
      */
     val sourceLabelSize: GraphSize? = null,
     /** Size of the label drawn beside the line at the target end, in dp; null for none. */
-    val targetLabelSize: GraphSize? = null
+    val targetLabelSize: GraphSize? = null,
+    /**
+     * Size of the MIDDLE label drawn on the line, in dp; null for none. Where no segment of the route has room for it
+     * (half its size across the line clear of the nodes and of the child area of the container holding the edge), a
+     * segment between two bends is moved across to where it has room, if it can be without entering a node.
+     */
+    val middleLabelSize: GraphSize? = null
 )
 
 /**
@@ -220,7 +226,8 @@ class OrthogonalEdgeRouter(
         val placedLoops = selfLoopRoutes(nodes, loops.filter { it.sourceId in graph.rectById }, jobs.map { it.edge }, routes, fixed, keepOutById)
         routes.putAll(placedLoops)
         val spreader = RouteSpreader(edgeSpacing, endSymbolGap, minEndLength = margin / 2.0)
-        val spread = spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, graph.rectById, keepOutById)
+        val spread = spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, graph.rectById, keepOutById).toMutableMap()
+        MiddleLabelRoomMaker(nodes, margin, edgeSpacing).make(others, spread, keepOutById)
         // A self loop that spreading has bent out of shape keeps the route it was placed with; so does every edge
         // between a port and its owner (spreading only moves the other routes clear of it).
         val loopShape = SelfLoopPlacer(margin, edgeSpacing)

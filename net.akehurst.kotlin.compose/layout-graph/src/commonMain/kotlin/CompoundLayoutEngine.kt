@@ -178,7 +178,13 @@ data class CompoundLayoutResult(
      * For the edges that end on other edges (see [GraphLayoutCompoundEdge]), where those ends are, by edge id.
      * In [edgeEndpointsByEdgeId] such an end has the id of the edge it is on.
      */
-    val edgeEndsOnEdgesByEdgeId: Map<String, EdgeEndsOnEdges> = emptyMap()
+    val edgeEndsOnEdgesByEdgeId: Map<String, EdgeEndsOnEdges> = emptyMap(),
+    /**
+     * For each edge held by an expanded container (the end that holds the other one, else the innermost container
+     * holding both ends): that container's child area, in the coordinates of the whole diagram. The edge's labels stay
+     * inside it. Edges at the top level are not in it.
+     */
+    val edgeAreaByEdgeId: Map<String, CompoundRect> = emptyMap()
 )
 
 private enum class BoundarySide {
@@ -311,48 +317,184 @@ class CompoundLayoutEngine(
          * ([EdgeLabelPlacement.BESIDE_LINE]). `RECTILINEAR` routing spreads the ends on a side of a node far enough
          * apart for each label to fit between its line and the next one (see [OrthogonalEdgeRouter.endSymbolGap]).
          */
-        edgeEndLabelSizesById: Map<String, EdgeEndLabelSizes> = emptyMap()
+        edgeEndLabelSizesById: Map<String, EdgeEndLabelSizes> = emptyMap(),
+        /**
+         * The measured sizes of the MIDDLE labels of edges drawn on their line ([EdgeLabelPlacement.ON_LINE]). The
+         * layout keeps room for each on some segment of its edge, half its size across the line clear of the nodes and
+         * of the child area of the container holding the edge ([CompoundLayoutResult.edgeAreaByEdgeId]): `RECTILINEAR`
+         * routing moves a segment between two bends across to where there is room; where there is still none, the
+         * container grows (wider, keeping its children centred, or taller at the bottom).
+         */
+        edgeMiddleLabelSizesById: Map<String, GraphSize> = emptyMap()
     ): CompoundLayoutResult {
         val validation = state.validateInvariants()
         require(validation.isValid) { "Invalid compound graph state: ${validation.errors.joinToString()}" }
 
         val index = buildGraphIndex(state.root)
-        if (index.borderHostByNodeId.isEmpty() && !hasEdgeIntoContainer(state.root, index)) {
-            return layoutOnce(
-                state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous,
-                edgeEndLabelSizesById = edgeEndLabelSizesById
-            )
-        }
+        val simple = index.borderHostByNodeId.isEmpty() && !hasEdgeIntoContainer(state.root, index)
         // The first pass chooses the free sides of border nodes from where the connected nodes are, and shows
         // on which side of a container the outside ends of the edges into it are; the second pass makes room
         // for the border nodes on those sides and orders the children of a container towards those ends.
         // Only where the nodes and border nodes are is used from it, so its edges are not routed.
-        val first = layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous, routeEdges = false)
-        val sides = first.nodeLayoutsById.values
-            .filter { it.borderHostId != null && it.borderSide != null }
-            .associate { it.nodeId to it.borderSide!! }
-        val centreXById = first.nodeLayoutsById.mapValues { (_, n) -> n.globalX + n.width / 2.0 }
-        var result = layoutOnce(
+        val first = if (simple) {
+            null
+        } else {
+            layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous, routeEdges = false)
+        }
+        val sides = first?.nodeLayoutsById?.values
+            ?.filter { it.borderHostId != null && it.borderSide != null }
+            ?.associate { it.nodeId to it.borderSide!! } ?: emptyMap()
+        val centreXById = first?.nodeLayoutsById?.mapValues { (_, n) -> n.globalX + n.width / 2.0 } ?: emptyMap()
+        fun pass(room: LabelRoomDemand) = layoutOnce(
             state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, sides, previous, centreXById,
-            edgeEndLabelSizesById = edgeEndLabelSizesById
+            edgeEndLabelSizesById = edgeEndLabelSizesById, edgeMiddleLabelSizesById = edgeMiddleLabelSizesById,
+            minBoxSizesById = room.minBoxSizesById, minimumGapByGraphId = room.minimumGapByGraphId
         )
+        var room = LabelRoomDemand()
+        var result = pass(room)
         // A node whose ports or port labels come out of its far side (on a curved or slanted outline) grows, and the
         // pass is made again, until nothing comes out. The first pass is not used for this: its free ports have no
         // side yet, so it would grow nodes more than they need. After INSIDE_ROOM_PASSES the last result is used even
-        // if something still comes out (the conformance tests report it).
-        var minBoxSizes = emptyMap<String, GraphSize>()
+        // if something still comes out (the conformance tests report it). Containers too small for the MIDDLE labels of
+        // their edges grow the same way, and graph levels where nodes leave a MIDDLE label no room get wider gaps.
         var passes = 0
-        var grown = sizesToHoldInsideItems(result, index.outlineById)
-        while (grown.isNotEmpty() && INSIDE_ROOM_PASSES > passes) {
-            minBoxSizes = withMinimumSizes(minBoxSizes, grown)
-            result = layoutOnce(
-                state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, sides, previous, centreXById,
-                edgeEndLabelSizesById = edgeEndLabelSizesById, minBoxSizesById = minBoxSizes
+        fun demand(r: CompoundLayoutResult): LabelRoomDemand {
+            val labels = middleLabelDemand(r, edgeMiddleLabelSizesById, room.minimumGapByGraphId)
+            val inside = if (simple) emptyMap() else sizesToHoldInsideItems(r, index.outlineById)
+            return LabelRoomDemand(withMinimumSizes(inside, labels.minBoxSizesById), labels.minimumGapByGraphId)
+        }
+        var wanted = demand(result)
+        while (!wanted.isEmpty && INSIDE_ROOM_PASSES > passes) {
+            room = LabelRoomDemand(
+                withMinimumSizes(room.minBoxSizesById, wanted.minBoxSizesById),
+                room.minimumGapByGraphId + wanted.minimumGapByGraphId.mapValues { (id, g) -> max(g, room.minimumGapByGraphId[id] ?: 0.0) }
             )
-            grown = sizesToHoldInsideItems(result, index.outlineById)
+            result = pass(room)
+            wanted = demand(result)
             passes++
         }
         return result
+    }
+
+    /**
+     * For each edge in [endpoints] held by an expanded container, the container's child area (see
+     * [CompoundLayoutResult.edgeAreaByEdgeId]).
+     */
+    private fun edgeAreas(
+        endpoints: Map<String, Pair<String, String>>,
+        nodeLayouts: Map<String, CompoundNodeLayout>,
+        graphLayouts: Map<String, CompoundGraphLayout>,
+        containerMetricsByNodeId: Map<String, ContainerChildHostMetrics>
+    ): Map<String, CompoundRect> {
+        val areaById = mutableMapOf<String, CompoundRect?>()
+        return edgeContainerIds(endpoints, nodeLayouts, graphLayouts).mapNotNull { (edgeId, c) ->
+            val area = areaById.getOrPut(c) {
+                val n = nodeLayouts[c]
+                val i = n?.let { childAreaInsetsOf(it, graphLayouts, containerMetricsByNodeId) }
+                if (null == n || null == i) null else CompoundRect(n.globalX + i[0], n.globalY + i[1], n.globalX + n.width - i[2], n.globalY + n.height - i[3])
+            } ?: return@mapNotNull null
+            edgeId to area
+        }.toMap()
+    }
+
+    /** For each edge in [endpoints] held by an expanded container, that container's id (see [edgeContainerId]). */
+    private fun edgeContainerIds(
+        endpoints: Map<String, Pair<String, String>>,
+        nodeLayouts: Map<String, CompoundNodeLayout>,
+        graphLayouts: Map<String, CompoundGraphLayout>
+    ): Map<String, String> {
+        fun containerOf(id: String): String? = nodeLayouts[id]?.let { graphLayouts[it.ownerGraphId]?.containerNodeId }
+        fun ancestors(id: String): List<String> = generateSequence(containerOf(id)) { containerOf(it) }.toList()
+        fun containersOf(id: String, otherId: String): List<String> {
+            val host = nodeLayouts[id]?.borderHostId
+            val inward = null != host && (otherId == host || host in ancestors(otherId))
+            return if (inward) listOf(host) + ancestors(host) else ancestors(id)
+        }
+        return endpoints.keys.sorted().mapNotNull { edgeId ->
+            val (s, t) = endpoints.getValue(edgeId)
+            edgeContainerId(s, t, ::containersOf)?.takeIf { it in graphLayouts }?.let { edgeId to it }
+        }.toMap()
+    }
+
+    /** Where an expanded container's child area is, as insets from its border (left, top, right, bottom); null for other nodes. */
+    private fun childAreaInsetsOf(
+        n: CompoundNodeLayout,
+        graphLayouts: Map<String, CompoundGraphLayout>,
+        containerMetricsByNodeId: Map<String, ContainerChildHostMetrics>
+    ): List<Double>? = graphLayouts[n.nodeId]?.let { g ->
+        val left = g.globalOffsetX - g.centringX - n.globalX
+        val top = g.globalOffsetY - g.shiftY - n.globalY
+        val m = containerMetricsByNodeId[n.nodeId]
+        listOf(left, top, m?.insetRight ?: left, m?.insetBottom ?: left)
+    }
+
+    /**
+     * What the layout must change so that the MIDDLE labels of its edges, of [sizes], fit on their lines (see
+     * [middleLabelGrowth]): the size of each container whose child area is too small for one, and, where nodes (or
+     * too short segments) leave a label no room, a wider gap between the nodes of the graph level holding the edge
+     * and of the levels between it and the edge's ends, as wide as the label's larger side plus [MIDDLE_LABEL_ROOM_GAP]
+     * each side. A gap is only asked for when it is wider than in [gaps] (the gaps used already), and not for a
+     * tessellated level, whose cells touch.
+     */
+    private fun middleLabelDemand(result: CompoundLayoutResult, sizes: Map<String, GraphSize>, gaps: Map<String, Double>): LabelRoomDemand {
+        if (sizes.isEmpty()) return LabelRoomDemand()
+        val nodes = result.nodeLayoutsById.values.sortedBy { it.nodeId }
+        val portLabels = result.portLabelBoundsById.keys.sorted().map { result.portLabelBoundsById.getValue(it) }
+            .map { OrthogonalEdgeRouter.Rect(it.left, it.top, it.right, it.bottom) }
+        val growthById = mutableMapOf<String, GraphSize>()
+        val gapById = mutableMapOf<String, Double>()
+        val containerIds = edgeContainerIds(result.edgeEndpointsByEdgeId.filterKeys { it in sizes }, result.nodeLayoutsById, result.graphLayoutsById)
+        sizes.keys.sorted().forEach { edgeId ->
+            val route = result.edgeRoutesByEdgeId[edgeId]?.takeIf { 2 <= it.size } ?: return@forEach
+            val size = sizes.getValue(edgeId)
+            val containerId = containerIds[edgeId]
+            val blockers = labelBlockers(result, containerId, nodes) + portLabels
+            val area = result.edgeAreaByEdgeId[edgeId]?.let { OrthogonalEdgeRouter.Rect(it.left, it.top, it.right, it.bottom) }
+            if (middleLabelFits(route, size, area, blockers, MIDDLE_LABEL_ROOM_GAP)) return@forEach
+            val growth = area?.let { middleLabelGrowth(route, size, it, blockers, MIDDLE_LABEL_ROOM_GAP) }
+            if (null != growth && null != containerId) {
+                val n = result.nodeLayoutsById.getValue(containerId)
+                growthById.raise(containerId, GraphSize(n.width + growth.width, n.height + growth.height))
+            } else if (!middleLabelFits(route, size, null, blockers, MIDDLE_LABEL_ROOM_GAP)) {
+                // Nodes (or too short segments) leave it no room: the levels it runs in spread their nodes.
+                val gap = max(size.width, size.height) + 2.0 * MIDDLE_LABEL_ROOM_GAP
+                gapLevels(result, edgeId, containerId ?: result.graphId, gap, gaps)
+                    .forEach { graphId -> gapById[graphId] = max(gap, gapById[graphId] ?: 0.0) }
+            }
+        }
+        return LabelRoomDemand(growthById, gapById)
+    }
+
+    /** The [levelsOf] [edgeId] that are not tessellated and whose gap, in [gaps], is narrower than [gap]. */
+    private fun gapLevels(result: CompoundLayoutResult, edgeId: String, holding: String, gap: Double, gaps: Map<String, Double>): List<String> =
+        levelsOf(result, edgeId, holding).filter { TessellateChildLayout != result.graphLayoutsById[it]?.childLayout && gap > (gaps[it] ?: 0.0) }
+
+    /** The boxes of [nodes] that a label of an edge held by [containerId] must keep clear of: all but that container and its ancestors. */
+    private fun labelBlockers(result: CompoundLayoutResult, containerId: String?, nodes: List<CompoundNodeLayout>): List<OrthogonalEdgeRouter.Rect> {
+        val holders = generateSequence(containerId) { id ->
+            result.nodeLayoutsById[id]?.let { result.graphLayoutsById[it.ownerGraphId]?.containerNodeId }
+        }.toSet()
+        return nodes.filter { it.nodeId !in holders }.map { n -> OrthogonalEdgeRouter.Rect(n.globalX, n.globalY, n.globalX + n.width, n.globalY + n.height) }
+    }
+
+    /** Puts [size] for [id], or the larger of it and the size there already, side by side. */
+    private fun MutableMap<String, GraphSize>.raise(id: String, size: GraphSize) {
+        val old = this[id]
+        this[id] = if (null == old) size else GraphSize(max(old.width, size.width), max(old.height, size.height))
+    }
+
+    /**
+     * The graph levels [edgeId] runs in: [holding] (the level that holds it) and the levels between it and the edge's
+     * ends (an edge into a nested container runs among their nodes too).
+     */
+    private fun levelsOf(result: CompoundLayoutResult, edgeId: String, holding: String): List<String> {
+        val (source, target) = result.edgeEndpointsByEdgeId.getValue(edgeId)
+        return (
+            listOf(source, target).flatMap { end ->
+                generateSequence(result.nodeLayoutsById[end]?.ownerGraphId) { g -> result.graphLayoutsById[g]?.parentGraphId }
+                    .takeWhile { it != holding }.toList()
+            } + holding
+            ).distinct()
     }
 
     /** [sizes] with each size in [minimums] as a minimum. */
@@ -386,8 +528,11 @@ class CompoundLayoutEngine(
         /** False for a pass whose edge routes are not used: RECTILINEAR and BUS edges are then not routed. */
         routeEdges: Boolean = true,
         edgeEndLabelSizesById: Map<String, EdgeEndLabelSizes> = emptyMap(),
+        edgeMiddleLabelSizesById: Map<String, GraphSize> = emptyMap(),
         /** The smallest box of nodes and ports that grew in an earlier pass to hold their inside ports and labels. */
-        minBoxSizesById: Map<String, GraphSize> = emptyMap()
+        minBoxSizesById: Map<String, GraphSize> = emptyMap(),
+        /** The smallest gap between nodes of graph levels that widened it for MIDDLE labels in an earlier pass. */
+        minimumGapByGraphId: Map<String, Double> = emptyMap()
     ): CompoundLayoutResult {
         val initialChildLayout = state.root.childLayout ?: config.defaultChildLayout
         val borderSizesById = mutableMapOf<String, GraphSize>()
@@ -407,6 +552,7 @@ class CompoundLayoutEngine(
             containerMetricsByNodeId = containerMetricsByNodeId,
             leafSizesByNodeId = leafSizesByNodeId,
             minBoxSizesById = minBoxSizesById,
+            minimumGapByGraphId = minimumGapByGraphId,
             portLabelSizesById = portLabelSizesById,
             knownBorderSides = knownBorderSides,
             borderSizesById = borderSizesById,
@@ -490,7 +636,8 @@ class CompoundLayoutEngine(
                         sourceEndLength = content?.startSymbol?.lengthAlong() ?: 0.0,
                         targetEndLength = content?.endSymbol?.lengthAlong() ?: 0.0,
                         sourceLabelSize = edgeEndLabelSizesById[edgeId]?.start,
-                        targetLabelSize = edgeEndLabelSizesById[edgeId]?.end
+                        targetLabelSize = edgeEndLabelSizesById[edgeId]?.end,
+                        middleLabelSize = edgeMiddleLabelSizesById[edgeId]
                     )
                 )
                 return@forEach
@@ -526,12 +673,7 @@ class CompoundLayoutEngine(
                     width = n.width,
                     height = n.height,
                     containerId = graphLayouts[n.ownerGraphId]?.containerNodeId,
-                    childAreaInsets = graphLayouts[n.nodeId]?.let { g ->
-                        val left = g.globalOffsetX - g.centringX - n.globalX
-                        val top = g.globalOffsetY - g.shiftY - n.globalY
-                        val m = containerMetricsByNodeId[n.nodeId]
-                        listOf(left, top, m?.insetRight ?: left, m?.insetBottom ?: left)
-                    } ?: listOf(0.0, 0.0, 0.0, 0.0),
+                    childAreaInsets = childAreaInsetsOf(n, graphLayouts, containerMetricsByNodeId) ?: listOf(0.0, 0.0, 0.0, 0.0),
                     borderHostId = n.borderHostId,
                     borderSide = n.borderSide,
                     borderLine = borderLineOf(n, nodeLayouts, index.outlineById)
@@ -633,7 +775,8 @@ class CompoundLayoutEngine(
             edgeEndAnchorsByEdgeId = anchorsByEdgeId,
             edgeBuses = edgeBuses,
             portLabelBoundsById = portLabelBounds,
-            edgeEndsOnEdgesByEdgeId = endsOnEdges
+            edgeEndsOnEdgesByEdgeId = endsOnEdges,
+            edgeAreaByEdgeId = edgeAreas(resolvedEdgeEndpointsById, nodeLayouts, graphLayouts, containerMetricsByNodeId)
         )
     }
 
@@ -952,6 +1095,8 @@ class CompoundLayoutEngine(
         leafSizesByNodeId: Map<String, GraphSize>,
         /** The smallest box of nodes and ports that grew in an earlier pass (see [sizesToHoldInsideItems]). */
         minBoxSizesById: Map<String, GraphSize>,
+        /** The smallest gap between nodes, by graph level, for levels that widened it for MIDDLE labels. */
+        minimumGapByGraphId: Map<String, Double>,
         portLabelSizesById: Map<String, GraphSize>,
         knownBorderSides: Map<String, BorderSide>,
         /** Collects the size of every port, for placing them after the layout. */
@@ -978,6 +1123,7 @@ class CompoundLayoutEngine(
                     containerMetricsByNodeId = containerMetricsByNodeId,
                     leafSizesByNodeId = leafSizesByNodeId,
                     minBoxSizesById = minBoxSizesById,
+                    minimumGapByGraphId = minimumGapByGraphId,
                     portLabelSizesById = portLabelSizesById,
                     knownBorderSides = knownBorderSides,
                     borderSizesById = borderSizesById,
@@ -1083,7 +1229,10 @@ class CompoundLayoutEngine(
         val nodeSizesById = nodes.associate { node ->
             val inner = hostInnerInsetsById[node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
             val (w, h) = ownSizesById.getValue(node.id).let { (w, h) -> (w + inner[0] + inner[2]) to (h + inner[1] + inner[3]) }
-            val min = hostMinSizeById[node.id] ?: GraphSize(0.0, 0.0)
+            // A container may also have grown for the MIDDLE labels of its edges (see sizesForMiddleLabels).
+            val min = (hostMinSizeById[node.id] ?: GraphSize(0.0, 0.0)).let { m ->
+                minBoxSizesById[node.id]?.takeIf { node.id in childPlansById }?.let { g -> GraphSize(max(m.width, g.width), max(m.height, g.height)) } ?: m
+            }
             val insets = hostInsetsById[node.id] ?: listOf(0.0, 0.0, 0.0, 0.0)
             node.id to GraphSize(max(w, min.width) + insets[0] + insets[2], max(h, min.height) + insets[1] + insets[3])
         }
@@ -1176,7 +1325,7 @@ class CompoundLayoutEngine(
                 horizontalPullById = pullById,
                 previousBoundsById = previousByGraphId[graph.id].orEmpty().filterKeys { it in graph.nodes },
                 edgeAttachments = attachments,
-                minimumGap = config.edgeRouter.margin
+                minimumGap = max(config.edgeRouter.margin, minimumGapByGraphId[graph.id] ?: 0.0)
             )
         )
 

@@ -31,7 +31,12 @@ data class CompoundGraphLayoutOptions(
      * for these labels where a node side allows (see [CompoundLayoutEngine.layout]'s `edgeEndLabelSizesById`).
      */
     val endLabelWithoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.OVERLAP_EDGES,
-    /** Where MIDDLE labels of edges go: on the line (the default) or beside it at its middle. */
+    /**
+     * Where MIDDLE labels of edges go: on the line (the default) or beside it at its middle. On the line, the view passes
+     * the labels' measured sizes to the layout, which keeps room for each on its edge, clear of the nodes and inside
+     * the container holding the edge (see [CompoundLayoutEngine.layout]'s `edgeMiddleLabelSizesById`). Every label of
+     * an edge held by a container stays inside that container's child area ([CompoundLayoutResult.edgeAreaByEdgeId]).
+     */
     val middleLabelPlacement: EdgeLabelPlacement = EdgeLabelPlacement.ON_LINE,
     /**
      * For [EdgeRouting.DIRECT]: space left between each end of an edge and the drawn border of its node,

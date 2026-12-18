@@ -211,6 +211,8 @@ internal fun interpolateLayouts(
             edgeBuses = buses,
             portLabelBoundsById = labels,
             edgeEndsOnEdgesByEdgeId = endsOnEdges,
+            // The containers are between their old and new places: labels are not kept inside either.
+            edgeAreaByEdgeId = emptyMap(),
         ),
         nodeAlpha = nodeAlpha,
         edgeAlpha = edgeAlpha,

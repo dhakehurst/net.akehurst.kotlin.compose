@@ -64,7 +64,12 @@ internal class ConformanceInstance(
     /** How the view places the START and END edge labels; beside their line they get room in the layout. */
     val endLabelPlacement: EdgeLabelPlacement = EdgeLabelPlacement.ON_LINE,
     /** The sizes of the START and END edge labels, as the view measures them. */
-    val endLabelSizesById: Map<String, EdgeEndLabelSizes> = emptyMap()
+    val endLabelSizesById: Map<String, EdgeEndLabelSizes> = emptyMap(),
+    /**
+     * The sizes of the MIDDLE edge labels, as the view measures them and passes them to the engine (they go on their
+     * line, the view's default; self loops are left out, as the view does).
+     */
+    val edgeMiddleLabelSizesById: Map<String, GraphSize> = emptyMap()
 ) {
     /** The end label sizes the view passes to the engine: only those of labels beside their line. */
     val edgeEndLabelSizesById: Map<String, EdgeEndLabelSizes>
@@ -75,7 +80,8 @@ internal class ConformanceInstance(
         state,
         portLabelSizesById = portLabelSizesById,
         previous = previous,
-        edgeEndLabelSizesById = edgeEndLabelSizesById
+        edgeEndLabelSizesById = edgeEndLabelSizesById,
+        edgeMiddleLabelSizesById = edgeMiddleLabelSizesById
     )
 
     /** Lays the instance out and reads the result. */
@@ -133,6 +139,7 @@ internal object GraphGenerator {
         val portIdsByNode = mutableMapOf<String, MutableList<String>>()
         val portLabelSizes = mutableMapOf<String, GraphSize>()
         val endLabelSizes = mutableMapOf<String, EdgeEndLabelSizes>()
+        val middleLabelSizes = mutableMapOf<String, GraphSize>()
         var nodeCount = 0
         var portCount = 0
 
@@ -147,10 +154,13 @@ internal object GraphGenerator {
             // The view measures port labels from their content: a box of the size the engine is given.
             portLabelSizes.forEach { (portId, size) -> state.addPortLabelContent(portId) { Box(Modifier.size(size.width.dp, size.height.dp)) } }
             val endLabelPlacement = if (labelRandom.nextBoolean()) EdgeLabelPlacement.BESIDE_LINE else EdgeLabelPlacement.ON_LINE
+            fun edgesOf(g: GraphLayoutCompoundGraph): List<GraphLayoutCompoundEdge> = g.edges.values + g.children.values.flatMap(::edgesOf)
+            val selfLoops = edgesOf(root).filter { it.sourceId == it.targetId }.map { it.id }.toSet()
             return ConformanceInstance(
                 id, state, portLabelSizes.toMap(),
                 endLabelPlacement = endLabelPlacement,
-                endLabelSizesById = endLabelSizes.toMap()
+                endLabelSizesById = endLabelSizes.toMap(),
+                edgeMiddleLabelSizesById = middleLabelSizes.filterKeys { it !in selfLoops }
             )
         }
 
@@ -312,7 +322,7 @@ internal object GraphGenerator {
 
         /**
          * Labels of fixed sizes for edge [edgeId], from [labelRandom]: each of START, MIDDLE and END with chance 0.2,
-         * a box 20-80 by 10-20 dp. The START and END sizes are recorded for the engine.
+         * a box 20-80 by 10-20 dp. The sizes are recorded for the engine.
          */
         fun randomTexts(edgeId: String): List<GraphLayoutEdgeText> {
             val texts = mutableListOf<GraphLayoutEdgeText>()
@@ -329,7 +339,7 @@ internal object GraphGenerator {
                     sizes = when (position) {
                         EdgeContentPosition.START -> sizes.copy(start = size)
                         EdgeContentPosition.END -> sizes.copy(end = size)
-                        EdgeContentPosition.MIDDLE -> sizes
+                        EdgeContentPosition.MIDDLE -> sizes.also { middleLabelSizes[edgeId] = size }
                     }
                 }
             }
