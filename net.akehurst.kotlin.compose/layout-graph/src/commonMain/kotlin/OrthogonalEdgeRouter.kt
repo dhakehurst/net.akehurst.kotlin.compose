@@ -219,7 +219,7 @@ class OrthogonalEdgeRouter(
         ends.clearFixedEnds(jobs, routes, scratch, keepOutById, pollsById)
         val placedLoops = selfLoopRoutes(nodes, loops.filter { it.sourceId in graph.rectById }, jobs.map { it.edge }, routes, fixed, keepOutById)
         routes.putAll(placedLoops)
-        val spreader = RouteSpreader(edgeSpacing, endSymbolGap)
+        val spreader = RouteSpreader(edgeSpacing, endSymbolGap, minEndLength = margin / 2.0)
         val spread = spreader.spreadEnds(spreader.nudge(routes, keepOutById), edges, graph.rectById, keepOutById)
         // A self loop that spreading has bent out of shape keeps the route it was placed with; so does every edge
         // between a port and its owner (spreading only moves the other routes clear of it).
@@ -611,7 +611,13 @@ class OrthogonalEdgeRouter(
         /** Fixed lines: running along one costs as much as running along a container's border band. */
         along: FixedIndex = FixedIndex.NONE,
         /** How far the route must keep from the [obstacles]. */
-        clearance: Double = margin
+        clearance: Double = margin,
+        /**
+         * Whether the route may also turn at the end point, a margin out from the target, instead of coming in
+         * straight from further out. Used only when no route comes in straight, for example where the end point
+         * lies on the edge of [confine] (a node next to its container's border).
+         */
+        turnAtEnd: Boolean = false
     ): List<GraphPoint> {
         val inflated = obstacles.map { it.inflate(clearance) }
         val xs = mutableSetOf<Double>()
@@ -665,9 +671,9 @@ class OrthogonalEdgeRouter(
         val yMid = DoubleArray(max(0, yList.size - 1)) { (yList[it] + yList[it + 1]) / 2.0 }
         val xArr = xList.toDoubleArray()
         val yArr = yList.toDoubleArray()
-        val pointInObstacle = insideAnyObstacle(inflated, xArr, yArr)
-        val hMidInObstacle = insideAnyObstacle(inflated, xMid, yArr) // (x_i + x_i+1) / 2, y_j
-        val vMidInObstacle = insideAnyObstacle(inflated, xArr, yMid) // x_i, (y_j + y_j+1) / 2
+        val pointInObstacle = insideAnyObstacle(inflated, xArr, yArr, eps)
+        val hMidInObstacle = insideAnyObstacle(inflated, xMid, yArr, eps) // (x_i + x_i+1) / 2, y_j
+        val vMidInObstacle = insideAnyObstacle(inflated, xArr, yMid, eps) // x_i, (y_j + y_j+1) / 2
         fun blockedGridPoint(xi: Int, yi: Int) = outsideConfine(xArr[xi], yArr[yi]) || pointInObstacle[xi * yArr.size + yi]
         fun blockedSegment(xi1: Int, yi1: Int, xi2: Int, yi2: Int): Boolean {
             val midBlocked = if (yi1 == yi2) {
@@ -755,6 +761,17 @@ class OrthogonalEdgeRouter(
             set(s, 0.0, -1)
             queue.add(h(sx, sy) + hBends(sx, sy, d), 0.0, s)
         }
+        // With turnAtEnd: reaching the end point across arrivalDir, then turning into the target there.
+        fun arriveByTurning(from: Int, nd: Int, cost: Double) {
+            val arrival = arrivalDir ?: return
+            if (nd == arrival || nd == (arrival + 2) % 4 || tooShortBend(ex, ey, nd, arrival)) return
+            val fin = (tx * ny + ty) * 4 + arrival
+            val fc = cost + bendCost
+            if (fc + eps < dist(fin)) {
+                set(fin, fc, from)
+                queue.add(fc, fc, fin)
+            }
+        }
         var end = -1
         var gaveUp = false
         scratch.polls = 0
@@ -807,17 +824,23 @@ class OrthogonalEdgeRouter(
                     set(next, nc, state)
                     queue.add(nc + h(nxi, nyi) + hBends(nxi, nyi, nd), nc, next)
                 }
+                if (turnAtEnd && nxi == tx && nyi == ty) arriveByTurning(state, nd, nc)
             }
         }
         if (end < 0) {
-            // Over the search limit: no route. No free path keeping the margin: search again only keeping out of the
-            // nodes (I4); with no path even then, fall back to a single bend.
+            // Over the search limit: no route. No path coming straight into the target: search again letting it turn
+            // at the end point. No free path keeping the margin: search again only keeping out of the nodes (I4);
+            // with no path even then, fall back to a single bend.
             val fallback = listOf(startPoint, GraphPoint(endPoint.x, startPoint.y), endPoint)
             return when {
                 gaveUp -> emptyList()
+                !turnAtEnd && null != targetDir && !unreachable -> findPath(
+                    source, target, obstacles, bands, nested, sourceDir, targetDir, confine, scratch, sourceAt, targetAt,
+                    sourceLength, targetLength, crossings, along, clearance, turnAtEnd = true
+                )
                 eps < clearance -> findPath(
                     source, target, obstacles, bands, nested, sourceDir, targetDir, confine, scratch, sourceAt, targetAt,
-                    sourceLength, targetLength, crossings, along, clearance = 0.0
+                    sourceLength, targetLength, crossings, along, clearance = 0.0, turnAtEnd = turnAtEnd
                 )
                 else -> clipEnds(fallback, source, target, sourceDir, targetDir, sourceAt, targetAt, nested)
             }
@@ -830,53 +853,6 @@ class OrthogonalEdgeRouter(
         }
         points.reverse()
         return clipEnds(simplify(points), source, target, sourceDir, targetDir, sourceAt, targetAt, nested)
-    }
-
-    /**
-     * For each (x, y) with x from [xs] and y from [ys] (both ascending), whether it is strictly inside
-     * (by more than eps) any of [rects]; indexed x * ys.size + y. Uses a 2D difference array, so each
-     * rectangle costs two binary searches per axis.
-     */
-    private fun insideAnyObstacle(rects: List<Rect>, xs: DoubleArray, ys: DoubleArray): BooleanArray {
-        val nx = xs.size
-        val ny = ys.size
-        if (nx == 0 || ny == 0) return BooleanArray(0)
-        val diff = IntArray((nx + 1) * (ny + 1))
-        val w = ny + 1
-        rects.forEach { r ->
-            val x0 = firstIndex(xs) { it > r.left + eps }
-            val x1 = firstIndex(xs) { it >= r.right - eps } // exclusive
-            val y0 = firstIndex(ys) { it > r.top + eps }
-            val y1 = firstIndex(ys) { it >= r.bottom - eps }
-            if (x0 < x1 && y0 < y1) {
-                diff[x0 * w + y0]++
-                diff[x0 * w + y1]--
-                diff[x1 * w + y0]--
-                diff[x1 * w + y1]++
-            }
-        }
-        val result = BooleanArray(nx * ny)
-        val acc = IntArray((nx + 1) * (ny + 1))
-        for (i in 0 until nx) for (j in 0 until ny) {
-            val v = diff[i * w + j] +
-                (if (i > 0) acc[(i - 1) * w + j] else 0) +
-                (if (j > 0) acc[i * w + j - 1] else 0) -
-                (if (i > 0 && j > 0) acc[(i - 1) * w + j - 1] else 0)
-            acc[i * w + j] = v
-            result[i * ny + j] = v > 0
-        }
-        return result
-    }
-
-    /** The first index in ascending [values] where [predicate] holds (it must stay true after), or values.size. */
-    private inline fun firstIndex(values: DoubleArray, predicate: (Double) -> Boolean): Int {
-        var lo = 0
-        var hi = values.size
-        while (lo < hi) {
-            val mid = (lo + hi) ushr 1
-            if (predicate(values[mid])) hi = mid else lo = mid + 1
-        }
-        return lo
     }
 
     private fun offCentreInside(r: Rect, x1: Double, y1: Double, x2: Double, y2: Double): Boolean {
@@ -973,6 +949,55 @@ class OrthogonalEdgeRouter(
             else -> GraphPoint(inside.x, if (dy > 0) r.bottom else r.top)
         }
     }
+}
+
+/**
+ * For each (x, y) with x from [xs] and y from [ys] (both ascending), whether it is strictly inside
+ * (by more than [eps]) any of [rects]; indexed x * ys.size + y. Uses a 2D difference array, so each
+ * rectangle costs two binary searches per axis.
+ */
+private fun insideAnyObstacle(rects: List<OrthogonalEdgeRouter.Rect>, xs: DoubleArray, ys: DoubleArray, eps: Double): BooleanArray {
+    val nx = xs.size
+    val ny = ys.size
+    if (0 == nx || 0 == ny) return BooleanArray(0)
+    val diff = IntArray((nx + 1) * (ny + 1))
+    val w = ny + 1
+    rects.forEach { r ->
+        val x0 = firstIndex(xs) { it > r.left + eps }
+        val x1 = firstIndex(xs) { it >= r.right - eps } // exclusive
+        val y0 = firstIndex(ys) { it > r.top + eps }
+        val y1 = firstIndex(ys) { it >= r.bottom - eps }
+        if (x0 < x1 && y0 < y1) {
+            diff[x0 * w + y0]++
+            diff[x0 * w + y1]--
+            diff[x1 * w + y0]--
+            diff[x1 * w + y1]++
+        }
+    }
+    val result = BooleanArray(nx * ny)
+    val acc = IntArray((nx + 1) * (ny + 1))
+    for (i in 0 until nx) {
+        for (j in 0 until ny) {
+            val v = diff[i * w + j] +
+                (if (0 < i) acc[(i - 1) * w + j] else 0) +
+                (if (0 < j) acc[i * w + j - 1] else 0) -
+                (if (0 < i && 0 < j) acc[(i - 1) * w + j - 1] else 0)
+            acc[i * w + j] = v
+            result[i * ny + j] = 0 < v
+        }
+    }
+    return result
+}
+
+/** The first index in ascending [values] where [predicate] holds (it must stay true after), or values.size. */
+private inline fun firstIndex(values: DoubleArray, predicate: (Double) -> Boolean): Int {
+    var lo = 0
+    var hi = values.size
+    while (lo < hi) {
+        val mid = (lo + hi) ushr 1
+        if (predicate(values[mid])) hi = mid else lo = mid + 1
+    }
+    return lo
 }
 
 /**
