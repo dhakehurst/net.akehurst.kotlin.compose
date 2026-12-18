@@ -57,6 +57,13 @@ LadderModel(
 - `addGroupPartLabel(partId) { ... }`: optional label at the top left of a part (for example a condition).
 - `addFrameLabel { ... }`: optional. Draws a frame round the whole diagram, rail headers included, with this label in a tab at its top left
   (the same cut-corner tab as a group). The frame, its tab and free rung ends count towards the diagram's size. Set `frameLabel = null` to remove it.
+- `addFrameInfo(corner) { ... }`: optional information tab in a corner of the frame, `LadderFrameCorner.TOP_RIGHT`, `BOTTOM_LEFT` or
+  `BOTTOM_RIGHT` (as in a framed view, for example the diagram's kind, version or status). Drawn only when the frame is. Each tab is the
+  name tab mirrored, so its cut corner points into the frame: top right has lines on its left and bottom and its lower left corner cut;
+  bottom left has lines on its top and right and its upper right corner cut; bottom right has lines on its top and left and its upper left
+  corner cut. The frame is at least as wide as the name tab plus the top right tab, and as the two bottom tabs; the rail headers start
+  below the taller top tab, and the frame grows at the bottom by the taller bottom tab, so rungs to the frame never end in a tab.
+  `LadderFrameLayout.info` holds each tab's rectangle and where its content goes. Remove a tab from `frameInfoByCorner` to take it away.
 
 Missing content is shown as a red placeholder, except part labels.
 

@@ -83,6 +83,8 @@ data class LadderMeasuredSizes(
     val groupPartLabels: Map<String, LadderSize> = emptyMap(),
     /** The label of the diagram frame. Null when there is no frame. */
     val frameLabel: LadderSize? = null,
+    /** The content of each information tab of the frame, by corner. Ignored when there is no frame. */
+    val frameInfo: Map<LadderFrameCorner, LadderSize> = emptyMap(),
 )
 
 /** Where the layout put a rail, in dp. */
@@ -151,6 +153,20 @@ data class LadderGroupLayout(
     val parts: List<LadderGroupPartLayout>,
 )
 
+/** Where the layout put an information tab of the diagram frame, in dp. */
+data class LadderFrameInfoLayout(
+    /** The tab, in its corner of the frame, with its corner nearest the inside of the frame cut off. */
+    val tab: LadderRect,
+    /** Where the tab's content goes, inside [tab]. */
+    val label: LadderRect,
+) {
+    /** This tab with every coordinate multiplied by [f]. */
+    fun scaledBy(f: Double) = LadderFrameInfoLayout(tab.scaledBy(f), label.scaledBy(f))
+
+    /** This tab moved by [dx] and [dy]. */
+    fun translated(dx: Double, dy: Double) = LadderFrameInfoLayout(tab.translated(dx, dy), label.translated(dx, dy))
+}
+
 /** Where the layout put the diagram frame, in dp. */
 data class LadderFrameLayout(
     /** The frame's rectangle, round everything else. */
@@ -159,12 +175,15 @@ data class LadderFrameLayout(
     val tab: LadderRect,
     /** Where the frame's label goes, inside [tab]. */
     val label: LadderRect,
+    /** The information tabs, by corner: only the corners that have one. */
+    val info: Map<LadderFrameCorner, LadderFrameInfoLayout> = emptyMap(),
 ) {
     /** This frame with every coordinate multiplied by [f]. */
-    fun scaledBy(f: Double) = LadderFrameLayout(rect.scaledBy(f), tab.scaledBy(f), label.scaledBy(f))
+    fun scaledBy(f: Double) = LadderFrameLayout(rect.scaledBy(f), tab.scaledBy(f), label.scaledBy(f), info.mapValues { it.value.scaledBy(f) })
 
     /** This frame moved by [dx] and [dy]. */
-    fun translated(dx: Double, dy: Double) = LadderFrameLayout(rect.translated(dx, dy), tab.translated(dx, dy), label.translated(dx, dy))
+    fun translated(dx: Double, dy: Double) =
+        LadderFrameLayout(rect.translated(dx, dy), tab.translated(dx, dy), label.translated(dx, dy), info.mapValues { it.value.translated(dx, dy) })
 }
 
 /** The laid out diagram. Its top left corner is at (0, 0). */
@@ -213,8 +232,8 @@ class LadderLayoutEngine(
 
     /**
      * Lays out [model] with the measured [sizes] of the caller's content; a frame is drawn round it when
-     * [LadderMeasuredSizes.frameLabel] is given. Unknown rails, unknown groups and other problems that
-     * [LadderModel.validate] reports are skipped; the rest is drawn.
+     * [LadderMeasuredSizes.frameLabel] is given, with an information tab in each corner of [LadderMeasuredSizes.frameInfo].
+     * Unknown rails, unknown groups and other problems that [LadderModel.validate] reports are skipped; the rest is drawn.
      */
     fun layout(model: LadderModel, sizes: LadderMeasuredSizes = LadderMeasuredSizes()): LadderLayoutResult {
         val c = config
@@ -462,13 +481,34 @@ class LadderLayoutEngine(
             }
         }
         val frame = sizes.frameLabel?.let { label ->
-            val tabSize = LadderSize(label.width + 2 * c.tabPadding + c.tabCorner, label.height + 2 * c.tabPadding)
-            boundaryRight = max(boundaryRight, boundaryLeft + tabSize.width)
-            val top = contentTop - c.framePadding - tabSize.height
+            fun tabSizeOf(content: LadderSize) = LadderSize(content.width + 2 * c.tabPadding + c.tabCorner, content.height + 2 * c.tabPadding)
+            val tabSize = tabSizeOf(label)
+            val infoTabSizes = sizes.frameInfo.mapValues { tabSizeOf(it.value) }
+            fun infoWidth(corner: LadderFrameCorner) = infoTabSizes[corner]?.width ?: 0.0
+            fun infoHeight(corner: LadderFrameCorner) = infoTabSizes[corner]?.height ?: 0.0
+            // Wide enough for the tabs along the top, and for those along the bottom.
+            boundaryRight = max(boundaryRight, boundaryLeft + tabSize.width + infoWidth(LadderFrameCorner.TOP_RIGHT))
+            boundaryRight = max(boundaryRight, boundaryLeft + infoWidth(LadderFrameCorner.BOTTOM_LEFT) + infoWidth(LadderFrameCorner.BOTTOM_RIGHT))
+            // Everything inside starts below the taller top tab and ends above the taller bottom tab,
+            // so rungs to the frame, which are between the rail headers and the end of the rail lines, never end in a tab.
+            val top = contentTop - c.framePadding - max(tabSize.height, infoHeight(LadderFrameCorner.TOP_RIGHT))
+            val bottom = contentBottom + c.framePadding + max(infoHeight(LadderFrameCorner.BOTTOM_LEFT), infoHeight(LadderFrameCorner.BOTTOM_RIGHT))
+            val info = sizes.frameInfo.mapValues { (corner, content) ->
+                val s = infoTabSizes.getValue(corner)
+                val tabLeft = if (LadderFrameCorner.BOTTOM_LEFT == corner) boundaryLeft else boundaryRight - s.width
+                val tabTop = if (LadderFrameCorner.TOP_RIGHT == corner) top else bottom - s.height
+                // The content is on the side away from the cut corner, which points into the frame.
+                val labelLeft = if (LadderFrameCorner.BOTTOM_LEFT == corner) tabLeft + c.tabPadding else tabLeft + s.width - c.tabPadding - content.width
+                LadderFrameInfoLayout(
+                    tab = LadderRect(tabLeft, tabTop, tabLeft + s.width, tabTop + s.height),
+                    label = LadderRect(labelLeft, tabTop + c.tabPadding, labelLeft + content.width, tabTop + c.tabPadding + content.height),
+                )
+            }
             LadderFrameLayout(
-                rect = LadderRect(boundaryLeft, top, boundaryRight, contentBottom + c.framePadding),
+                rect = LadderRect(boundaryLeft, top, boundaryRight, bottom),
                 tab = LadderRect(boundaryLeft, top, boundaryLeft + tabSize.width, top + tabSize.height),
                 label = LadderRect(boundaryLeft, top, boundaryLeft + label.width, top + label.height).translated(c.tabPadding, c.tabPadding),
+                info = info,
             )
         }
         val laidOutFrameRungs = frameRungs.associate { r ->
