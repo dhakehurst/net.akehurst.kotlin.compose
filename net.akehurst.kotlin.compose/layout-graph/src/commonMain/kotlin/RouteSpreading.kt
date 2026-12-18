@@ -306,7 +306,7 @@ private fun endsLongEnough(keepOut: KeepOut, before: List<GraphPoint>, after: Li
  * but no other), keeps its ends on its nodes, keeps its first and last segment long enough for the end symbols
  * ([KeepOut.sourceEndLength], [KeepOut.targetEndLength]) and stays in its confining container.
  */
-private fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>, from: Int, to: Int): Boolean {
+internal fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>, from: Int, to: Int): Boolean {
     val first = max(0, from)
     val last = min(after.size - 2, to)
     fun crossed(pts: List<GraphPoint>) = (first..last).flatMap { j -> keepOut.rects.filter { it.crossedBy(pts[j], pts[j + 1], EPS) } }.toSet()

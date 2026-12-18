@@ -68,6 +68,8 @@ private data class LayoutInputs(
     val edgeEndSymbols: Map<String, GraphLayoutEdgeContent> = emptyMap(),
     /** The measured sizes (dp) of START and END labels beside their line: the layout makes room for them. */
     val edgeEndLabelSizes: Map<String, EdgeEndLabelSizes> = emptyMap(),
+    /** The measured sizes (dp) of MIDDLE labels on their line: the layout makes room for them. */
+    val edgeMiddleLabelSizes: Map<String, GraphSize> = emptyMap(),
 )
 
 /**
@@ -238,9 +240,11 @@ private fun CompoundGraphLayoutViewContent(
     var hoveredLabelEdgeId by remember(state.id) { mutableStateOf<String?>(null) }
     // Kept across changes to the graph, like the port label sizes; only edges still in the graph are passed on.
     var measuredEndLabelSizes by remember(state.id) { mutableStateOf<Map<String, EdgeEndLabelSizes>>(emptyMap()) }
+    var measuredMiddleLabelSizes by remember(state.id) { mutableStateOf<Map<String, GraphSize>>(emptyMap()) }
     val layoutInputs = LayoutInputs(
         model, state.routing, measuredContainerMetrics, measuredContentSizes, density, portLabelSizes, edgeEndSymbols,
-        if (EdgeLabelPlacement.BESIDE_LINE == endLabelPlacement) measuredEndLabelSizes else emptyMap()
+        if (EdgeLabelPlacement.BESIDE_LINE == endLabelPlacement) measuredEndLabelSizes else emptyMap(),
+        if (EdgeLabelPlacement.ON_LINE == middleLabelPlacement) measuredMiddleLabelSizes else emptyMap()
     )
     var computedLayout by remember(state.id) { mutableStateOf<Pair<LayoutInputs, CompoundLayoutResult>?>(null) }
     // The exception of the latest layout, when it failed; null once a layout succeeds.
@@ -272,7 +276,8 @@ private fun CompoundGraphLayoutViewContent(
                     layoutInputs.contentSizes.mapValues { (_, size) -> GraphSize(ceilDp(size.width * pxToDp), ceilDp(size.height * pxToDp)) },
                     previous?.scaledBy(pxToDp),
                     layoutInputs.portLabelSizes.mapValues { (_, size) -> GraphSize(ceilDp(size.width * pxToDp), ceilDp(size.height * pxToDp)) },
-                    layoutInputs.edgeEndLabelSizes
+                    layoutInputs.edgeEndLabelSizes,
+                    layoutInputs.edgeMiddleLabelSizes
                 ).scaledBy(density.toDouble())
             }
         } catch (e: CancellationException) {
@@ -458,6 +463,13 @@ private fun CompoundGraphLayoutViewContent(
             // Labels of edges still drawn while they fade out are not in the graph any more.
             val current = sizes.filterKeys { it in currentTargetLayout.edgeRoutesByEdgeId }
             if (measuredEndLabelSizes != current) measuredEndLabelSizes = current
+        }
+    }
+    val onMiddleLabelsMeasured: (Map<String, GraphSize>) -> Unit = remember(state.id, model) {
+        { sizes ->
+            // Labels of edges still drawn while they fade out are not in the graph any more.
+            val current = sizes.filterKeys { it in currentTargetLayout.edgeRoutesByEdgeId }
+            if (measuredMiddleLabelSizes != current) measuredMiddleLabelSizes = current
         }
     }
     val onContentMeasured: (String, GraphSize) -> Unit = remember(state.id, model) {
@@ -670,6 +682,7 @@ private fun CompoundGraphLayoutViewContent(
                     globalToViewportOffsetY = globalToViewportOffsetY,
                     endLabelWithoutRoom = endLabelWithoutRoom,
                     onEndLabelsMeasured = onEndLabelsMeasured,
+                    onMiddleLabelsMeasured = onMiddleLabelsMeasured,
                     highlightedEdgeId = hoveredLabelEdgeId,
                     highlightColor = colors.edgeHighlight,
                     onLabelHover = { hoveredLabelEdgeId = it },

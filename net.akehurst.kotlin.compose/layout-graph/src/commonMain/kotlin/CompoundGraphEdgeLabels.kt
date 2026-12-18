@@ -124,7 +124,12 @@ internal data class EdgeLabelToPlace(
     val placement: EdgeLabelPlacement = EdgeLabelPlacement.ON_LINE,
     val clearance: Float = 0f,
     /** For a START or END label beside its line: what it does when there is no free place near its end. */
-    val withoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.SLIDE_ALONG
+    val withoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.SLIDE_ALONG,
+    /**
+     * The child area of the container that holds the label's edge, which the label must not leave (like a node, it is
+     * given up only after the nodes); null for no limit (an edge at the top level).
+     */
+    val area: Rect? = null
 )
 
 /** Gap in dp between a START or END label beside its line and the line (beyond half the end symbol). */
@@ -141,6 +146,8 @@ private const val BESIDE_STEPS = 8
 
 /**
  * Centres for edge labels, in the coordinates of the routes.
+ *
+ * A label leaving its [area][EdgeLabelToPlace.area] counts as overlapping a node.
  *
  * A label [on its line][EdgeLabelPlacement.ON_LINE] goes at its usual centre unless there it overlaps a label placed
  * before it, one of [obstacles] (the nodes and container headers), a bend of its own route or one of the [segments]
@@ -172,6 +179,10 @@ internal fun placeEdgeLabels(
     // Touching edges are not an overlap.
     fun Rect.hits(o: Rect) = left < o.right - 0.5f && o.left < right - 0.5f && top < o.bottom - 0.5f && o.top < bottom - 0.5f
     fun Rect.holds(p: GraphPoint) = p.x > left + 0.5f && p.x < right - 0.5f && p.y > top + 0.5f && p.y < bottom - 0.5f
+
+    // Outside its area, a label overlaps the container's border or what is outside it.
+    fun Rect.leaves(area: Rect?) = null != area &&
+        (left < area.left - 0.5f || top < area.top - 0.5f || right > area.right + 0.5f || bottom > area.bottom + 0.5f)
     val gap = step.coerceAtLeast(1f)
     return labels.map { l ->
         if (EdgeLabelPlacement.BESIDE_LINE == l.placement) {
@@ -186,7 +197,7 @@ internal fun placeEdgeLabels(
                 // A label that does not slide stays near its end, where at level 1 it may also cover other lines.
                 val betweenRule = 2 > level && (slides || 0 == level)
                 return placed.none { it.hits(b) } &&
-                    (2 <= level || obstacles.none { it.hits(b) }) &&
+                    (2 <= level || (obstacles.none { it.hits(b) } && !b.leaves(l.area))) &&
                     (1 <= level || near.none { (a, z) -> segmentCrossesBox(a, z, b.inflate(gap / 2f)) }) &&
                     (!betweenRule || near.none { (a, z) -> segmentsCross(place.onLine, place.centre, a, z) })
             }
@@ -205,7 +216,7 @@ internal fun placeEdgeLabels(
         // 1 = free of labels and nodes; 2 = free of labels.
         fun fits(b: Rect, level: Int, clearOfLines: Boolean = false) =
             placed.none { it.hits(b) } &&
-                (level >= 2 || obstacles.none { it.hits(b) }) &&
+                (level >= 2 || (obstacles.none { it.hits(b) } && !b.leaves(l.area))) &&
                 (level >= 1 || bends.none { b.holds(it) }) &&
                 (!clearOfLines || otherLines.none { (a, z) -> segmentCrossesBox(a, z, b) })
         val default = box(l.defaultCentre, l)
@@ -370,6 +381,8 @@ internal fun EdgeLabelsLayer(
     endLabelWithoutRoom: EdgeLabelWithoutRoom = EdgeLabelWithoutRoom.OVERLAP_EDGES,
     /** Gets the measured sizes (in dp, whole dp rounded up) of the START and END labels beside their line. */
     onEndLabelsMeasured: (Map<String, EdgeEndLabelSizes>) -> Unit = {},
+    /** Gets the measured sizes (in dp, whole dp rounded up) of the MIDDLE labels on their line. */
+    onMiddleLabelsMeasured: (Map<String, GraphSize>) -> Unit = {},
     /** The edge whose labels get a [highlightColor] background, if any. */
     highlightedEdgeId: String? = null,
     highlightColor: Color = Color.Transparent,
@@ -408,6 +421,9 @@ internal fun EdgeLabelsLayer(
                 m.measure(Constraints(minWidth = 0, maxWidth = Constraints.Infinity, minHeight = 0, maxHeight = Constraints.Infinity))
             }
             onEndLabelsMeasured(endLabelSizes(endLabelPlacement, edgeTextPlacements, placeables.map { it.width to it.height }, density.toDouble()))
+            onMiddleLabelsMeasured(
+                middleLabelSizes(middleLabelPlacement, edgeTextPlacements, placeables.map { it.width to it.height }, density.toDouble(), layoutResult)
+            )
             // Placing the labels (with overlap avoidance) is only redone when the layout,
             // the labels or their sizes change, not on every measure pass.
             val cacheKey = listOf(
@@ -424,6 +440,7 @@ internal fun EdgeLabelsLayer(
                     val onLine = EdgeLabelToPlace(
                         route = route,
                         position = placement.position,
+                        area = labelAreaOf(layoutResult, placement.edgeId),
                         width = placeables[index].width.toFloat(),
                         height = placeables[index].height.toFloat(),
                         defaultCentre = Offset(

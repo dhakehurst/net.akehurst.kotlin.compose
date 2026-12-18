@@ -52,5 +52,6 @@ internal fun CompoundLayoutResult.scaledBy(f: Double): CompoundLayoutResult = co
     },
     edgeEndsOnEdgesByEdgeId = edgeEndsOnEdgesByEdgeId.mapValues { (_, e) ->
         EdgeEndsOnEdges(e.source?.let { it.copy(point = it.point.scaledBy(f)) }, e.target?.let { it.copy(point = it.point.scaledBy(f)) })
-    }
+    },
+    edgeAreaByEdgeId = edgeAreaByEdgeId.mapValues { (_, r) -> r.scaledBy(f) }
 )
