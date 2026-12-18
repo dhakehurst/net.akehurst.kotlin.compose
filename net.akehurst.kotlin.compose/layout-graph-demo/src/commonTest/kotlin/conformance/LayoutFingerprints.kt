@@ -25,13 +25,13 @@ import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
 internal object LayoutFingerprints {
     val byRouting: Map<EdgeRouting, String> = mapOf(
         EdgeRouting.RECTILINEAR to listOf(
-            "bfec123 54d9c591 bb539dab 3577dc71 efaea838 df604ef6 150be561 cedaa783",
-            "48e17a5a f2db661c bc32c21c 4fe38dfe d7022188 d4d3515f 1c83b21a 9036c46b",
-            "2272635 1c37c3e 6e9c157f e675ec7a 1750b7c7 754ebf4c 5081f99b d3bc3b40",
-            "cb1ea46 70c1d33a 7f51cbb4 67bbd8b4 f3758943 fef603fd fede6a 83c49297",
-            "dce48238 d394a6f1 c7d47bc2 bd88d640 f17daba5 667f6a33 da1d500 e8bac130",
-            "3b5535ea 33c9c501 16355ea3 36a81bac 9c59b65d 6a7fda8e 479c32e4 3187b217",
-            "36bfb34 1544ba76"
+            "26454768 9720b0e4 bb539dab f056ab0f e308dba0 76ac60fc 150be561 b399eead",
+            "48e17a5a f2db661c bc32c21c 4fe38dfe d7022188 d4d3515f fb67b4b6 9036c46b",
+            "36276987 1c37c3e 20f8d6df e675ec7a 1750b7c7 2a757f49 5081f99b d3bc3b40",
+            "cb1ea46 70c1d33a 6854af89 4e428420 f3758943 fef603fd 5178653e c6057831",
+            "dce48238 d394a6f1 d7e49868 b805bf50 f17daba5 667f6a33 da1d500 e8bac130",
+            "1fc0ecfa 33c9c501 16355ea3 8dd9c9b1 9c59b65d 6a7fda8e 479c32e4 3187b217",
+            "36bfb34 fa6210dd"
         ).joinToString(" "),
         EdgeRouting.DIRECT to listOf(
             "798361c1 19453286 d416482b 791209b 4cff0afc 14b19d46 d6650566 b95fc3f4",
@@ -43,13 +43,13 @@ internal object LayoutFingerprints {
             "4c31177 82061256"
         ).joinToString(" "),
         EdgeRouting.BUS to listOf(
-            "e9d20c7a d8992c11 dd6bfff0 136bb06 d3648a36 1b997a47 a73bd219 4168485b",
-            "b9e2739c 57e4031f 11be1004 e21159a1 34dff366 d0813f1f e7e75efe 333a3829",
-            "27a94fd7 df3eef06 ac13da0a de3642f8 9939acfc bfac37bd a9d32ed9 41d18712",
-            "d6073b9c 70f1d9ee 65af1af 4bbf2611 a68becfd cf408404 84d376a4 6414ac90",
-            "b0b5a723 5ab1bab5 73308a9 b66ab89a e87d62e0 562f67f6 ec656aec 11317059",
+            "2f47e0e9 7008d3e7 dd6bfff0 2a6e1e42 d3648a36 a49c352d a73bd219 e156bebd",
+            "d203a215 57e4031f 11be1004 e21159a1 34dff366 d0813f1f 8276845a 333a3829",
+            "27a94fd7 1bfaa947 c8d4afaa de3642f8 9939acfc bfac37bd a9d32ed9 41d18712",
+            "d6073b9c 70f1d9ee e51ab58a 9c841b5c a68becfd cf408404 84d376a4 6414ac90",
+            "b0b5a723 9e3d0ea1 1a1bb0e1 b66ab89a e87d62e0 562f67f6 c8de7324 11317059",
             "7722e0ac 10ffd41b d0e8fbb8 253db0f2 7dab4955 8ed466ad 66fde36c ea45a6bd",
-            "fbf11801 43ee7c57"
+            "fbf11801 e5fec142"
         ).joinToString(" ")
     )
 }
