@@ -81,6 +81,14 @@ internal fun middleLabelFitsOnSegment(a: GraphPoint, b: GraphPoint, size: GraphS
         hasFreeRun(lo, hi, span.along, blockers.filter { span.inBand(it) }.map { span.alongOf(it) })
 }
 
+/**
+ * What a layout pass asks the next one to change: the smallest box of nodes ([minBoxSizesById]) and the smallest gap
+ * between the nodes of graph levels ([minimumGapByGraphId]), for inside items and MIDDLE labels.
+ */
+internal data class LabelRoomDemand(val minBoxSizesById: Map<String, GraphSize> = emptyMap(), val minimumGapByGraphId: Map<String, Double> = emptyMap()) {
+    val isEmpty get() = minBoxSizesById.isEmpty() && minimumGapByGraphId.isEmpty()
+}
+
 /** Distance (dp) between the places tried for a label on a slanted segment (a DIRECT edge). */
 private const val SLANTED_STEP = 2.0
 

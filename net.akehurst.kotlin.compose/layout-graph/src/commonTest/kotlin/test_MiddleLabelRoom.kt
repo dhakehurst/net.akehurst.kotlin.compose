@@ -148,6 +148,30 @@ class test_MiddleLabelRoom {
         val route = result.edgeRoutesByEdgeId.getValue("e")
         assertTrue(middleLabelFits(route, size, area, blockers(result), MIDDLE_LABEL_ROOM_GAP), "no room for the label on $route in $area")
     }
+
+    /** Node a above node b in the root graph, with a short edge a -> b. */
+    private fun flat(): GraphLayoutCompoundGraphState {
+        val root = GraphLayoutCompoundGraph(id = "root")
+        root.nodes["a"] = GraphLayoutCompoundNode(id = "a", widthHint = 40.0, heightHint = 20.0)
+        root.nodes["b"] = GraphLayoutCompoundNode(id = "b", widthHint = 40.0, heightHint = 20.0)
+        root.edges["e"] = GraphLayoutCompoundEdge(id = "e", sourceId = "a", targetId = "b")
+        return GraphLayoutCompoundGraphState(id = "test", root = root)
+    }
+
+    @Test
+    fun nodes_move_apart_for_a_tall_middle_label() {
+        val size = GraphSize(30.0, 120.0)
+        fun nodeRects(r: CompoundLayoutResult) = r.nodeLayoutsById.values
+            .map { OrthogonalEdgeRouter.Rect(it.globalX, it.globalY, it.globalX + it.width, it.globalY + it.height) }
+        val without = CompoundLayoutEngine().layout(flat())
+        assertFalse(
+            middleLabelFits(without.edgeRoutesByEdgeId.getValue("e"), size, null, nodeRects(without), MIDDLE_LABEL_ROOM_GAP),
+            "test needs nodes too close for the label"
+        )
+        val result = CompoundLayoutEngine().layout(flat(), edgeMiddleLabelSizesById = mapOf("e" to size))
+        val route = result.edgeRoutesByEdgeId.getValue("e")
+        assertTrue(middleLabelFits(route, size, null, nodeRects(result), MIDDLE_LABEL_ROOM_GAP), "no room for the label on $route")
+    }
 }
 
 /** The router moves a segment between two bends across, to where a MIDDLE label on it has room. */
