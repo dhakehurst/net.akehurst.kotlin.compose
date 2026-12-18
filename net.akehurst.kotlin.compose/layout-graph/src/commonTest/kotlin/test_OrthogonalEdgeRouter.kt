@@ -99,6 +99,24 @@ class test_OrthogonalEdgeRouter {
     }
 
     @Test
+    fun edge_into_a_side_a_margin_from_its_container_border_turns_at_the_end_point() {
+        // T's bottom is one margin above its container's border, so the route cannot come up into T from further
+        // out than that: it must turn at the end point, a margin below T, and go straight up into T (H12).
+        val m = router.margin
+        val box = RouterNode("C", 0.0, 0.0, 400.0, 200.0, null, childAreaInsets = listOf(m, m, m, m))
+        val s = node("S", m, 100.0, 50.0, 40.0, container = "C")
+        val t = node("T", 200.0, 100.0, 100.0, 200.0 - m - 100.0, container = "C")
+        val anchor = EdgeEndAnchor(GraphPoint(250.0, 200.0 - m), BorderSide.BOTTOM)
+        val route = router.route(listOf(box, s, t), listOf(RouterEdge("e", "S", "T", targetAnchor = anchor))).getValue("e")
+        assertOrthogonal(route)
+        assertTrue(!crossesInterior(route, t), "route $route crosses T")
+        val (before, last) = route.takeLast(2)
+        assertEquals(anchor.point, last, "route $route does not end at the anchor")
+        assertTrue(1e-6 > abs(before.x - last.x) && before.y > last.y, "route $route does not come up into T's bottom")
+        assertTrue(route.all { it.y <= 200.0 + 1e-6 }, "route $route leaves the container")
+    }
+
+    @Test
     fun overlapping_edges_are_pushed_apart() {
         val a = node("A", 0.0, 0.0)
         val b = node("B", 0.0, 200.0)

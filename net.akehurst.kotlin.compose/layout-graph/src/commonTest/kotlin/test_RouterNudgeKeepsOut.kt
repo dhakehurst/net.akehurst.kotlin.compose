@@ -85,4 +85,33 @@ class test_RouterNudgeKeepsOut {
         assertKeptOut(nodes, routes)
         routes.values.forEach { r -> assertTrue(r.first().x in 200.0..230.0, "route $r does not start on Car") }
     }
+
+    @Test
+    fun spreading_never_squashes_the_straight_piece_out_of_a_node() {
+        // a leaves A's left side and runs down a line it shares with b and c, which come from D on the left. a turns
+        // off to the right and b and c to the left, so spreading pushes a's piece of the line towards A. A margin
+        // (12) out, a's first segment must stay at least half a margin long, not shrink towards A's border.
+        val rect = { x: Double, y: Double, w: Double, h: Double -> OrthogonalEdgeRouter.Rect(x, y, x + w, y + h) }
+        val rects = mapOf(
+            "A" to rect(0.0, 0.0, 100.0, 40.0),
+            "C" to rect(20.0, 140.0, 60.0, 40.0),
+            "D" to rect(-100.0, 0.0, 40.0, 40.0),
+            "E" to rect(-100.0, 180.0, 40.0, 40.0),
+        )
+        val routes = mapOf(
+            "a" to listOf(GraphPoint(0.0, 20.0), GraphPoint(-12.0, 20.0), GraphPoint(-12.0, 100.0), GraphPoint(50.0, 100.0), GraphPoint(50.0, 140.0)),
+            "b" to listOf(GraphPoint(-60.0, 10.0), GraphPoint(-12.0, 10.0), GraphPoint(-12.0, 200.0), GraphPoint(-60.0, 200.0)),
+            "c" to listOf(GraphPoint(-60.0, 30.0), GraphPoint(-12.0, 30.0), GraphPoint(-12.0, 190.0), GraphPoint(-60.0, 190.0)),
+        )
+        val ends = mapOf("a" to ("A" to "C"), "b" to ("D" to "E"), "c" to ("D" to "E"))
+        val keepOut = ends.mapValues { (_, st) ->
+            val (sId, tId) = st
+            OrthogonalEdgeRouter.KeepOut(rects.values.toList(), rects.getValue(sId), rects.getValue(tId), null)
+        }
+        val nudged = RouteSpreader(8.0, 4.0, minEndLength = 6.0).nudge(routes, keepOut)
+        val (start, turn) = nudged.getValue("a")
+        assertTrue(abs(start.x - turn.x) >= 6.0 - e, "a's first segment $start -> $turn is shorter than half a margin: $nudged")
+        val lines = nudged.values.map { r -> r[1].x }.distinct()
+        assertEquals(3, lines.size, "the three edges do not run on separate lines: $nudged")
+    }
 }
