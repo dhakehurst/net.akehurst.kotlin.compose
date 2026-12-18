@@ -24,6 +24,7 @@ import net.akehurst.kotlin.compose.layout.graph.CompoundNodeLayout
 import net.akehurst.kotlin.compose.layout.graph.CompoundRect
 import net.akehurst.kotlin.compose.layout.graph.EdgeBus
 import net.akehurst.kotlin.compose.layout.graph.EdgeRouting
+import net.akehurst.kotlin.compose.layout.graph.FlowSide
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundEdge
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraph
 import net.akehurst.kotlin.compose.layout.graph.GraphLayoutCompoundGraphState
@@ -46,9 +47,18 @@ internal class HandLayout(private val routing: EdgeRouting = EdgeRouting.RECTILI
     private val buses = mutableListOf<EdgeBus>()
     private val portLabels = mutableMapOf<String, CompoundRect>()
 
-    /** Adds node [id] in [level] at the box ([x], [y], [w], [h]). */
-    fun node(id: String, x: Double, y: Double, w: Double = 20.0, h: Double = 20.0, level: String = "root", ports: List<GraphLayoutCompoundPort> = emptyList()) {
-        levels.getValue(level).nodes[id] = GraphLayoutCompoundNode(id, ports = ports)
+    /** Adds node [id] in [level] at the box ([x], [y], [w], [h]), with the sides its edges may leave by, [outgoingSides]. */
+    fun node(
+        id: String,
+        x: Double,
+        y: Double,
+        w: Double = 20.0,
+        h: Double = 20.0,
+        level: String = "root",
+        ports: List<GraphLayoutCompoundPort> = emptyList(),
+        outgoingSides: Set<FlowSide>? = null
+    ) {
+        levels.getValue(level).nodes[id] = GraphLayoutCompoundNode(id, ports = ports, outgoingSides = outgoingSides)
         nodeLayouts[id] = CompoundNodeLayout(id, level, x, y, x, y, w, h, isContainer = false)
     }
 

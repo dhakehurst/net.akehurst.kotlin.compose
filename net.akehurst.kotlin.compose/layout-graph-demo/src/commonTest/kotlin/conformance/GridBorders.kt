@@ -25,7 +25,8 @@ import kotlin.math.min
 /**
  * Where the cells of GRID levels touch (formal spec part 1 v1.11): two cells of one GRID level touch where their boxes
  * share a border of positive length. H10 does not apply within half the router margin of such a shared border, and H12
- * does not hold an end to a side that is shared with a touching cell at the end's position.
+ * does not hold an end to a side that is shared with a touching cell at the end's position (with a side restriction,
+ * when every allowed side is shared along its whole length).
  */
 internal class GridBorders(private val a: LayoutAnalysis) {
 
@@ -67,6 +68,17 @@ internal class GridBorders(private val a: LayoutAnalysis) {
     fun isSharedAt(cell: String, side: BorderSide, p: GraphPoint): Boolean = sharedByCell[cell].orEmpty().any { s ->
         val along = if (BorderSide.LEFT == side || BorderSide.RIGHT == side) p.y else p.x
         s.side == side && s.from - EPS <= along && along <= s.to + EPS
+    }
+
+    /** Whether the whole of [side] of GRID cell [cell] is shared with touching cells. */
+    fun isWhollyShared(cell: String, side: BorderSide): Boolean {
+        val box = a.box(cell)
+        val (from, to) = if (BorderSide.LEFT == side || BorderSide.RIGHT == side) box.top to box.bottom else box.left to box.right
+        var reached = from
+        sharedByCell[cell].orEmpty().filter { it.side == side }.sortedBy { it.from }.forEach { s ->
+            if (s.from <= reached + EPS) reached = max(reached, s.to)
+        }
+        return to <= reached + EPS
     }
 
     /**

@@ -339,26 +339,28 @@ internal object HardConstraints {
 
     /**
      * H12 GRID exemption (part 1 v1.11): an end on a GRID cell (or on a port of one, or a port on such a port) at [p]
-     * is not held to its side where that side is shared with a touching cell there; with a side restriction, only when
-     * every allowed side is.
+     * is not held to the side it should leave through where that side is shared with a touching cell there. For a port
+     * that is the port's own side, when it points the same way as the cell side its port chain sits on; for a side
+     * restriction, only when every allowed side is shared along its whole length ([GridBorders.isWhollyShared]).
      */
     private fun gridExempt(a: LayoutAnalysis, grid: GridBorders, end: String, p: GraphPoint, isSource: Boolean): Boolean {
         val cell = if (a.isEdge(end)) null else grid.cellOf(end)
-        val sides = when {
-            null == cell -> emptyList()
+        return when {
+            null == cell -> false
             a.isPort(end) -> {
-                // The side of the cell that the port (or the port it sits on) is on.
-                var port = end
-                while (cell != a.portHost.getValue(port)) port = a.portHost.getValue(port)
-                listOfNotNull(a.result.nodeLayoutsById.getValue(port).borderSide)
+                // The cell side that the port chain sits on, and the side the end itself leaves through.
+                var outer = end
+                while (cell != a.portHost.getValue(outer)) outer = a.portHost.getValue(outer)
+                val side = a.result.nodeLayoutsById.getValue(end).borderSide
+                null != side && side == a.result.nodeLayoutsById.getValue(outer).borderSide && grid.isSharedAt(cell, side, p)
             }
             else -> {
                 val node = a.modelNodesById.getValue(end)
                 val direction = a.result.graphLayoutsById[a.levelOfNode.getValue(end)]?.childLayout?.layerDirection ?: LayerDirection.TOP_DOWN
-                (if (isSource) node.outgoingSides else node.incomingSides).orEmpty().map { it.toBorderSide(direction) }
+                val sides = (if (isSource) node.outgoingSides else node.incomingSides).orEmpty().map { it.toBorderSide(direction) }
+                sides.isNotEmpty() && sides.all { grid.isWhollyShared(cell, it) }
             }
         }
-        return null != cell && sides.isNotEmpty() && sides.all { grid.isSharedAt(cell, it, p) }
     }
 
     private fun endProblem(a: LayoutAnalysis, e: String, end: String, other: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? = when {
