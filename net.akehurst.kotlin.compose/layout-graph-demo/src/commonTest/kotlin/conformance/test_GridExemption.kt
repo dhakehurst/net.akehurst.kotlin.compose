@@ -60,7 +60,9 @@ class test_GridExemption {
     @Test
     fun H10_holds_beside_a_cell_that_does_not_touch() {
         val v = violations("H10", layout(gap = 2.0))
-        assertEquals(listOf("e is 2.0 from B"), v.map { it.detail })
+        // The distance is printed as "2.0" on the JVM and "2" on JS.
+        assertEquals(1, v.size, v.joinToString { it.detail })
+        assertTrue(v.single().detail.matches(Regex("e is 2(\\.0)? from B")), v.single().detail)
     }
 
     @Test
