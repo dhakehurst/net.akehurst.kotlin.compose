@@ -103,7 +103,16 @@ internal class GridEdgeRouter(
             inside.route(e, i)?.let { result[e.id] = it }
         }
         val along = GridLineRouter(margin, bendCost, ports.map { it.id to it.rect } + obstacles.map { "" to it })
-        apart.forEach { e -> along.route(e)?.let { result[e.id] = it } }
+        // A route keeps off the routes between the same two cells (which it would hide) where another way costs less
+        // than lying on them.
+        val routesOfPair = mutableMapOf<Pair<String, String>, MutableList<List<GraphPoint>>>()
+        apart.forEach { e ->
+            val pair = routesOfPair.getOrPut(minOf(e.source.cell.id, e.target.cell.id) to maxOf(e.source.cell.id, e.target.cell.id)) { mutableListOf() }
+            along.route(e, pair.flatMap { it.zipWithNext() })?.let {
+                pair.add(it)
+                result[e.id] = it
+            }
+        }
         return result
     }
 }

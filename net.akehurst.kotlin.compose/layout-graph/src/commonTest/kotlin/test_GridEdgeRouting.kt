@@ -135,4 +135,41 @@ class test_GridEdgeRouting {
             }
         }
     }
+
+    /** Whether the axis-aligned segments [a]-[b] and [c]-[d] lie on one line and share a stretch. */
+    private fun overlap(a: GraphPoint, b: GraphPoint, c: GraphPoint, d: GraphPoint): Boolean {
+        val bothHorizontal = abs(a.y - b.y) < eps && abs(c.y - d.y) < eps && abs(a.y - c.y) < eps
+        val bothVertical = abs(a.x - b.x) < eps && abs(c.x - d.x) < eps && abs(a.x - c.x) < eps
+        return when {
+            bothHorizontal -> min(max(a.x, b.x), max(c.x, d.x)) - max(min(a.x, b.x), min(c.x, d.x)) > eps
+            bothVertical -> min(max(a.y, b.y), max(c.y, d.y)) - max(min(a.y, b.y), min(c.y, d.y)) > eps
+            else -> false
+        }
+    }
+
+    @Test
+    fun edges_between_cells_that_do_not_touch_do_not_lie_on_each_other() {
+        // 3 x 2 grid (a b c / d e f): two a-c edges, two a-f edges, and d-f, c-d, d-c. The padding has room for few lanes.
+        val ids = listOf("a", "b", "c", "d", "e", "f")
+        val edges = listOf(
+            Triple("ac1", "a", "c"), Triple("ac2", "a", "c"), Triple("af1", "a", "f"), Triple("af2", "a", "f"),
+            Triple("df", "d", "f"), Triple("cd", "c", "d"), Triple("dc", "d", "c")
+        )
+        listOf(EdgeRouting.RECTILINEAR, EdgeRouting.BUS).forEach { routing ->
+            val result = layout(ids.map { cell(it) }, edges, routing)
+            val routes = edges.map { it.first to result.edgeRoutesByEdgeId.getValue(it.first) }
+            // Edges between the same two cells share no stretch; no two routes are the same, either way round.
+            listOf("ac1" to "ac2", "af1" to "af2").forEach { (id1, id2) ->
+                val r1 = result.edgeRoutesByEdgeId.getValue(id1)
+                val r2 = result.edgeRoutesByEdgeId.getValue(id2)
+                val shared = r1.zipWithNext().any { (a, b) -> r2.zipWithNext().any { (c, d) -> overlap(a, b, c, d) } }
+                assertTrue(!shared, "$routing: $id1 $r1 lies on $id2 $r2")
+            }
+            routes.forEachIndexed { i, (id1, r1) ->
+                routes.drop(i + 1).forEach { (id2, r2) ->
+                    assertTrue(r1 != r2 && r1 != r2.reversed(), "$routing: $id1 and $id2 have the same route $r1")
+                }
+            }
+        }
+    }
 }

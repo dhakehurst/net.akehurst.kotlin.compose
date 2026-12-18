@@ -33,7 +33,7 @@ internal class GridTerminal(
 /**
  * Dijkstra over (grid point, direction of arrival) on the lines [xs] by [ys] of a GRID [level]: length plus [bendCost]
  * per bend, never through a cell, a [blocked] box or out of the level's region, plus a large cost for each step that
- * comes into a [near] box. A route starts with a step from a source terminal in one of its directions and ends with a
+ * comes into a [near] box or runs along an [avoid] segment. A route starts with a step from a source terminal in one of its directions and ends with a
  * step into a target terminal against one of its directions (a direction other than the terminal's preferred one
  * costs a bend). Where an end cannot leave in any of its directions (a port whose face meets a cell that does not
  * quite touch its own), it may leave in any.
@@ -44,9 +44,10 @@ internal class GridLineSearch(
     level: GridEdgeRouter.Level,
     blocked: List<Rect>,
     near: List<Rect>,
-    private val bendCost: Double
+    private val bendCost: Double,
+    avoid: List<Pair<GraphPoint, GraphPoint>> = emptyList()
 ) {
-    private val grid = GridLineGraph(xs, ys, level, blocked, near)
+    private val grid = GridLineGraph(xs, ys, level, blocked, near, avoid)
     private val dist = DoubleArray(grid.size * GRID_DIRECTIONS) { Double.MAX_VALUE }
     private val prev = IntArray(grid.size * GRID_DIRECTIONS) { -1 }
     private val heap = StateHeap()
@@ -148,14 +149,17 @@ internal class GridLineSearch(
 /**
  * The lines [xs] by [ys] of a GRID [level] as a graph of grid points (numbered `i * ys.size + j`) and search states
  * (a grid point and a direction of arrival): which steps between neighbouring points are allowed (never through a cell,
- * a [blocked] box or out of the level's region) and what they cost (length, plus [NEAR_COST] for each [near] box crossed).
+ * a [blocked] box or out of the level's region) and what they cost (length, plus [NEAR_COST] for each [near] box crossed
+ * and [AVOID_COST] for running along an [avoid] segment).
  */
 private class GridLineGraph(
     private val xs: DoubleArray,
     private val ys: DoubleArray,
     private val level: GridEdgeRouter.Level,
     private val blocked: List<Rect>,
-    private val near: List<Rect>
+    private val near: List<Rect>,
+    /** Segments of routes this one should not lie on: earlier routes between the same two cells. */
+    private val avoid: List<Pair<GraphPoint, GraphPoint>>
 ) {
     private val nx = xs.size
     private val ny = ys.size
@@ -166,6 +170,9 @@ private class GridLineGraph(
     private companion object {
         /** Cost of a step closer than half the margin to a port or port label, where no route keeps that clearance. */
         const val NEAR_COST = 10_000.0
+
+        /** Cost of a step along a segment of a route between the same two cells, which would hide one of them. */
+        const val AVOID_COST = 1_000.0
     }
 
     fun xi(x: Double) = xs.indexOfFirst { GRID_EPS > abs(it - x) }
@@ -185,7 +192,8 @@ private class GridLineGraph(
     fun stepCost(i1: Int, j1: Int, i2: Int, j2: Int): Double {
         val a = GraphPoint(xs[i1], ys[j1])
         val b = GraphPoint(xs[i2], ys[j2])
-        return abs(a.x - b.x) + abs(a.y - b.y) + NEAR_COST * near.count { it.crossedBy(a, b, GRID_EPS) }
+        return abs(a.x - b.x) + abs(a.y - b.y) + NEAR_COST * near.count { it.crossedBy(a, b, GRID_EPS) } +
+            AVOID_COST * avoid.count { (p, q) -> gridOverlap(a, b, p, q) }
     }
 
     /** The [dirs] an end at (i, j) can take a first step in; all four if none can. */

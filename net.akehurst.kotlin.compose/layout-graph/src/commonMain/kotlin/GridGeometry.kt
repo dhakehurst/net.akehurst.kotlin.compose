@@ -124,3 +124,14 @@ internal fun gridSimplify(points: List<GraphPoint>): List<GraphPoint> {
     }
     return out
 }
+
+/** Whether the horizontal or vertical segments [a]-[b] and [p]-[q] lie on one line and share a stretch. */
+internal fun gridOverlap(a: GraphPoint, b: GraphPoint, p: GraphPoint, q: GraphPoint): Boolean {
+    val horizontal = GRID_EPS > abs(a.y - b.y) && GRID_EPS > abs(p.y - q.y) && GRID_EPS > abs(a.y - p.y)
+    val vertical = GRID_EPS > abs(a.x - b.x) && GRID_EPS > abs(p.x - q.x) && GRID_EPS > abs(a.x - p.x)
+    return when {
+        horizontal -> GRID_EPS < min(max(a.x, b.x), max(p.x, q.x)) - max(min(a.x, b.x), min(p.x, q.x))
+        vertical -> GRID_EPS < min(max(a.y, b.y), max(p.y, q.y)) - max(min(a.y, b.y), min(p.y, q.y))
+        else -> false
+    }
+}

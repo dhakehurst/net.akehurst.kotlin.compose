@@ -23,7 +23,8 @@ import net.akehurst.kotlin.compose.layout.graph.OrthogonalEdgeRouter.Rect
  * v1.12): a cheapest path (length and bends, [GridLineSearch]) over the lines of the cell borders, the cell centres,
  * the end points and the middle of the free space, through no cell, keeping half the [margin] from ports and port
  * labels where it can (and never going through one). Routes may share a line: spreading them, or a cost for sharing,
- * gave more crossings (tier 1) for few fewer lane conflicts (tier 2).
+ * gave more crossings (tier 1) for few fewer lane conflicts (tier 2). Only the routes between the same two cells, which
+ * would hide each other, are avoided at a cost.
  */
 internal class GridLineRouter(
     private val margin: Double,
@@ -32,8 +33,8 @@ internal class GridLineRouter(
     private val blockers: List<Pair<String, Rect>>
 ) {
 
-    /** The route of [e], or null where there is no path. */
-    fun route(e: GridEdgeRouter.Edge): List<GraphPoint>? {
+    /** The route of [e], keeping off the [avoid] segments where it can, or null where there is no path. */
+    fun route(e: GridEdgeRouter.Edge, avoid: List<Pair<GraphPoint, GraphPoint>> = emptyList()): List<GraphPoint>? {
         val level = e.level
         val source = terminals(e.source, level)
         val target = terminals(e.target, level)
@@ -45,8 +46,8 @@ internal class GridLineRouter(
         } else {
             val (xs, ys) = gridLines(level, source + target)
             // Half the margin from ports and port labels; where that leaves no way, as close as needed but not through them.
-            GridLineSearch(xs, ys, level, clear, emptyList(), bendCost).find(source, target)
-                ?: GridLineSearch(xs, ys, level, blocked, clear, bendCost).find(source, target)
+            GridLineSearch(xs, ys, level, clear, emptyList(), bendCost, avoid).find(source, target)
+                ?: GridLineSearch(xs, ys, level, blocked, clear, bendCost, avoid).find(source, target)
         }
         return path?.let {
             // An end on a curved or slanted outline starts there, straight in line with its first step.
