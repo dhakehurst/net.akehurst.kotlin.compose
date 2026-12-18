@@ -147,7 +147,9 @@ private const val BESIDE_STEPS = 8
 /**
  * Centres for edge labels, in the coordinates of the routes.
  *
- * A label leaving its [area][EdgeLabelToPlace.area] counts as overlapping a node.
+ * A label leaving its [area][EdgeLabelToPlace.area] counts as overlapping a node. Where its route itself runs outside
+ * the area (the router keeps routes in their container, not always in its child area), a label on that part of the
+ * route moves along or beside it to a place inside; only when the nodes are given up may it leave the area.
  *
  * A label [on its line][EdgeLabelPlacement.ON_LINE] goes at its usual centre unless there it overlaps a label placed
  * before it, one of [obstacles] (the nodes and container headers), a bend of its own route or one of the [segments]

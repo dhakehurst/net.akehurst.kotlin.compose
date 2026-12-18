@@ -19,6 +19,7 @@ package net.akehurst.kotlin.compose.layout.graph
 import net.akehurst.kotlin.compose.layout.graph.OrthogonalEdgeRouter.KeepOut
 import net.akehurst.kotlin.compose.layout.graph.OrthogonalEdgeRouter.Rect
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.ui.geometry.Rect as LabelRect
@@ -67,16 +68,45 @@ private fun hasFreeRun(lo: Double, hi: Double, length: Double, covered: List<Pai
 }
 
 /**
- * Whether a MIDDLE label of [size], centred on its line, fits on the horizontal or vertical segment [a]-[b]: wholly
- * on the segment along it, inside [area] (null: no limit) and over none of [blockers], keeping [gap] from them across
- * the line.
+ * Whether a MIDDLE label of [size], centred on its line, fits on the segment [a]-[b]: wholly on the segment along it,
+ * inside [area] (null: no limit) and over none of [blockers], keeping [gap] from them (across the line, or all round on
+ * a slanted DIRECT segment, where places every [SLANTED_STEP] along it are tried).
  */
 internal fun middleLabelFitsOnSegment(a: GraphPoint, b: GraphPoint, size: GraphSize, area: Rect?, blockers: List<Rect>, gap: Double): Boolean {
     val span = LabelSpan(a, b, size, gap)
+    if (!span.straight) return slantedBoxes(a, b, size, gap).any { (null == area || it.insideOf(area)) && it.clearOf(blockers) }
     val lo = area?.let { max(span.lo, span.alongOf(it).first) } ?: span.lo
     val hi = area?.let { min(span.hi, span.alongOf(it).second) } ?: span.hi
-    return span.straight && (null == area || span.bandInside(area)) && hi - lo >= span.along - EPS &&
+    return (null == area || span.bandInside(area)) && hi - lo >= span.along - EPS &&
         hasFreeRun(lo, hi, span.along, blockers.filter { span.inBand(it) }.map { span.alongOf(it) })
+}
+
+/** Distance (dp) between the places tried for a label on a slanted segment (a DIRECT edge). */
+private const val SLANTED_STEP = 2.0
+
+/**
+ * The boxes, grown by [gap], of a label of [size] centred on the slanted segment [a]-[b] every [SLANTED_STEP] along
+ * it, where the box's extent along the line lies on the segment.
+ */
+private fun slantedBoxes(a: GraphPoint, b: GraphPoint, size: GraphSize, gap: Double): List<Rect> {
+    val dx = b.x - a.x
+    val dy = b.y - a.y
+    val length = max(EPS, hypot(dx, dy))
+    val halfAlong = (size.width * abs(dx) + size.height * abs(dy)) / length / 2.0
+    val steps = ((length - 2.0 * halfAlong) / SLANTED_STEP).toInt()
+    val boxes = (0..steps + 1).map { k ->
+        val d = min(halfAlong + k * SLANTED_STEP, length - halfAlong)
+        val cx = a.x + dx * d / length
+        val cy = a.y + dy * d / length
+        Rect(cx - size.width / 2.0 - gap, cy - size.height / 2.0 - gap, cx + size.width / 2.0 + gap, cy + size.height / 2.0 + gap)
+    }
+    return if (length < 2.0 * halfAlong - EPS) emptyList() else boxes
+}
+
+private fun Rect.insideOf(area: Rect) = left >= area.left - EPS && top >= area.top - EPS && right <= area.right + EPS && bottom <= area.bottom + EPS
+
+private fun Rect.clearOf(blockers: List<Rect>) = blockers.none { r ->
+    left < r.right - EPS && r.left < right - EPS && top < r.bottom - EPS && r.top < bottom - EPS
 }
 
 /** Whether a MIDDLE label of [size] fits on its line on some segment of [route] (see [middleLabelFitsOnSegment]). */
@@ -91,7 +121,17 @@ internal fun middleLabelFits(route: List<GraphPoint>, size: GraphSize, area: Rec
  */
 internal fun middleLabelGrowth(route: List<GraphPoint>, size: GraphSize, area: Rect, blockers: List<Rect>, gap: Double): GraphSize? {
     if (middleLabelFits(route, size, area, blockers, gap)) return null
+    // How much to grow for a box to be inside the area; null if growing does not help (above the area).
+    fun growthFor(box: Rect): GraphSize? = if (box.top < area.top - EPS) {
+        null
+    } else {
+        GraphSize(2.0 * max(0.0, max(area.left - box.left, box.right - area.right)), max(0.0, box.bottom - area.bottom))
+    }
     return route.zipWithNext().mapNotNull { (a, b) ->
+        if (!LabelSpan(a, b, size, gap).straight) {
+            return@mapNotNull slantedBoxes(a, b, size, gap).filter { it.clearOf(blockers) }.mapNotNull { growthFor(it) }
+                .minByOrNull { it.width + it.height }
+        }
         if (!middleLabelFitsOnSegment(a, b, size, null, blockers, gap)) return@mapNotNull null
         if (EPS > abs(a.y - b.y)) {
             val half = size.height / 2.0 + gap
@@ -225,10 +265,11 @@ internal class MiddleLabelRoomMaker(private val nodes: List<RouterNode>, private
             if (!middleLabelFits(route, size, area?.second, blockers, MIDDLE_LABEL_ROOM_GAP)) {
                 val others = routes.filterKeys { it != edge.id }.values
                 val maxShift = 2.0 * max(size.width, size.height) + margin
-                val best = (1 until route.size - 2).mapNotNull { i ->
+                val best = (1 until route.size - 2).filter { movable(route, it) }.mapNotNull { i ->
                     middleLabelShifts(route, i, size, area?.second, blockers, MIDDLE_LABEL_ROOM_GAP, maxShift).firstOrNull { d ->
                         val after = shifted(route, i, d)
-                        middleLabelFitsOnSegment(after[i], after[i + 1], size, area?.second, blockers, MIDDLE_LABEL_ROOM_GAP) &&
+                        keepsDirections(route, after, i) &&
+                            middleLabelFitsOnSegment(after[i], after[i + 1], size, area?.second, blockers, MIDDLE_LABEL_ROOM_GAP) &&
                             keepsOut(keepOut, route, after, i - 1, i + 1) &&
                             others.none { o -> overlapsRoute(after, i - 1, i + 1, o) }
                     }?.let { i to it }
@@ -236,6 +277,40 @@ internal class MiddleLabelRoomMaker(private val nodes: List<RouterNode>, private
                 if (null != best) routes[edge.id] = shifted(route, best.first, best.second)
             }
         }
+    }
+
+    /**
+     * Whether segment [i] of [route] can move across: it and both its neighbours are horizontal or vertical, and the
+     * neighbours turn off it (so moving it keeps every segment straight).
+     */
+    private fun movable(route: List<GraphPoint>, i: Int): Boolean {
+        fun direction(j: Int): Int {
+            val a = route[j]
+            val b = route[j + 1]
+            val horizontal = EPS > abs(a.y - b.y) && EPS < abs(a.x - b.x)
+            val vertical = EPS > abs(a.x - b.x) && EPS < abs(a.y - b.y)
+            return when {
+                horizontal -> 1
+                vertical -> 2
+                else -> 0
+            }
+        }
+        val own = direction(i)
+        val before = direction(i - 1)
+        val after = direction(i + 1)
+        return 0 != own && 0 != before && 0 != after && own != before && own != after
+    }
+
+    /**
+     * Whether the neighbours of segment [i] in [after] run the same way as in [route] (a neighbour that turned round
+     * would double back, and an end segment would enter its node from inside), and an end segment keeps at least
+     * [margin] or its old length.
+     */
+    private fun keepsDirections(route: List<GraphPoint>, after: List<GraphPoint>, i: Int): Boolean = listOf(i - 1, i + 1).all { j ->
+        val before = (route[j + 1].x - route[j].x) + (route[j + 1].y - route[j].y)
+        val now = (after[j + 1].x - after[j].x) + (after[j + 1].y - after[j].y)
+        val end = 0 == j || route.size - 2 == j
+        0.0 < before * now && (!end || abs(now) >= min(abs(before), margin) - EPS)
     }
 
     /** [route] with segment [i] moved across by [d]. */

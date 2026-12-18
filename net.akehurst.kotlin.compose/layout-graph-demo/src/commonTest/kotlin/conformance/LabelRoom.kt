@@ -25,7 +25,8 @@ internal const val LABEL_TOLERANCE = 0.5
 /**
  * A7 (formal spec part 3, section 4): the number of edge labels without room, on the layout the view drew and the
  * labels as it placed them. A label counts once when its rectangle, shrunk by [LABEL_TOLERANCE], meets a node, a port,
- * a port label, another label or a segment of another edge. A node is a leaf or collapsed container by its box, and
+ * a port label, another label or a segment of another edge, or when it leaves the child area of the container that
+ * holds its edge ([CompoundLayoutResult.edgeAreaByEdgeId]). A node is a leaf or collapsed container by its box, and
  * an expanded container by its header (the part above its child area), as the view places labels.
  */
 internal fun a7LabelOverlaps(layout: CompoundLayoutResult, labels: List<PlacedEdgeLabel>): Int {
@@ -38,7 +39,11 @@ internal fun a7LabelOverlaps(layout: CompoundLayoutResult, labels: List<PlacedEd
     return labels.indices.count { i ->
         val box = boxes[i].grown(-LABEL_TOLERANCE)
         val otherSegments = layout.edgeRoutesByEdgeId.filterKeys { it != labels[i].edgeId }.values.flatMap { segmentsOf(it) }
-        obstacles.any { it.interiorsMeet(box) } ||
+        // A label outside the child area of the container holding its edge covers that container's border.
+        val outsideArea = layout.edgeAreaByEdgeId[labels[i].edgeId]?.let { a ->
+            box.left < a.left || box.top < a.top || box.right > a.right || box.bottom > a.bottom
+        } ?: false
+        outsideArea || obstacles.any { it.interiorsMeet(box) } ||
             boxes.indices.any { j -> i != j && boxes[j].interiorsMeet(box) } ||
             otherSegments.any { meetsInterior(it, box) }
     }

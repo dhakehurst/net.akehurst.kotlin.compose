@@ -91,6 +91,22 @@ class test_MiddleLabelRoom {
         assertNull(middleLabelGrowth(listOf(GraphPoint(40.0, 100.0), GraphPoint(40.0, 200.0)), size, area, emptyList(), 2.0))
     }
 
+    @Test
+    fun slanted_segment_of_a_direct_edge() {
+        val size = GraphSize(42.0, 16.0)
+        val area = OrthogonalEdgeRouter.Rect(4.0, 30.0, 300.0, 300.0)
+        // A diagonal well inside the area holds the label.
+        assertTrue(middleLabelFitsOnSegment(GraphPoint(100.0, 100.0), GraphPoint(200.0, 200.0), size, area, emptyList(), 2.0))
+        // A diagonal near the left side does not, and the container must grow for it.
+        val near = listOf(GraphPoint(10.0, 60.0), GraphPoint(20.0, 260.0))
+        assertFalse(middleLabelFits(near, size, area, emptyList(), 2.0))
+        val growth = assertNotNull(middleLabelGrowth(near, size, area, emptyList(), 2.0))
+        assertTrue(0.0 < growth.width, "no growth for $near: $growth")
+        // A node over the whole diagonal leaves no place.
+        val node = OrthogonalEdgeRouter.Rect(0.0, 0.0, 300.0, 300.0)
+        assertFalse(middleLabelFitsOnSegment(GraphPoint(100.0, 100.0), GraphPoint(200.0, 200.0), size, null, listOf(node), 2.0))
+    }
+
     /** Container c holding a narrow node a above node b, with an edge a -> b. */
     private fun state(): GraphLayoutCompoundGraphState {
         val root = GraphLayoutCompoundGraph(id = "root")

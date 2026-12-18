@@ -110,7 +110,8 @@ class test_HardConstraints {
             fun layOut() = engine.layout(
                 instance.state,
                 portLabelSizesById = instance.portLabelSizesById,
-                edgeEndLabelSizesById = instance.edgeEndLabelSizesById
+                edgeEndLabelSizesById = instance.edgeEndLabelSizesById,
+                edgeMiddleLabelSizesById = instance.edgeMiddleLabelSizesById
             )
             val first = layOut()
             assertEquals(first, layOut(), "${instance.id}: same engine again")
