@@ -64,7 +64,15 @@ private class RouteEnd(
  * The last steps of [OrthogonalEdgeRouter]: pushing apart segments that different edges share ([nudge]), and spacing
  * edge ends with end symbols along their node's side ([spreadEnds]). Neither moves a route into a node ([KeepOut]).
  */
-internal class RouteSpreader(private val edgeSpacing: Double, private val endSymbolGap: Double) {
+internal class RouteSpreader(
+    private val edgeSpacing: Double,
+    private val endSymbolGap: Double,
+    /**
+     * Shortest first and last segment of any route, with or without an end symbol, so that a move never squashes the
+     * straight piece out of a node onto the node's border (H12); a piece already shorter may not get shorter.
+     */
+    private val minEndLength: Double = 0.0
+) {
 
     /**
      * Moves edge ends along their node's side so that neighbouring ends with end symbols do not overlap: they are at
@@ -201,7 +209,7 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
             val noNewSharing = sharedLength(after, from, to, others) <= sharedLength(before, from, to, others) + EPS
             // An end of a self loop does not go onto a corner, where it would leave through the next side.
             val allowed = noNewSharing && (!end.isLoop || wanted[i] in (insetLo - EPS)..(insetHi + EPS))
-            if (EPS <= abs(delta) && allowed && keepsOut(keepOutById.getValue(end.edgeId), before, after, from, to)) {
+            if (EPS <= abs(delta) && allowed && keepsOut(keepOutById.getValue(end.edgeId), before, after, from, to, minEndLength)) {
                 routes[end.edgeId] = after
                 changed = true
             }
@@ -245,7 +253,7 @@ internal class RouteSpreader(private val edgeSpacing: Double, private val endSym
             val keepOut = keepOutById[edgeId]
             val before = routes.getValue(edgeId)
             return EPS > abs(offset) || null == keepOut ||
-                keepsOut(keepOut, before, moved(before, list, offset), list.minOf { it.index } - 1, list.maxOf { it.index } + 1)
+                keepsOut(keepOut, before, moved(before, list, offset), list.minOf { it.index } - 1, list.maxOf { it.index } + 1, minEndLength)
         }
         val byEdge = c.groupBy { it.edgeId }.entries
             .sortedWith(compareBy({ sideScore(routes.getValue(it.key), it.value.first()) }, { it.key }))
@@ -289,14 +297,16 @@ private fun permutations(n: Int): Sequence<List<Int>> = sequence {
 
 /**
  * Whether the first and last segment of [after] stay long enough for the end symbols ([KeepOut.sourceEndLength],
- * [KeepOut.targetEndLength]), or no shorter than they were in [before].
+ * [KeepOut.targetEndLength]) and at least [minEnd] long, or no shorter than they were in [before].
  */
-private fun endsLongEnough(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>): Boolean {
+private fun endsLongEnough(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>, minEnd: Double): Boolean {
     fun length(p: GraphPoint, q: GraphPoint) = abs(p.x - q.x) + abs(p.y - q.y)
     val n = after.size
     if (2 > n) return true
-    val firstOk = length(after[0], after[1]) >= min(keepOut.sourceEndLength, length(before[0], before[1])) - EPS
-    val lastOk = length(after[n - 2], after[n - 1]) >= min(keepOut.targetEndLength, length(before[n - 2], before[n - 1])) - EPS
+    val firstWanted = max(minEnd, keepOut.sourceEndLength)
+    val lastWanted = max(minEnd, keepOut.targetEndLength)
+    val firstOk = length(after[0], after[1]) >= min(firstWanted, length(before[0], before[1])) - EPS
+    val lastOk = length(after[n - 2], after[n - 1]) >= min(lastWanted, length(before[n - 2], before[n - 1])) - EPS
     return firstOk && lastOk
 }
 
@@ -304,15 +314,15 @@ private fun endsLongEnough(keepOut: KeepOut, before: List<GraphPoint>, after: Li
  * Whether [after], a changed copy of the route [before] whose segments [from] to [to] (clamped) changed, stays out
  * of the nodes of [keepOut] (it may still cross a node that [before] crosses there, such as the fallback route does,
  * but no other), keeps its ends on its nodes, keeps its first and last segment long enough for the end symbols
- * ([KeepOut.sourceEndLength], [KeepOut.targetEndLength]) and stays in its confining container.
+ * ([KeepOut.sourceEndLength], [KeepOut.targetEndLength]) and [minEnd], and stays in its confining container.
  */
-internal fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>, from: Int, to: Int): Boolean {
+internal fun keepsOut(keepOut: KeepOut, before: List<GraphPoint>, after: List<GraphPoint>, from: Int, to: Int, minEnd: Double): Boolean {
     val first = max(0, from)
     val last = min(after.size - 2, to)
     fun crossed(pts: List<GraphPoint>) = (first..last).flatMap { j -> keepOut.rects.filter { it.crossedBy(pts[j], pts[j + 1], EPS) } }.toSet()
     fun endsOn(pts: List<GraphPoint>) = keepOut.source.containsClosed(pts.first(), EPS) && keepOut.target.containsClosed(pts.last(), EPS)
     fun confined(pts: List<GraphPoint>) = keepOut.confine?.let { c -> (first..last + 1).all { c.containsClosed(pts[it], EPS) } } ?: true
-    return !keepOut.fixed && crossed(before).containsAll(crossed(after)) && endsLongEnough(keepOut, before, after) &&
+    return !keepOut.fixed && crossed(before).containsAll(crossed(after)) && endsLongEnough(keepOut, before, after, minEnd) &&
         (endsOn(after) || !endsOn(before)) &&
         (confined(after) || !confined(before))
 }

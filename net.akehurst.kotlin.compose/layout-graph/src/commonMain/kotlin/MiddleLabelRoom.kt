@@ -278,7 +278,7 @@ internal class MiddleLabelRoomMaker(private val nodes: List<RouterNode>, private
                         val after = shifted(route, i, d)
                         keepsDirections(route, after, i) &&
                             middleLabelFitsOnSegment(after[i], after[i + 1], size, area?.second, blockers, MIDDLE_LABEL_ROOM_GAP) &&
-                            keepsOut(keepOut, route, after, i - 1, i + 1) &&
+                            keepsOut(keepOut, route, after, i - 1, i + 1, margin / 2.0) &&
                             others.none { o -> overlapsRoute(after, i - 1, i + 1, o) }
                     }?.let { i to it }
                 }.minByOrNull { abs(it.second) }
