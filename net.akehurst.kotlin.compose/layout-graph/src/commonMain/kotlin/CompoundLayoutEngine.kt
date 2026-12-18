@@ -688,13 +688,20 @@ class CompoundLayoutEngine(
         }
         if (routeEdges && routerEdges.isNotEmpty()) {
             edgeRoutesByEdgeId.keys.removeAll(routerEdges.map { it.id }.toSet())
-            var orthogonalEdges: List<RouterEdge> = routerEdges
+            // Edges between two cells of one GRID level run inside the cells or along the grid lines (spec H12 v1.12).
+            val gridRoutes = routeGridEdges(
+                routerEdges, nodeLayouts, graphLayouts, containerMetricsByNodeId, sideRules, portLabelBounds, index.outlineById
+            )
+            edgeRoutesByEdgeId.putAll(gridRoutes)
+            anchorsByEdgeId.keys.removeAll(gridRoutes.keys)
+            val routedEdges = routerEdges.filter { it.id !in gridRoutes }
+            var orthogonalEdges: List<RouterEdge> = routedEdges
             var fixedLines = FixedLines.NONE
-            if (state.routing == EdgeRouting.BUS) {
+            if (state.routing == EdgeRouting.BUS && routedEdges.isNotEmpty()) {
                 val edgesById = allEdges.associateBy { it.id }
                 val busResult = config.busRouter.route(
                     nodes = routerNodes,
-                    edges = routerEdges.map { e ->
+                    edges = routedEdges.map { e ->
                         val group = edgesById[e.id]?.busGroup
                         val content = state.edgeContentById[e.id]
                         // Edges share a bus at a node only when they look the same there.
@@ -720,8 +727,8 @@ class CompoundLayoutEngine(
                         )
                     )
                 }
-                fixedLines = fixedLinesOf(busResult.routesByEdgeId, routerEdges, nodeLayouts)
-                orthogonalEdges = routerEdges.filter { it.id in unrouted }.map { e ->
+                fixedLines = fixedLinesOf(busResult.routesByEdgeId, routedEdges, nodeLayouts)
+                orthogonalEdges = routedEdges.filter { it.id in unrouted }.map { e ->
                     anchorsByEdgeId[e.id]?.let { e.copy(sourceAnchor = it.source, targetAnchor = it.target) } ?: e
                 }
             }
@@ -778,6 +785,29 @@ class CompoundLayoutEngine(
             edgeEndsOnEdgesByEdgeId = endsOnEdges,
             edgeAreaByEdgeId = edgeAreas(resolvedEdgeEndpointsById, nodeLayouts, graphLayouts, containerMetricsByNodeId)
         )
+    }
+
+    /**
+     * Routes the [edges] whose ends are on two different cells of one GRID (tessellated) level, or on their ports, with
+     * the [GridEdgeRouter], and returns their routes. The others, and any it cannot route, are left out.
+     */
+    private fun routeGridEdges(
+        edges: List<RouterEdge>,
+        nodeLayouts: Map<String, CompoundNodeLayout>,
+        graphLayouts: Map<String, CompoundGraphLayout>,
+        containerMetricsByNodeId: Map<String, ContainerChildHostMetrics>,
+        sideRules: EdgeEndSideRules,
+        portLabelBounds: Map<String, CompoundRect>,
+        outlineById: Map<String, NodeOutline>
+    ): Map<String, List<GraphPoint>> {
+        val r = config.edgeRouter
+        val inputs = GridEdgeInputs(nodeLayouts, graphLayouts, outlineById, r.margin) { childAreaInsetsOf(it, graphLayouts, containerMetricsByNodeId) }
+        val gridEdges = inputs.gridEdges(edges, sideRules)
+        if (gridEdges.isEmpty()) return emptyMap()
+        val labels = portLabelBounds.keys.sorted().map { id ->
+            portLabelBounds.getValue(id).let { OrthogonalEdgeRouter.Rect(it.left, it.top, it.right, it.bottom) }
+        }
+        return GridEdgeRouter(r.margin, r.edgeSpacing, r.bendCost, r.endSymbolGap).route(gridEdges, inputs.allPorts, labels)
     }
 
     /**

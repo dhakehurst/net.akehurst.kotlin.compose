@@ -158,7 +158,7 @@ internal fun meetsInterior(s: Segment, box: Box): Boolean = null != clippedRange
  * The part of [s] inside the closed box ([left], [top], [right], [bottom]), as the range of its parameter from 0 at
  * its start to 1 at its end (Liang-Barsky clipping); null when it misses the box or the box is empty.
  */
-private fun clippedRange(s: Segment, left: Double, top: Double, right: Double, bottom: Double): Pair<Double, Double>? {
+internal fun clippedRange(s: Segment, left: Double, top: Double, right: Double, bottom: Double): Pair<Double, Double>? {
     val dx = s.b.x - s.a.x
     val dy = s.b.y - s.a.y
     val checks = listOf(-dx to s.a.x - left, dx to right - s.a.x, -dy to s.a.y - top, dy to bottom - s.a.y)

@@ -26,6 +26,7 @@ import net.akehurst.kotlin.compose.layout.graph.PaddingHint
 import net.akehurst.kotlin.compose.layout.graph.PortLabelPlacement
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 
 /** One broken hard constraint in one layout. */
@@ -297,7 +298,15 @@ internal object HardConstraints {
         val grid = GridBorders(a)
         return a.routedEdgeIds.flatMap { e ->
             val segments = segmentsOf(a.route(e))
-            val obstacles = a.obstacleNodes(e).map { it to a.box(it) } + a.obstaclePorts(e).map { it to a.box(it) } +
+            // Between two cells of one GRID level (part 1 v1.12): touching cells are not counted for routes inside
+            // them, and no cell of the level is counted for routes along the grid lines.
+            val gridEdge = grid.gridEdge(e)
+            val notCounted = when {
+                null == gridEdge -> emptySet()
+                gridEdge.touching -> setOf(gridEdge.sourceCell, gridEdge.targetCell)
+                else -> grid.cellsOf(gridEdge.levelId).toSet()
+            }
+            val obstacles = a.obstacleNodes(e).filter { it !in notCounted }.map { it to a.box(it) } + a.obstaclePorts(e).map { it to a.box(it) } +
                 a.portLabelBoxes.map { (p, b) -> "label of $p" to b }
             obstacles.mapNotNull { (name, box) ->
                 val d = segments.flatMap { grid.outsideBands(it, name, half) }.minOfOrNull { distance(it, box) } ?: return@mapNotNull null
@@ -330,10 +339,101 @@ internal object HardConstraints {
             val route = withoutCollinearPoints(a.route(e))
             if (2 > route.size) return@flatMap emptyList()
             val last = route.size - 1
+            val gridEdge = grid.gridEdge(e)
+            if (null != gridEdge && gridEdge.touching) {
+                return@flatMap listOfNotNull(
+                    inwardProblem(a, e, s, gridEdge.sourceCell, route[0], route[1], isSource = true),
+                    inwardProblem(a, e, t, gridEdge.targetCell, route[last], route[last - 1], isSource = false)
+                ) + insideCellsProblems(a, e, gridEdge, route)
+            }
             listOfNotNull(
                 endProblem(a, e, s, t, route[0], route[1], isSource = true)?.takeUnless { gridExempt(a, grid, s, route[0], isSource = true) },
                 endProblem(a, e, t, s, route[last], route[last - 1], isSource = false)?.takeUnless { gridExempt(a, grid, t, route[last], isSource = false) }
-            )
+            ) + if (null != gridEdge) throughCellProblems(a, e, gridEdge, grid.cellsOf(gridEdge.levelId), route) else emptyList()
+        }
+    }
+
+    /**
+     * H12, edge between touching GRID cells (part 1 v1.12): the end leaves inwards, into its own [cell]. An end on a
+     * port leaves along the port's side normal, in the direction that points into the cell; an end on the cell itself
+     * goes into it (half the router margin along its first segment, the route is inside the cell's outline), through
+     * an allowed side when it limits its sides.
+     */
+    private fun inwardProblem(a: LayoutAnalysis, e: String, end: String, cell: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? =
+        if (a.isPort(end)) {
+            portInwardProblem(a, e, end, cell, p, next)
+        } else {
+            nodeInwardProblem(a, e, end, p, next) ?: allowedSideProblem(a, e, end, p, next, isSource)
+        }
+
+    /** A port end leaves along the port's side normal, in the direction that points into its [cell]. */
+    private fun portInwardProblem(a: LayoutAnalysis, e: String, end: String, cell: String, p: GraphPoint, next: GraphPoint): Violation? {
+        val side = a.result.nodeLayoutsById.getValue(end).borderSide
+        val port = a.box(end).centre
+        val centre = a.box(cell).centre
+        return when {
+            null == side -> Violation("H12", "$e: port $end has no side")
+            leaves(side, p, next, 0.0 > (if (isHorizontal(side)) centre.y - port.y else centre.x - port.x) * outward(side)) -> null
+            else -> Violation("H12", "$e does not leave $end along its $side side normal into $cell")
+        }
+    }
+
+    /** A node end goes into the node: half the router margin along its first segment is inside its box and outline. */
+    private fun nodeInwardProblem(a: LayoutAnalysis, e: String, end: String, p: GraphPoint, next: GraphPoint): Violation? {
+        val length = hypot(next.x - p.x, next.y - p.y)
+        val step = min(length, a.config.edgeRouter.margin / 2.0)
+        val q = if (EPS > length) p else GraphPoint(p.x + (next.x - p.x) / length * step, p.y + (next.y - p.y) / length * step)
+        val box = a.box(end)
+        val inBox = q.x > box.left + EPS && q.x < box.right - EPS && q.y > box.top + EPS && q.y < box.bottom - EPS
+        return when {
+            EPS > length -> Violation("H12", "$e has an empty end segment at $end")
+            inBox && insideOutline(outlineOf(a, end), box, q) -> null
+            else -> Violation("H12", "$e does not leave $end inwards")
+        }
+    }
+
+    /** A node end that limits its sides comes in through one of them: the side whose outward normal is against the first segment. */
+    private fun allowedSideProblem(a: LayoutAnalysis, e: String, end: String, p: GraphPoint, next: GraphPoint, isSource: Boolean): Violation? {
+        val node = a.modelNodesById.getValue(end)
+        val allowed = if (isSource) node.outgoingSides else node.incomingSides
+        val direction = a.result.graphLayoutsById[a.levelOfNode.getValue(end)]?.childLayout?.layerDirection ?: LayerDirection.TOP_DOWN
+        val through = when {
+            EPS > abs(next.x - p.x) -> if (next.y > p.y) BorderSide.TOP else BorderSide.BOTTOM
+            else -> if (next.x > p.x) BorderSide.LEFT else BorderSide.RIGHT
+        }
+        return if (null == allowed || allowed.any { it.toBorderSide(direction) == through }) {
+            null
+        } else {
+            Violation("H12", "$e does not leave $end inwards through a side in $allowed")
+        }
+    }
+
+    /** H12, edge between touching GRID cells (part 1 v1.12): the route stays inside the two cells' boxes. */
+    private fun insideCellsProblems(a: LayoutAnalysis, e: String, g: GridBorders.GridEdge, route: List<GraphPoint>): List<Violation> {
+        val u = a.box(g.sourceCell)
+        val v = a.box(g.targetCell)
+        return segmentsOf(route).filter { s ->
+            val inside = listOf(u, v).mapNotNull { b -> clippedRange(s, b.left - EPS, b.top - EPS, b.right + EPS, b.bottom + EPS) }.sortedBy { it.first }
+            var reached = 0.0
+            inside.forEach { (from, to) -> if (from <= reached + EPS) reached = max(reached, to) }
+            1.0 - EPS > reached && EPS < s.length
+        }.map { Violation("H12", "$e leaves cells ${g.sourceCell} and ${g.targetCell} at $it") }
+    }
+
+    /**
+     * H12, edge between GRID cells that do not touch (part 1 v1.12): outside its end cells the route meets no cell's
+     * interior (it runs on the cell borders and in the free space). An end cell is left alone for its own end segment.
+     */
+    private fun throughCellProblems(a: LayoutAnalysis, e: String, g: GridBorders.GridEdge, cells: List<String>, route: List<GraphPoint>): List<Violation> {
+        val segments = segmentsOf(route)
+        return cells.mapNotNull { cell ->
+            val box = a.box(cell)
+            val checked = when (cell) {
+                g.sourceCell -> segments.drop(1)
+                g.targetCell -> segments.dropLast(1)
+                else -> segments
+            }
+            if (checked.any { meetsInterior(it, box) }) Violation("H12", "$e runs through cell $cell") else null
         }
     }
 

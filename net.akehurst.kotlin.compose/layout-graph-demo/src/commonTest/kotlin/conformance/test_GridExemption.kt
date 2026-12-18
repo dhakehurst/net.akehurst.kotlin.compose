@@ -39,7 +39,8 @@ class test_GridExemption {
             null -> h.edge("e", "A", "E", 50.0 to 10.0, 50.0 to -20.0, 210.0 to -20.0, 210.0 to 0.0)
             BorderSide.RIGHT -> {
                 h.port("p", "A", 47.0, 22.0, side = portSide)
-                h.edge("e", "p", "E", 53.0 to 25.0, 53.0 to -20.0, 210.0 to -20.0, 210.0 to 0.0)
+                // Along the cell border from where it meets the port: v1.12 lets no route between cells run through one.
+                h.edge("e", "p", "E", 50.0 to 25.0, 50.0 to -20.0, 210.0 to -20.0, 210.0 to 0.0)
             }
             else -> {
                 h.port("p", "A", 22.0, -3.0, side = portSide)
@@ -58,11 +59,10 @@ class test_GridExemption {
     }
 
     @Test
-    fun H10_holds_beside_a_cell_that_does_not_touch() {
+    fun H10_does_not_count_the_cells_for_an_edge_between_cells_that_do_not_touch() {
+        // Part 1 v1.12: such an edge runs along the grid lines, so the cells of its level are not obstacles for it.
         val v = violations("H10", layout(gap = 2.0))
-        // The distance is printed as "2.0" on the JVM and "2" on JS.
-        assertEquals(1, v.size, v.joinToString { it.detail })
-        assertTrue(v.single().detail.matches(Regex("e is 2(\\.0)? from B")), v.single().detail)
+        assertTrue(v.isEmpty(), v.joinToString { it.detail })
     }
 
     @Test
@@ -83,7 +83,10 @@ class test_GridExemption {
         assertEquals(listOf("e does not leave p at a right angle to its RIGHT side"), v.map { it.detail })
     }
 
-    /** A has host port hp on its right side, shared with B, and port q on hp's [qSide]; the edge from q turns or runs right, not out of q's side. */
+    /**
+     * A has host port hp on its right side, shared with B, and port q on hp's [qSide]; the edge from q runs along the
+     * shared border (up, or down for a TOP q), not out of q's side.
+     */
     private fun portOnPort(qSide: BorderSide): HandLayout {
         val h = HandLayout(rootLayout = TessellateChildLayout)
         h.node("A", 0.0, 0.0, 50.0, 50.0, ports = listOf(GraphLayoutCompoundPort("hp", ports = listOf(GraphLayoutCompoundPort("q")))))
@@ -92,9 +95,9 @@ class test_GridExemption {
         h.port("hp", "A", 47.0, 20.0, h = 12.0, side = BorderSide.RIGHT)
         if (BorderSide.RIGHT == qSide) h.port("q", "hp", 50.0, 23.0, side = qSide) else h.port("q", "hp", 47.0, 17.0, side = qSide)
         if (BorderSide.RIGHT == qSide) {
-            h.edge("e", "q", "E", 56.0 to 26.0, 56.0 to -20.0, 210.0 to -20.0, 210.0 to 0.0)
+            h.edge("e", "q", "E", 50.0 to 26.0, 50.0 to -20.0, 210.0 to -20.0, 210.0 to 0.0)
         } else {
-            h.edge("e", "q", "E", 50.0 to 17.0, 60.0 to 17.0, 60.0 to -20.0, 210.0 to -20.0, 210.0 to 0.0)
+            h.edge("e", "q", "E", 50.0 to 17.0, 50.0 to 60.0, 210.0 to 60.0, 210.0 to 20.0)
         }
         return h
     }
