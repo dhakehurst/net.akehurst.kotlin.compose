@@ -18,19 +18,23 @@ package net.akehurst.kotlin.compose.layout.graph
 
 import net.akehurst.kotlin.compose.layout.graph.OrthogonalEdgeRouter.Rect
 
+/** A port or port label as an obstacle: its box, the node it is on, and the port's id (null for a label). */
+internal class GridBlocker(val rect: Rect, val nodeId: String, val portId: String?)
+
 /**
  * Routes an edge between two cells of a GRID level that do not touch along the grid lines (formal spec part 1, H12,
  * v1.12): a cheapest path (length and bends, [GridLineSearch]) over the lines of the cell borders, the cell centres,
- * the end points and the middle of the free space, through no cell, keeping half the [margin] from ports and port
- * labels where it can (and never going through one). Routes may share a line: spreading them, or a cost for sharing,
+ * the end points and the middle of the free space, through no cell and through no port or port label. It keeps half
+ * the [margin] from the ports and port labels of other nodes where it can, and passes those of the level's cells closer
+ * only at a cost (part 1 v1.13). Routes may share a line: spreading them, or a cost for sharing,
  * gave more crossings (tier 1) for few fewer lane conflicts (tier 2). Only the routes between the same two cells, which
  * would hide each other, are avoided at a cost.
  */
 internal class GridLineRouter(
     private val margin: Double,
     private val bendCost: Double,
-    /** Ports (by id) and port labels (id ""), which routes keep clear of. */
-    private val blockers: List<Pair<String, Rect>>
+    /** Ports and port labels, which routes keep clear of. */
+    private val blockers: List<GridBlocker>
 ) {
 
     /** The route of [e], keeping off the [avoid] segments where it can, or null where there is no path. */
@@ -39,14 +43,20 @@ internal class GridLineRouter(
         val source = terminals(e.source, level)
         val target = terminals(e.target, level)
         val own = (e.source.portChain + e.target.portChain).map { it.id }.toSet()
-        val blocked = blockers.filter { it.first !in own }.map { it.second }
+        val others = blockers.filter { null == it.portId || it.portId !in own }
+        val cells = level.cells.map { it.id }.toSet()
+        val (ofCells, ofOthers) = others.partition { it.nodeId in cells }
+        val blocked = others.map { it.rect }
         val clear = blocked.map { it.inflate(margin / 2.0) }
+        val clearOfOthers = ofOthers.map { it.rect.inflate(margin / 2.0) }
+        val clearOfCells = ofCells.map { it.rect.inflate(margin / 2.0) }
         val path = if (null == source || null == target) {
             null
         } else {
             val (xs, ys) = gridLines(level, source + target)
-            // Half the margin from ports and port labels; where that leaves no way, as close as needed but not through them.
-            GridLineSearch(xs, ys, level, clear, emptyList(), bendCost, avoid).find(source, target)
+            // Half the margin from ports and port labels of other nodes, at a cost near those of the level's cells; where
+            // that leaves no way, as close as needed to any, but not through them.
+            GridLineSearch(xs, ys, level, blocked + clearOfOthers, clearOfCells, bendCost, avoid).find(source, target)
                 ?: GridLineSearch(xs, ys, level, blocked, clear, bendCost, avoid).find(source, target)
         }
         return path?.let {
