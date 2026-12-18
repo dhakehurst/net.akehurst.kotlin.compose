@@ -67,7 +67,7 @@ data class LadderLayoutConfig(
     val bottomGap: Double = 16.0,
     /** Length of a rung with a [LadderRungEnd.Free] end (lost or found), unless its texts need more. */
     val freeRungLength: Double = 40.0,
-    /** Space between the diagram frame and what is inside it, and between the frame's tab and the rail headers. */
+    /** Space between the diagram frame and what is inside it: between the taller top tab and the rail headers, and above the taller bottom tab. */
     val framePadding: Double = 16.0,
 )
 
