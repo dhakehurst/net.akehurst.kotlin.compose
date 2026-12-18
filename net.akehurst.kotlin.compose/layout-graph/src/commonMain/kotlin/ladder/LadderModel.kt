@@ -44,6 +44,18 @@ enum class LadderSide {
     RIGHT
 }
 
+/** A corner of the diagram frame that can hold an information tab (see [LadderLayoutState.addFrameInfo]). */
+enum class LadderFrameCorner {
+    /** The top right corner, beside the frame's name tab. */
+    TOP_RIGHT,
+
+    /** The bottom left corner. */
+    BOTTOM_LEFT,
+
+    /** The bottom right corner. */
+    BOTTOM_RIGHT
+}
+
 /** Where one end of a [LadderRung] is. */
 sealed interface LadderRungEnd {
     /** On the rail [railId] (or on the edge of the bar on it). */
@@ -145,6 +157,9 @@ data class LadderLayoutState(
     /** The label in the tab of the diagram frame. Null (the default) draws no frame. */
     var frameLabel: (@Composable () -> Unit)? by mutableStateOf(null)
 
+    /** The information tabs in the corners of the diagram frame, by corner. Drawn only when there is a frame ([frameLabel]). */
+    val frameInfoByCorner = mutableStateMapOf<LadderFrameCorner, @Composable () -> Unit>()
+
     /** The optional label drawn at the top left of each group part, by part id. */
     val groupPartLabelById = mutableStateMapOf<String, @Composable () -> Unit>()
 
@@ -169,6 +184,16 @@ data class LadderLayoutState(
      */
     fun addFrameLabel(content: @Composable () -> Unit) {
         frameLabel = content
+    }
+
+    /**
+     * Sets the information tab in the [corner] of the diagram frame, with [content] in it (for example the diagram's
+     * kind or other information about it). The view draws the tab, like the frame's name tab but mirrored, so its
+     * cut corner points into the frame. It is drawn only when the frame is (see [addFrameLabel]).
+     * Remove it from [frameInfoByCorner] to take it away.
+     */
+    fun addFrameInfo(corner: LadderFrameCorner, content: @Composable () -> Unit) {
+        frameInfoByCorner[corner] = content
     }
 
     /** Sets the optional label at the top left of the group part [partId] (for example a condition). */

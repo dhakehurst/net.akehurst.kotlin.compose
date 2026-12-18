@@ -31,9 +31,11 @@ data class LadderDemoScenario(
     val rungEndTexts: Map<String, Map<EdgeContentPosition, String>> = emptyMap(),
     /** When given, the diagram has a frame with this label. */
     val frameLabel: String? = null,
+    /** Texts in information tabs in the corners of the frame, by corner. */
+    val frameInfo: Map<LadderFrameCorner, String> = emptyMap(),
 ) {
     fun toState(): LadderLayoutState = LadderLayoutState(id, model).also { s ->
-        frameLabel?.let { label -> s.addFrameLabel { Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) } }
+        addFrame(s)
         model.rails.forEach { rail -> s.addRailHeader(rail.id) { RailHeader(rail.id) } }
         fun walk(events: List<LadderEvent>) {
             events.forEach { e ->
@@ -55,6 +57,12 @@ data class LadderDemoScenario(
         }
         walk(model.events)
     }
+}
+
+/** Adds the scenario's frame label and information tabs to [s]. */
+private fun LadderDemoScenario.addFrame(s: LadderLayoutState) {
+    frameLabel?.let { label -> s.addFrameLabel { Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) } }
+    frameInfo.forEach { (corner, text) -> s.addFrameInfo(corner) { Text(text, style = MaterialTheme.typography.labelMedium) } }
 }
 
 enum class RungKind {
@@ -235,6 +243,11 @@ object LadderDemoScenarios {
         ),
         groupLabels = mapOf("crit" to "critical"),
         frameLabel = "sd checkout",
+        frameInfo = mapOf(
+            LadderFrameCorner.TOP_RIGHT to "view: payment flow",
+            LadderFrameCorner.BOTTOM_LEFT to "version 1",
+            LadderFrameCorner.BOTTOM_RIGHT to "status: draft",
+        ),
     )
 
     val lostAndFound = LadderDemoScenario(
