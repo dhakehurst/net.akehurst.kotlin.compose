@@ -135,4 +135,28 @@ class test_GridExemption {
         val v = violations("H12", restricted(bTop = -40.0))
         assertEquals(listOf("e does not leave A through a side in [RIGHT_OF_FLOW]"), v.map { it.detail })
     }
+
+    /** A, B (a 2 dp gap) and E in a GRID level; B has port q on its top side; the edge from A to E runs at height [y] over q. */
+    private fun pastCellPort(y: Double): HandLayout {
+        val h = HandLayout(rootLayout = TessellateChildLayout)
+        h.node("A", 0.0, 0.0, 50.0, 50.0)
+        h.node("B", 52.0, 0.0, 50.0, 50.0, ports = listOf(GraphLayoutCompoundPort("q")))
+        h.node("E", 200.0, 0.0, 20.0, 20.0)
+        h.port("q", "B", 74.0, -3.0, side = BorderSide.TOP)
+        h.edge("e", "A", "E", 25.0 to 0.0, 25.0 to y, 210.0 to y, 210.0 to 0.0)
+        return h
+    }
+
+    @Test
+    fun H10_lets_a_route_along_the_grid_lines_pass_close_to_a_port_of_a_cell() {
+        // Part 1 v1.13: 2 dp above q, closer than half the margin.
+        val v = violations("H10", pastCellPort(y = -5.0))
+        assertTrue(v.isEmpty(), v.joinToString { it.detail })
+    }
+
+    @Test
+    fun H10_holds_a_route_along_the_grid_lines_out_of_a_port_of_a_cell() {
+        val v = violations("H10", pastCellPort(y = -1.0))
+        assertEquals(listOf("e runs through q"), v.map { it.detail })
+    }
 }

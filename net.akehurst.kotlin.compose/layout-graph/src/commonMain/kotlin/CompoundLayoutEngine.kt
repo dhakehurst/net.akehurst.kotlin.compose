@@ -805,7 +805,7 @@ class CompoundLayoutEngine(
         val gridEdges = inputs.gridEdges(edges, sideRules)
         if (gridEdges.isEmpty()) return emptyMap()
         val labels = portLabelBounds.keys.sorted().map { id ->
-            portLabelBounds.getValue(id).let { OrthogonalEdgeRouter.Rect(it.left, it.top, it.right, it.bottom) }
+            id to portLabelBounds.getValue(id).let { OrthogonalEdgeRouter.Rect(it.left, it.top, it.right, it.bottom) }
         }
         return GridEdgeRouter(r.margin, r.edgeSpacing, r.bendCost, r.endSymbolGap).route(gridEdges, inputs.allPorts, labels)
     }

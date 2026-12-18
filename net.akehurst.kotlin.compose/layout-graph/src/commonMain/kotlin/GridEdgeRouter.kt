@@ -27,7 +27,8 @@ import kotlin.math.max
  *   and the route crosses the border the cells share ([GridTouchingRouter]);
  * - between two cells that **do not touch**, the route runs along the grid lines: on the cell borders and through the
  *   free space of the level (its padding and any room where a row is not full), never through a cell
- *   ([GridLineRouter]). Ports and port labels stay obstacles, at half the [margin] where a route can keep that.
+ *   ([GridLineRouter]). Ports and port labels stay obstacles: never passed through; half the [margin] away from
+ *   those of other levels where a route can keep that, and as a cost only near those of the level's own cells.
  *
  * An edge that neither way can route (for example a port on a port that sits over a touching cell) is left out of the
  * result, for the [OrthogonalEdgeRouter] to route as before.
@@ -87,10 +88,10 @@ internal class GridEdgeRouter(
     class Edge(val id: String, val level: Level, val source: End, val target: End)
 
     /**
-     * Routes [edges] among [ports] and [obstacles] (port labels), touching pairs first, and returns each route from
+     * Routes [edges] among [ports] and port [labels] (by port id), touching pairs first, and returns each route from
      * source to target. Edges it cannot route are left out.
      */
-    fun route(edges: List<Edge>, ports: List<Port>, obstacles: List<Rect>): Map<String, List<GraphPoint>> {
+    fun route(edges: List<Edge>, ports: List<Port>, labels: List<Pair<String, Rect>>): Map<String, List<GraphPoint>> {
         val result = mutableMapOf<String, List<GraphPoint>>()
         val (touching, apart) = edges.sortedBy { it.id }.partition { null != sharedBorderOf(it.source.cell.rect, it.target.cell.rect) }
         val inside = GridTouchingRouter(margin, edgeSpacing, endSymbolGap, ports)
@@ -102,7 +103,13 @@ internal class GridEdgeRouter(
             indexInPair[key] = i + 1
             inside.route(e, i)?.let { result[e.id] = it }
         }
-        val along = GridLineRouter(margin, bendCost, ports.map { it.id to it.rect } + obstacles.map { "" to it })
+        val portsById = ports.associateBy { it.id }
+        fun nodeOf(portId: String): String {
+            var current = portId
+            while (true) current = portsById[current]?.hostId ?: return current
+        }
+        val blockers = ports.map { GridBlocker(it.rect, nodeOf(it.id), it.id) } + labels.map { (id, rect) -> GridBlocker(rect, nodeOf(id), null) }
+        val along = GridLineRouter(margin, bendCost, blockers)
         // A route keeps off the routes between the same two cells (which it would hide) where another way costs less
         // than lying on them.
         val routesOfPair = mutableMapOf<Pair<String, String>, MutableList<List<GraphPoint>>>()
