@@ -906,6 +906,30 @@ object DemoScenarios {
     )
 
     /**
+     * Edges between the cells of a GRID (tessellated) level. Between touching cells (A-B, A-D, B-C from B's port) an
+     * edge runs inside the two cells, across their shared border; between cells that do not touch (A-C, A-F, D-C) it
+     * runs along the grid lines: the cell borders and the container's padding.
+     */
+    val gridCellEdges = DemoScenario(
+        id = "grid_cell_edges",
+        title = "Edges between grid cells",
+        nodes = listOf(DemoNode("Panel", childLayout = TessellateChildLayout, content = { children -> CompoundState("Panel", children) })) +
+            listOf("A", "B", "C", "D", "E", "F").map { name ->
+                DemoNode(
+                    name,
+                    containerId = "Panel",
+                    widthHint = 120f,
+                    heightHint = 70f,
+                    ports = if ("B" == name) listOf(DemoPort("B_out", side = BorderSide.TOP) { Port("out") }) else emptyList(),
+                    content = { SimpleBox(name) }
+                )
+            },
+        edges = listOf("A" to "B", "A" to "D", "B_out" to "C", "A" to "C", "A" to "F", "D" to "C").map { (from, to) ->
+            DemoEdge("e_grid_${from}_$to".lowercase(), from, to, content = GraphLayoutEdgeContent(endSymbol = arrowHead(umlStroke)))
+        }
+    )
+
+    /**
      * A UML communication diagram: messages between objects, numbered, and a message an object sends to itself, drawn
      * as a small loop with its label beside it.
      */
@@ -1017,7 +1041,8 @@ object DemoScenarios {
         umlClassCompartments,
         umlClassVehiclesBus,
         umlCommunicationSelfMessages,
-        lineCrossings
+        lineCrossings,
+        gridCellEdges
     )
 
     /**

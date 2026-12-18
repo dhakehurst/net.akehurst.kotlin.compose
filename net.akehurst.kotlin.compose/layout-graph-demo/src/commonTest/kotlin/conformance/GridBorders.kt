@@ -57,6 +57,37 @@ internal class GridBorders(private val a: LayoutAnalysis) {
         )
     }
 
+    /** Every cell of a visible GRID level, with its level. */
+    private val levelOfCell: Map<String, String> by lazy {
+        a.visibleLevelIds.filter { LevelStyle.GRID == a.styleOf(it) }.flatMap { levelId -> a.nodesOfLevel(levelId).map { it to levelId } }.toMap()
+    }
+
+    /** An edge between two different cells of one GRID level (part 1 v1.12): its two cells, their level, and whether they touch. */
+    class GridEdge(val sourceCell: String, val targetCell: String, val levelId: String, val touching: Boolean)
+
+    /**
+     * The GRID edge [edgeId] is, when its ends are on two different cells of one GRID level (on the cells, their ports,
+     * or ports on those); null otherwise.
+     */
+    fun gridEdge(edgeId: String): GridEdge? {
+        val ends = a.ends(edgeId)?.takeUnless { (s, t) -> a.isEdge(s) || a.isEdge(t) }
+        val u = ends?.let { anyCellOf(it.first) }
+        val v = ends?.let { anyCellOf(it.second) }
+        val cells = if (null != u && null != v && u != v) u to v else null
+        return cells?.takeIf { (c, d) -> levelOfCell.getValue(c) == levelOfCell.getValue(d) }?.let { (c, d) ->
+            GridEdge(c, d, levelOfCell.getValue(c), sharedSides(a.box(c), a.box(d)).isNotEmpty())
+        }
+    }
+
+    /** The cells of GRID level [levelId]. */
+    fun cellsOf(levelId: String): List<String> = levelOfCell.filterValues { it == levelId }.keys.sorted()
+
+    private fun anyCellOf(endId: String): String? {
+        var current = endId
+        while (a.isPort(current)) current = a.portHost.getValue(current)
+        return current.takeIf { it in levelOfCell }
+    }
+
     /** The GRID cell an end is on: the end node itself, or the node a port (or a port on a port) is on; null if none. */
     fun cellOf(endId: String): String? {
         var current = endId
