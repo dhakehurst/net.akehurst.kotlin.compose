@@ -26,7 +26,7 @@ internal object LayoutFingerprints {
     val byRouting: Map<EdgeRouting, String> = mapOf(
         EdgeRouting.RECTILINEAR to listOf(
             "26454768 9720b0e4 bb539dab f056ab0f e308dba0 76ac60fc 150be561 b399eead",
-            "48e17a5a f2db661c bc32c21c 4fe38dfe d7022188 d4d3515f fb67b4b6 9036c46b",
+            "48e17a5a f2db661c a9289770 4fe38dfe d7022188 d4d3515f fb67b4b6 9036c46b",
             "36276987 1c37c3e 20f8d6df e675ec7a 1750b7c7 2a757f49 5081f99b d3bc3b40",
             "cb1ea46 70c1d33a 6854af89 4e428420 f3758943 fef603fd 5178653e c6057831",
             "dce48238 d394a6f1 d7e49868 b805bf50 f17daba5 667f6a33 da1d500 e8bac130",

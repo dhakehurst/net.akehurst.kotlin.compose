@@ -290,7 +290,8 @@ internal object HardConstraints {
 
     /**
      * H10: RECTILINEAR and BUS routes keep at least half the router margin from their obstacles; not within half the
-     * margin of a border that a GRID cell shares with a touching cell (part 1 v1.11, [GridBorders]).
+     * margin of a border that a GRID cell shares with a touching cell (part 1 v1.11, [GridBorders]); for routes along the
+     * grid lines, ports and port labels of the level's cells are only not to be passed through (part 1 v1.13).
      */
     fun h10AvoidUnrelatedNodes(a: LayoutAnalysis): List<Violation> {
         if (!isOrthogonal(a)) return emptyList()
@@ -306,13 +307,26 @@ internal object HardConstraints {
                 gridEdge.touching -> setOf(gridEdge.sourceCell, gridEdge.targetCell)
                 else -> grid.cellsOf(gridEdge.levelId).toSet()
             }
-            val obstacles = a.obstacleNodes(e).filter { it !in notCounted }.map { it to a.box(it) } + a.obstaclePorts(e).map { it to a.box(it) } +
-                a.portLabelBoxes.map { (p, b) -> "label of $p" to b }
+            // Along the grid lines (part 1 v1.13), ports and port labels of the level's cells may be passed closer
+            // than half the margin, but not through.
+            val touchOnly = if (null == gridEdge || gridEdge.touching) emptySet() else notCounted
+            val ports = a.obstaclePorts(e).map { Triple(it, it, a.box(it)) } + a.portLabelBoxes.map { (p, b) -> Triple("label of $p", p, b) }
+            val (passOnly, kept) = ports.partition { (_, port, _) -> cellOfPort(a, port) in touchOnly }
+            val obstacles = a.obstacleNodes(e).filter { it !in notCounted }.map { it to a.box(it) } + kept.map { (name, _, box) -> name to box }
             obstacles.mapNotNull { (name, box) ->
                 val d = segments.flatMap { grid.outsideBands(it, name, half) }.minOfOrNull { distance(it, box) } ?: return@mapNotNull null
                 if (half - EPS > d) Violation("H10", "$e is ${fmt(d)} from $name") else null
+            } + passOnly.mapNotNull { (name, _, box) ->
+                if (segments.any { meetsInterior(it, box) }) Violation("H10", "$e runs through $name") else null
             }
         }
+    }
+
+    /** The node that port [port] (or a port on a port) is on. */
+    private fun cellOfPort(a: LayoutAnalysis, port: String): String {
+        var current = port
+        while (a.isPort(current)) current = a.portHost.getValue(current)
+        return current
     }
 
     /** H11: an edge with both ends inside a container stays inside it. */
