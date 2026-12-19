@@ -55,8 +55,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class test_PortKeepOutView {
 
-    /** With [insetHeader], the marked box is a header filling the frame's width less 4 dp at each end, not a tab. */
-    private fun state(markTab: Boolean, insetHeader: Boolean = false): GraphLayoutCompoundGraphState {
+    /** The size of the marked box: a fixed tab, or (marked against advice) boxes whose width follows the frame's. */
+    private enum class TabKind { FIXED, INSET_HEADER, FRACTION }
+
+    private fun state(markTab: Boolean, kind: TabKind = TabKind.FIXED): GraphLayoutCompoundGraphState {
         val root = GraphLayoutCompoundGraph("root")
         root.nodes["frame"] = GraphLayoutCompoundNode("frame", ports = listOf(GraphLayoutCompoundPort("p", BorderSide.TOP)))
         root.nodes["out"] = GraphLayoutCompoundNode("out")
@@ -64,10 +66,14 @@ class test_PortKeepOutView {
         root.children["frame"] = GraphLayoutCompoundGraph("frame").also { g ->
             listOf("a", "b", "c").forEach { g.nodes[it] = GraphLayoutCompoundNode(it) }
         }
-        return GraphLayoutCompoundGraphState(id = "port-keep-out-$markTab-$insetHeader", root = root).also { s ->
+        return GraphLayoutCompoundGraphState(id = "port-keep-out-$markTab-$kind", root = root).also { s ->
             s.addNodeContent("frame") { children ->
                 Box(Modifier.testTag("frame").fillMaxSize().border(1.dp, Color.Blue)) {
-                    val tabSize = if (insetHeader) Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(24.dp) else Modifier.size(160.dp, 24.dp)
+                    val tabSize = when (kind) {
+                        TabKind.FIXED -> Modifier.size(160.dp, 24.dp)
+                        TabKind.INSET_HEADER -> Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(24.dp)
+                        TabKind.FRACTION -> Modifier.fillMaxWidth(0.9f).height(24.dp)
+                    }
                     Box(
                         Modifier.testTag("tab").then(tabSize).then(if (markTab) Modifier.portKeepOut() else Modifier)
                             .border(1.dp, Color.Blue)
@@ -107,10 +113,15 @@ class test_PortKeepOutView {
     }
 
     @Test
-    fun a_marked_header_that_grows_with_the_frame_lets_the_layout_settle() {
-        // A box whose width follows the frame's must not make the frame grow on every layout.
+    fun a_marked_header_that_grows_with_the_frame_lets_the_layout_settle() = assertSettles(TabKind.INSET_HEADER)
+
+    @Test
+    fun a_marked_box_a_fraction_of_the_frame_wide_lets_the_layout_settle() = assertSettles(TabKind.FRACTION)
+
+    /** A box whose width follows the frame's must not make the layout change on every pass. */
+    private fun assertSettles(kind: TabKind) {
         runComposeUiTest {
-            val s = state(markTab = true, insetHeader = true)
+            val s = state(markTab = true, kind = kind)
             setContent {
                 Box(Modifier.fillMaxSize().background(Color.White)) {
                     CompoundGraphLayoutView(
@@ -121,11 +132,12 @@ class test_PortKeepOutView {
             }
             waitForGraphLayout(timeoutMillis = 20_000)
             fun frameSize() = onNodeWithTag("frame", useUnmergedTree = true).fetchSemanticsNode().size
-            val settled = frameSize()
+            fun portBounds() = onNodeWithTag("node-p", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val settled = frameSize() to portBounds()
             repeat(3) {
                 mainClock.advanceTimeBy(500)
                 waitForGraphLayout(timeoutMillis = 20_000)
-                assertEquals(settled, frameSize(), "frame size after another ${500 * (it + 1)} ms")
+                assertEquals(settled, frameSize() to portBounds(), "frame size and port after another ${500 * (it + 1)} ms")
             }
         }
     }

@@ -75,6 +75,41 @@ private data class LayoutInputs(
 )
 
 /**
+ * Keeps port keep-out boxes ([portKeepOut]) from starting new layouts for ever. The boxes are measured in each node
+ * as last laid out, so a box whose size follows its node's size (marked against the advice of [portKeepOut]) changes
+ * whenever the node does, and could make each layout start the next. New boxes of a node are not taken when the
+ * layout they were measured in was started by new keep-out boxes alone and changed the node's size: the node's size
+ * then changed because of the boxes. Boxes that change for any other reason (new content, a toggled modifier) are taken.
+ */
+private class KeepOutRelayoutGuard {
+    /** True when the latest layout differs from the one before only in its keep-out boxes. */
+    private var keepOutOnly = false
+
+    /** Width and height of each node and port in the layout before the latest one. */
+    private var previousSizes: Map<String, Pair<Double, Double>> = emptyMap()
+
+    /** Called when the layout for [inputs] replaces [previous]. */
+    fun published(previous: Pair<LayoutInputs, CompoundLayoutResult>?, inputs: LayoutInputs) {
+        keepOutOnly = null != previous && previous.first.portKeepOuts != inputs.portKeepOuts &&
+            previous.first.copy(portKeepOuts = emptyMap()) == inputs.copy(portKeepOuts = emptyMap())
+        previousSizes = previous?.second?.nodeLayoutsById?.mapValues { (_, n) -> n.width to n.height } ?: emptyMap()
+    }
+
+    /** Whether new keep-out boxes of [nodeId], measured in [layout] (the latest), may start a new layout. */
+    fun accepts(nodeId: String, layout: CompoundLayoutResult): Boolean {
+        val now = layout.nodeLayoutsById[nodeId]
+        val before = previousSizes[nodeId]
+        val sizeChanged = null != now && null != before &&
+            (SIZE_TOLERANCE_PX < kotlin.math.abs(now.width - before.first) || SIZE_TOLERANCE_PX < kotlin.math.abs(now.height - before.second))
+        return !(keepOutOnly && sizeChanged)
+    }
+
+    private companion object {
+        const val SIZE_TOLERANCE_PX = 0.5
+    }
+}
+
+/**
  * A copy of the graph the layout engine reads ([GraphLayoutCompoundGraph.frozenCopy]), so the layout can run while
  * the caller changes the graph. Compared by identity: a new one is made only when the graph changed.
  */
@@ -274,6 +309,7 @@ private fun CompoundGraphLayoutViewContent(
         remember(model, measuredPortKeepOuts) { measuredPortKeepOuts.filterKeys { it in model.nodeAndPortIds } }
     )
     var computedLayout by remember(state.id) { mutableStateOf<Pair<LayoutInputs, CompoundLayoutResult>?>(null) }
+    val keepOutGuard = remember(state.id) { KeepOutRelayoutGuard() }
     // The exception of the latest layout, when it failed; null once a layout succeeds.
     var layoutError by remember(state.id) { mutableStateOf<Throwable?>(null) }
     val currentOnLayoutError by rememberUpdatedState(onLayoutError)
@@ -322,6 +358,7 @@ private fun CompoundGraphLayoutViewContent(
         }
         publishLayout(newestLayoutInputs, publishedLayoutInputs, layoutInputs) {
             layoutError = null
+            keepOutGuard.published(computedLayout, layoutInputs)
             computedLayout = layoutInputs to result
         }
     }
@@ -508,7 +545,8 @@ private fun CompoundGraphLayoutViewContent(
     val onPortKeepOutsMeasured: (String, List<CompoundRect>) -> Unit = remember(state.id, model) {
         { nodeId, boxes ->
             // Nodes still drawn while they fade out are not in the graph any more.
-            if (nodeId in currentTargetLayout.nodeLayoutsById && (measuredPortKeepOuts[nodeId] ?: emptyList()) != boxes) {
+            val changed = (measuredPortKeepOuts[nodeId] ?: emptyList()) != boxes
+            if (changed && nodeId in currentTargetLayout.nodeLayoutsById && keepOutGuard.accepts(nodeId, currentTargetLayout)) {
                 measuredPortKeepOuts = if (boxes.isEmpty()) measuredPortKeepOuts - nodeId else measuredPortKeepOuts + (nodeId to boxes)
             }
         }
