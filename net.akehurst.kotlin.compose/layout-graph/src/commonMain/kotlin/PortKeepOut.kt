@@ -39,9 +39,11 @@ internal data class SideSpan(val start: Double, val end: Double)
  * along the side past it, to the nearer free part; the node grows when the rest of the side is too short for them.
  * A node can mark several elements. Outside the content of a node of a [CompoundGraphLayoutView] it does nothing.
  *
- * Mark only what must stay clear, such as the tab or the name text. A box that covers the whole of a side (for
- * example one that fills the node's width) does not block that side: its ports must go somewhere, and growing the
- * node would only grow the box with it.
+ * Mark only what must stay clear and keeps its size when the node grows, such as the tab or the name text. A box that
+ * covers the whole of a side, or leaves too little room at both ends of it for any port there (for example one that
+ * fills the node's width with a small inset), does not block that side: its ports must go somewhere. The node grows
+ * only for the part of a box within the node's own (measured) size, so a box whose size follows the node's size (for
+ * example a fraction of its width) cannot make it grow without end, but its ports may not find room beside it.
  */
 fun Modifier.portKeepOut(): Modifier = this then PortKeepOutElement
 

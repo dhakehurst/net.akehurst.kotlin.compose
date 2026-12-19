@@ -1578,6 +1578,10 @@ class CompoundLayoutEngine(
      * How much longer than [SideRequirements.needed] each side (left, top, right, bottom) of a host of [size] must be:
      * [header] on the left and right sides (ports there stay below a container's header), and, on a side with ports,
      * each part of it a port keep-out box in [boxes] blocks, beyond the header, with a gap.
+     *
+     * Only the parts of the boxes within [size] (the host's own size: its measured content, not grown for its ports)
+     * count. The boxes were measured in the host as last laid out, so a box whose size follows the host's size would
+     * otherwise grow the host again on every layout.
      */
     private fun keepOutExtra(boxes: List<CompoundRect>, req: SideRequirements, size: GraphSize, header: Double): List<Double> =
         listOf(BorderSide.LEFT, BorderSide.TOP, BorderSide.RIGHT, BorderSide.BOTTOM).map { side ->
@@ -1588,7 +1592,7 @@ class CompoundLayoutEngine(
             } else {
                 val sideLength = if (BorderSide.LEFT == side || BorderSide.RIGHT == side) size.height else size.width
                 base + portKeepOutSpans(boxes, side, size.width, size.height, req.inside[i] + borderNodeGap, sideLength)
-                    .sumOf { span -> (span.end - max(span.start, base)).let { if (0.0 < it) it + borderNodeGap else 0.0 } }
+                    .sumOf { span -> (min(span.end, sideLength) - max(span.start, base)).let { if (0.0 < it) it + borderNodeGap else 0.0 } }
             }
         }
 
@@ -1792,7 +1796,10 @@ class CompoundLayoutEngine(
                         max(depth - outsideDepth(depth, item.node.placement) + footprint(item)[(sideIndex(side) + 2) % 4], labelInside)
                     } + borderNodeGap
                     val origin = if (horizontal) host.globalX else host.globalY
-                    portKeepOutSpans(boxes, side, host.width, host.height, reach, if (horizontal) host.width else host.height)
+                    // A box leaving too little room at both ends of the side for even the shortest of these ports (for
+                    // example one that fills the node's width with a small inset) covers the whole side.
+                    val endRoom = sorted.minOf { length(it) } + 2 * borderNodeGap
+                    portKeepOutSpans(boxes, side, host.width, host.height, reach, if (horizontal) host.width else host.height, endRoom)
                         .map { SideSpan(origin + it.start, origin + it.end) }
                 }.orEmpty()
                 // Start of each node along the side: as near its ideal centre as possible, without overlaps, within the

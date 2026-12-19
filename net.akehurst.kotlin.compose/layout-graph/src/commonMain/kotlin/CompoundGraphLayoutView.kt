@@ -78,7 +78,27 @@ private data class LayoutInputs(
  * A copy of the graph the layout engine reads ([GraphLayoutCompoundGraph.frozenCopy]), so the layout can run while
  * the caller changes the graph. Compared by identity: a new one is made only when the graph changed.
  */
-private class LayoutModel(val root: GraphLayoutCompoundGraph)
+private class LayoutModel(val root: GraphLayoutCompoundGraph) {
+    /** The ids of every node and port in the graph. */
+    val nodeAndPortIds: Set<String> by lazy {
+        val ids = mutableSetOf<String>()
+        fun addPorts(ports: List<GraphLayoutCompoundPort>) {
+            ports.forEach { port ->
+                ids.add(port.id)
+                addPorts(port.ports)
+            }
+        }
+        fun walk(graph: GraphLayoutCompoundGraph) {
+            graph.nodes.values.forEach { node ->
+                ids.add(node.id)
+                addPorts(node.ports)
+            }
+            graph.children.values.forEach(::walk)
+        }
+        walk(root)
+        ids
+    }
+}
 
 /** A new [LayoutModel] only when the graph would be laid out differently. */
 private object LayoutModelPolicy : SnapshotMutationPolicy<LayoutModel> {
@@ -250,7 +270,8 @@ private fun CompoundGraphLayoutViewContent(
         model, state.routing, measuredContainerMetrics, measuredContentSizes, density, portLabelSizes, edgeEndSymbols,
         if (EdgeLabelPlacement.BESIDE_LINE == endLabelPlacement) measuredEndLabelSizes else emptyMap(),
         if (EdgeLabelPlacement.ON_LINE == middleLabelPlacement) measuredMiddleLabelSizes else emptyMap(),
-        measuredPortKeepOuts
+        // Only the nodes and ports still in the graph: one removed and added again is measured again.
+        remember(model, measuredPortKeepOuts) { measuredPortKeepOuts.filterKeys { it in model.nodeAndPortIds } }
     )
     var computedLayout by remember(state.id) { mutableStateOf<Pair<LayoutInputs, CompoundLayoutResult>?>(null) }
     // The exception of the latest layout, when it failed; null once a layout succeeds.

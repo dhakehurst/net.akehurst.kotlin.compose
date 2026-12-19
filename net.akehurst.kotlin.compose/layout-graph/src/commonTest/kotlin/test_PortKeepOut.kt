@@ -97,6 +97,17 @@ class test_PortKeepOut {
         assertEquals(listOf(SideSpan(0.0, 24.0)), portKeepOutSpans(band, BorderSide.LEFT, 200.0, 100.0, reach = 18.0, sideLength = 100.0))
     }
 
+    @Test
+    fun a_box_leaving_too_little_room_at_both_ends_covers_the_whole_side() {
+        // A header filling the width with a 4 dp inset: no port fits beside it (shortest port 20 plus two gaps of 8).
+        val header = listOf(CompoundRect(4.0, 0.0, 196.0, 24.0))
+        assertEquals(emptyList(), portKeepOutSpans(header, BorderSide.TOP, 200.0, 100.0, reach = 18.0, sideLength = 200.0, endRoom = 36.0))
+        assertEquals(listOf(SideSpan(4.0, 196.0)), portKeepOutSpans(header, BorderSide.TOP, 200.0, 100.0, reach = 18.0, sideLength = 200.0))
+        // A tab leaving room after it still blocks.
+        val tab = listOf(CompoundRect(0.0, 0.0, 150.0, 24.0))
+        assertEquals(listOf(SideSpan(0.0, 150.0)), portKeepOutSpans(tab, BorderSide.TOP, 200.0, 100.0, reach = 18.0, sideLength = 200.0, endRoom = 36.0))
+    }
+
     // ── layout ───────────────────────────────────────────────────────────────
 
     /** A host with a port pinned to its top, linked to a node placed above and to the left of it. */
@@ -141,6 +152,18 @@ class test_PortKeepOut {
         assertTrue(host.width >= 3 * 20.0 + 4 * gap + tab.right + gap - eps, "host width ${host.width}")
         ports.forEach { p -> assertTrue(p.globalX >= host.globalX + tab.right + gap - eps, "${p.nodeId} at ${p.globalX - host.globalX}") }
         assertTrue(ports.last().globalX + 20.0 <= host.globalX + host.width - gap + eps, "within the side")
+    }
+
+    @Test
+    fun a_box_wider_than_the_node_grows_it_only_by_the_part_within_its_own_size() {
+        // As if measured after the node had grown: a box following the node's width must not grow it again and again.
+        val root = GraphLayoutCompoundGraph("root")
+        root.nodes["Host"] = GraphLayoutCompoundNode("Host", widthHint = 100.0, heightHint = 60.0, ports = listOf(port("P", BorderSide.TOP)))
+        val box = CompoundRect(10.0, 0.0, 1000.0, 20.0)
+        val r = layout(root, mapOf("Host" to listOf(box)))
+        val host = assertNotNull(r.nodeLayoutsById["Host"])
+        // The port and its gaps (20 + 2 * 8) plus the part of the box within the 100 dp own width (90) and a gap.
+        assertEquals(20.0 + 2 * gap + 90.0 + gap, host.width, eps)
     }
 
     @Test

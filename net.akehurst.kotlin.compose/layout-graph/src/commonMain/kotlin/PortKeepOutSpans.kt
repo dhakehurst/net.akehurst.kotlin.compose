@@ -28,15 +28,22 @@ private const val SPAN_EPSILON = 1e-6
  * boxes. The node's box is [width] by [height], with its top left at (0, 0).
  *
  * A box blocks the part of a side beside it when it comes nearer to that side than [reach] (how far the ports on the
- * side reach into the node, plus a gap), so a port there would cover it. A box that covers the whole of a side
- * (from no more than its start to no less than [sideLength] along it) does not block that side: the ports on it must
- * go somewhere, and growing the node for it would only grow the box too, when it fills the node's width or height.
+ * side reach into the node, plus a gap), so a port there would cover it. A box that covers the whole of a side does
+ * not block that side: the ports on it must go somewhere. A box covers the whole side when it leaves no more than
+ * [endRoom] free at each end of it ([sideLength] long), for example when that is too short for any port.
  */
-internal fun portKeepOutSpans(boxes: List<CompoundRect>, side: BorderSide, width: Double, height: Double, reach: Double, sideLength: Double): List<SideSpan> =
-    mergedSpans(boxes.mapNotNull { box -> blockedSpan(box, side, width, height, reach, sideLength) })
+internal fun portKeepOutSpans(
+    boxes: List<CompoundRect>,
+    side: BorderSide,
+    width: Double,
+    height: Double,
+    reach: Double,
+    sideLength: Double,
+    endRoom: Double = 0.0
+): List<SideSpan> = mergedSpans(boxes.mapNotNull { box -> blockedSpan(box, side, width, height, reach, sideLength, endRoom) })
 
 /** The part of [side] that [box] blocks (see [portKeepOutSpans]), or null. */
-private fun blockedSpan(box: CompoundRect, side: BorderSide, width: Double, height: Double, reach: Double, sideLength: Double): SideSpan? {
+private fun blockedSpan(box: CompoundRect, side: BorderSide, width: Double, height: Double, reach: Double, sideLength: Double, endRoom: Double): SideSpan? {
     val distance = when (side) {
         BorderSide.TOP -> box.top
         BorderSide.BOTTOM -> height - box.bottom
@@ -46,7 +53,7 @@ private fun blockedSpan(box: CompoundRect, side: BorderSide, width: Double, heig
     val horizontal = BorderSide.TOP == side || BorderSide.BOTTOM == side
     val start = max(0.0, if (horizontal) box.left else box.top)
     val end = if (horizontal) box.right else box.bottom
-    val coversWholeSide = SPAN_EPSILON >= start && sideLength - SPAN_EPSILON <= end
+    val coversWholeSide = endRoom + SPAN_EPSILON >= start && sideLength - endRoom - SPAN_EPSILON <= end
     return if (reach <= distance || SPAN_EPSILON >= end - start || coversWholeSide) null else SideSpan(start, end)
 }
 
@@ -99,8 +106,8 @@ private class BlockedSpans(private val spans: List<SideSpan>, private val gap: D
     private fun overlaps(start: Double, length: Double, span: SideSpan) = start < span.end + gap && start + length > span.start - gap
 
     /**
-     * Past every span the item would overlap; or before a span, when that is nearer the wanted place [want], free
-     * and not before [lower].
+     * Past every span the item would overlap; or before a span, when that is nearer the wanted place [want], clear of
+     * every earlier span and not before [lower].
      */
     fun forwards(start: Double, length: Double, lower: Double, want: Double): Double {
         var s = start
@@ -108,7 +115,7 @@ private class BlockedSpans(private val spans: List<SideSpan>, private val gap: D
             if (overlaps(s, length, span)) {
                 val before = span.start - gap - length
                 val after = span.end + gap
-                val beforeFree = before >= lower && (0 == k || !overlaps(before, length, spans[k - 1]))
+                val beforeFree = before >= lower && (0 until k).none { overlaps(before, length, spans[it]) }
                 s = if (beforeFree && abs(before - want) < abs(after - want)) before else after
             }
         }
