@@ -70,6 +70,8 @@ private data class LayoutInputs(
     val edgeEndLabelSizes: Map<String, EdgeEndLabelSizes> = emptyMap(),
     /** The measured sizes (dp) of MIDDLE labels on their line: the layout makes room for them. */
     val edgeMiddleLabelSizes: Map<String, GraphSize> = emptyMap(),
+    /** The measured port keep-out boxes ([portKeepOut]) of nodes, in pixels relative to each node's top left. */
+    val portKeepOuts: Map<String, List<CompoundRect>> = emptyMap(),
 )
 
 /**
@@ -241,10 +243,14 @@ private fun CompoundGraphLayoutViewContent(
     // Kept across changes to the graph, like the port label sizes; only edges still in the graph are passed on.
     var measuredEndLabelSizes by remember(state.id) { mutableStateOf<Map<String, EdgeEndLabelSizes>>(emptyMap()) }
     var measuredMiddleLabelSizes by remember(state.id) { mutableStateOf<Map<String, GraphSize>>(emptyMap()) }
+    // Kept across changes to the graph, like the port label sizes: a keep-out box rarely changes with the graph, and
+    // without it until it is measured again the ports next to it would move onto it and back.
+    var measuredPortKeepOuts by remember(state.id) { mutableStateOf<Map<String, List<CompoundRect>>>(emptyMap()) }
     val layoutInputs = LayoutInputs(
         model, state.routing, measuredContainerMetrics, measuredContentSizes, density, portLabelSizes, edgeEndSymbols,
         if (EdgeLabelPlacement.BESIDE_LINE == endLabelPlacement) measuredEndLabelSizes else emptyMap(),
-        if (EdgeLabelPlacement.ON_LINE == middleLabelPlacement) measuredMiddleLabelSizes else emptyMap()
+        if (EdgeLabelPlacement.ON_LINE == middleLabelPlacement) measuredMiddleLabelSizes else emptyMap(),
+        measuredPortKeepOuts
     )
     var computedLayout by remember(state.id) { mutableStateOf<Pair<LayoutInputs, CompoundLayoutResult>?>(null) }
     // The exception of the latest layout, when it failed; null once a layout succeeds.
@@ -277,7 +283,13 @@ private fun CompoundGraphLayoutViewContent(
                     previous?.scaledBy(pxToDp),
                     layoutInputs.portLabelSizes.mapValues { (_, size) -> GraphSize(ceilDp(size.width * pxToDp), ceilDp(size.height * pxToDp)) },
                     layoutInputs.edgeEndLabelSizes,
-                    layoutInputs.edgeMiddleLabelSizes
+                    layoutInputs.edgeMiddleLabelSizes,
+                    // Whole dp, rounded outwards so the box keeps covering what it marks.
+                    layoutInputs.portKeepOuts.mapValues { (_, boxes) ->
+                        boxes.map { b ->
+                            CompoundRect(floorDp(b.left * pxToDp), floorDp(b.top * pxToDp), ceilDp(b.right * pxToDp), ceilDp(b.bottom * pxToDp))
+                        }
+                    }
                 ).scaledBy(density.toDouble())
             }
         } catch (e: CancellationException) {
@@ -472,6 +484,14 @@ private fun CompoundGraphLayoutViewContent(
             if (measuredMiddleLabelSizes != current) measuredMiddleLabelSizes = current
         }
     }
+    val onPortKeepOutsMeasured: (String, List<CompoundRect>) -> Unit = remember(state.id, model) {
+        { nodeId, boxes ->
+            // Nodes still drawn while they fade out are not in the graph any more.
+            if (nodeId in currentTargetLayout.nodeLayoutsById && (measuredPortKeepOuts[nodeId] ?: emptyList()) != boxes) {
+                measuredPortKeepOuts = if (boxes.isEmpty()) measuredPortKeepOuts - nodeId else measuredPortKeepOuts + (nodeId to boxes)
+            }
+        }
+    }
     val onContentMeasured: (String, GraphSize) -> Unit = remember(state.id, model) {
         { nodeId, size ->
             // Nodes still drawn while they fade out are not in the graph any more.
@@ -623,6 +643,7 @@ private fun CompoundGraphLayoutViewContent(
                                     nodeCoordinatesById = nodeCoordinatesById,
                                     onChildHostMeasured = onChildHostMeasured,
                                     onContentMeasured = onContentMeasured,
+                                    onPortKeepOutsMeasured = onPortKeepOutsMeasured,
                                     nodeAlpha = drawn.nodeAlpha,
                                     reportMetricsFor = if (animating) null else targetLayout,
                                 )

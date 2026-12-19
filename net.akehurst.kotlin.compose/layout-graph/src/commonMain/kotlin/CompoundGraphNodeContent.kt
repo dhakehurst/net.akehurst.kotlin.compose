@@ -231,6 +231,8 @@ internal fun NodeContent(
     nodeCoordinatesById: MutableMap<String, LayoutCoordinates>,
     onChildHostMeasured: (String, ContainerChildHostMetrics) -> Unit,
     onContentMeasured: (String, GraphSize) -> Unit,
+    /** Reports the port keep-out boxes ([portKeepOut]) of a node's content, in its own coordinates (pixels). */
+    onPortKeepOutsMeasured: (String, List<CompoundRect>) -> Unit,
     /** Opacity of nodes that fade in or out during a transition (1 when missing). */
     nodeAlpha: Map<String, Float>,
     /** The layout measurements are reported against; null while a transition is drawn (nothing is reported). */
@@ -247,6 +249,18 @@ internal fun NodeContent(
     val layerDirection = layoutResult.graphLayoutsById[node.ownerGraphId]?.childLayout?.layerDirection ?: LayerDirection.TOP_DOWN
     val alpha = nodeAlpha[node.nodeId] ?: 1f
     val alphaModifier = if (alpha < 1f) Modifier.graphicsLayer(alpha = alpha) else Modifier
+    val keepOutReporter = remember(node.nodeId) { PortKeepOutReporter() }
+    SideEffect {
+        keepOutReporter.onMeasured = { boxes -> onPortKeepOutsMeasured(node.nodeId, boxes) }
+        keepOutReporter.active = null != reportMetricsFor
+    }
+    // Reported again for each new layout, like the container metrics below.
+    LaunchedEffect(keepOutReporter, onPortKeepOutsMeasured, reportMetricsFor) {
+        if (null != reportMetricsFor) {
+            withFrameNanos { }
+            keepOutReporter.report()
+        }
+    }
     if (node.isContainer) {
         val containerGraphLayout = layoutResult.graphLayoutsById[node.nodeId]
         // The child area's origin; children may be shifted right of it to centre them.
@@ -323,6 +337,7 @@ internal fun NodeContent(
                                         nodeCoordinatesById = nodeCoordinatesById,
                                         onChildHostMeasured = onChildHostMeasured,
                                         onContentMeasured = onContentMeasured,
+                                        onPortKeepOutsMeasured = onPortKeepOutsMeasured,
                                         nodeAlpha = nodeAlpha,
                                         reportMetricsFor = reportMetricsFor,
                                     )
@@ -341,9 +356,14 @@ internal fun NodeContent(
                 .onGloballyPositioned { coordinates ->
                     containerCoordinates = coordinates
                     nodeCoordinatesById[node.nodeId] = coordinates
+                    keepOutReporter.nodeCoordinates = coordinates
                 }
         ) {
-            CompositionLocalProvider(LocalNodePortReach provides portReach, LocalLayerDirection provides layerDirection) {
+            CompositionLocalProvider(
+                LocalNodePortReach provides portReach,
+                LocalLayerDirection provides layerDirection,
+                LocalPortKeepOutReporter provides keepOutReporter,
+            ) {
                 if (content != null) content(children) else MissingNodeContent(node.nodeId)
             }
         }
@@ -354,9 +374,14 @@ internal fun NodeContent(
                 .then(alphaModifier)
                 .onGloballyPositioned { coordinates ->
                     nodeCoordinatesById[node.nodeId] = coordinates
+                    keepOutReporter.nodeCoordinates = coordinates
                 }
         ) {
-            CompositionLocalProvider(LocalNodePortReach provides portReach, LocalLayerDirection provides layerDirection) {
+            CompositionLocalProvider(
+                LocalNodePortReach provides portReach,
+                LocalLayerDirection provides layerDirection,
+                LocalPortKeepOutReporter provides keepOutReporter,
+            ) {
                 if (content != null) content {} else MissingNodeContent(node.nodeId)
             }
         }
