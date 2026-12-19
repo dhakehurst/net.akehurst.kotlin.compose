@@ -70,13 +70,70 @@ private data class LayoutInputs(
     val edgeEndLabelSizes: Map<String, EdgeEndLabelSizes> = emptyMap(),
     /** The measured sizes (dp) of MIDDLE labels on their line: the layout makes room for them. */
     val edgeMiddleLabelSizes: Map<String, GraphSize> = emptyMap(),
+    /** The measured port keep-out boxes ([portKeepOut]) of nodes, in pixels relative to each node's top left. */
+    val portKeepOuts: Map<String, List<CompoundRect>> = emptyMap(),
 )
+
+/**
+ * Keeps port keep-out boxes ([portKeepOut]) from starting new layouts for ever. The boxes are measured in each node
+ * as last laid out, so a box whose size follows its node's size (marked against the advice of [portKeepOut]) changes
+ * whenever the node does, and could make each layout start the next. New boxes of a node are not taken when the
+ * layout they were measured in was started by new keep-out boxes alone and changed the node's size: the node's size
+ * then changed because of the boxes. Boxes that change for any other reason (new content, a toggled modifier) are taken.
+ */
+private class KeepOutRelayoutGuard {
+    /** True when the latest layout differs from the one before only in its keep-out boxes. */
+    private var keepOutOnly = false
+
+    /** Width and height of each node and port in the layout before the latest one. */
+    private var previousSizes: Map<String, Pair<Double, Double>> = emptyMap()
+
+    /** Called when the layout for [inputs] replaces [previous]. */
+    fun published(previous: Pair<LayoutInputs, CompoundLayoutResult>?, inputs: LayoutInputs) {
+        keepOutOnly = null != previous && previous.first.portKeepOuts != inputs.portKeepOuts &&
+            previous.first.copy(portKeepOuts = emptyMap()) == inputs.copy(portKeepOuts = emptyMap())
+        previousSizes = previous?.second?.nodeLayoutsById?.mapValues { (_, n) -> n.width to n.height } ?: emptyMap()
+    }
+
+    /** Whether new keep-out boxes of [nodeId], measured in [layout] (the latest), may start a new layout. */
+    fun accepts(nodeId: String, layout: CompoundLayoutResult): Boolean {
+        val now = layout.nodeLayoutsById[nodeId]
+        val before = previousSizes[nodeId]
+        val sizeChanged = null != now && null != before &&
+            (SIZE_TOLERANCE_PX < kotlin.math.abs(now.width - before.first) || SIZE_TOLERANCE_PX < kotlin.math.abs(now.height - before.second))
+        return !(keepOutOnly && sizeChanged)
+    }
+
+    private companion object {
+        const val SIZE_TOLERANCE_PX = 0.5
+    }
+}
 
 /**
  * A copy of the graph the layout engine reads ([GraphLayoutCompoundGraph.frozenCopy]), so the layout can run while
  * the caller changes the graph. Compared by identity: a new one is made only when the graph changed.
  */
-private class LayoutModel(val root: GraphLayoutCompoundGraph)
+private class LayoutModel(val root: GraphLayoutCompoundGraph) {
+    /** The ids of every node and port in the graph. */
+    val nodeAndPortIds: Set<String> by lazy {
+        val ids = mutableSetOf<String>()
+        fun addPorts(ports: List<GraphLayoutCompoundPort>) {
+            ports.forEach { port ->
+                ids.add(port.id)
+                addPorts(port.ports)
+            }
+        }
+        fun walk(graph: GraphLayoutCompoundGraph) {
+            graph.nodes.values.forEach { node ->
+                ids.add(node.id)
+                addPorts(node.ports)
+            }
+            graph.children.values.forEach(::walk)
+        }
+        walk(root)
+        ids
+    }
+}
 
 /** A new [LayoutModel] only when the graph would be laid out differently. */
 private object LayoutModelPolicy : SnapshotMutationPolicy<LayoutModel> {
@@ -241,12 +298,18 @@ private fun CompoundGraphLayoutViewContent(
     // Kept across changes to the graph, like the port label sizes; only edges still in the graph are passed on.
     var measuredEndLabelSizes by remember(state.id) { mutableStateOf<Map<String, EdgeEndLabelSizes>>(emptyMap()) }
     var measuredMiddleLabelSizes by remember(state.id) { mutableStateOf<Map<String, GraphSize>>(emptyMap()) }
+    // Kept across changes to the graph, like the port label sizes: a keep-out box rarely changes with the graph, and
+    // without it until it is measured again the ports next to it would move onto it and back.
+    var measuredPortKeepOuts by remember(state.id) { mutableStateOf<Map<String, List<CompoundRect>>>(emptyMap()) }
     val layoutInputs = LayoutInputs(
         model, state.routing, measuredContainerMetrics, measuredContentSizes, density, portLabelSizes, edgeEndSymbols,
         if (EdgeLabelPlacement.BESIDE_LINE == endLabelPlacement) measuredEndLabelSizes else emptyMap(),
-        if (EdgeLabelPlacement.ON_LINE == middleLabelPlacement) measuredMiddleLabelSizes else emptyMap()
+        if (EdgeLabelPlacement.ON_LINE == middleLabelPlacement) measuredMiddleLabelSizes else emptyMap(),
+        // Only the nodes and ports still in the graph: one removed and added again is measured again.
+        remember(model, measuredPortKeepOuts) { measuredPortKeepOuts.filterKeys { it in model.nodeAndPortIds } }
     )
     var computedLayout by remember(state.id) { mutableStateOf<Pair<LayoutInputs, CompoundLayoutResult>?>(null) }
+    val keepOutGuard = remember(state.id) { KeepOutRelayoutGuard() }
     // The exception of the latest layout, when it failed; null once a layout succeeds.
     var layoutError by remember(state.id) { mutableStateOf<Throwable?>(null) }
     val currentOnLayoutError by rememberUpdatedState(onLayoutError)
@@ -277,7 +340,13 @@ private fun CompoundGraphLayoutViewContent(
                     previous?.scaledBy(pxToDp),
                     layoutInputs.portLabelSizes.mapValues { (_, size) -> GraphSize(ceilDp(size.width * pxToDp), ceilDp(size.height * pxToDp)) },
                     layoutInputs.edgeEndLabelSizes,
-                    layoutInputs.edgeMiddleLabelSizes
+                    layoutInputs.edgeMiddleLabelSizes,
+                    // Whole dp, rounded outwards so the box keeps covering what it marks.
+                    layoutInputs.portKeepOuts.mapValues { (_, boxes) ->
+                        boxes.map { b ->
+                            CompoundRect(floorDp(b.left * pxToDp), floorDp(b.top * pxToDp), ceilDp(b.right * pxToDp), ceilDp(b.bottom * pxToDp))
+                        }
+                    }
                 ).scaledBy(density.toDouble())
             }
         } catch (e: CancellationException) {
@@ -289,6 +358,7 @@ private fun CompoundGraphLayoutViewContent(
         }
         publishLayout(newestLayoutInputs, publishedLayoutInputs, layoutInputs) {
             layoutError = null
+            keepOutGuard.published(computedLayout, layoutInputs)
             computedLayout = layoutInputs to result
         }
     }
@@ -472,6 +542,15 @@ private fun CompoundGraphLayoutViewContent(
             if (measuredMiddleLabelSizes != current) measuredMiddleLabelSizes = current
         }
     }
+    val onPortKeepOutsMeasured: (String, List<CompoundRect>) -> Unit = remember(state.id, model) {
+        { nodeId, boxes ->
+            // Nodes still drawn while they fade out are not in the graph any more.
+            val changed = (measuredPortKeepOuts[nodeId] ?: emptyList()) != boxes
+            if (changed && nodeId in currentTargetLayout.nodeLayoutsById && keepOutGuard.accepts(nodeId, currentTargetLayout)) {
+                measuredPortKeepOuts = if (boxes.isEmpty()) measuredPortKeepOuts - nodeId else measuredPortKeepOuts + (nodeId to boxes)
+            }
+        }
+    }
     val onContentMeasured: (String, GraphSize) -> Unit = remember(state.id, model) {
         { nodeId, size ->
             // Nodes still drawn while they fade out are not in the graph any more.
@@ -623,6 +702,7 @@ private fun CompoundGraphLayoutViewContent(
                                     nodeCoordinatesById = nodeCoordinatesById,
                                     onChildHostMeasured = onChildHostMeasured,
                                     onContentMeasured = onContentMeasured,
+                                    onPortKeepOutsMeasured = onPortKeepOutsMeasured,
                                     nodeAlpha = drawn.nodeAlpha,
                                     reportMetricsFor = if (animating) null else targetLayout,
                                 )

@@ -325,7 +325,14 @@ class CompoundLayoutEngine(
          * routing moves a segment between two bends across to where there is room; where there is still none, the
          * container grows (wider, keeping its children centred, or taller at the bottom).
          */
-        edgeMiddleLabelSizesById: Map<String, GraphSize> = emptyMap()
+        edgeMiddleLabelSizesById: Map<String, GraphSize> = emptyMap(),
+        /**
+         * Port keep-out boxes, by the id of the node (or port) whose content marks them (see [portKeepOut]): rectangles
+         * relative to the node's top left corner. Its ports, pinned to a side or not, keep out of the part of each side
+         * a box comes within their reach of: they move along the side past it, and the node grows when the rest of the
+         * side is too short for them. A box that covers a whole side does not block that side.
+         */
+        portKeepOutsById: Map<String, List<CompoundRect>> = emptyMap()
     ): CompoundLayoutResult {
         val validation = state.validateInvariants()
         require(validation.isValid) { "Invalid compound graph state: ${validation.errors.joinToString()}" }
@@ -339,7 +346,10 @@ class CompoundLayoutEngine(
         val first = if (simple) {
             null
         } else {
-            layoutOnce(state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous, routeEdges = false)
+            layoutOnce(
+                state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, emptyMap(), previous, routeEdges = false,
+                portKeepOutsById = portKeepOutsById
+            )
         }
         val sides = first?.nodeLayoutsById?.values
             ?.filter { it.borderHostId != null && it.borderSide != null }
@@ -348,7 +358,8 @@ class CompoundLayoutEngine(
         fun pass(room: LabelRoomDemand) = layoutOnce(
             state, index, containerMetricsByNodeId, leafSizesByNodeId, portLabelSizesById, sides, previous, centreXById,
             edgeEndLabelSizesById = edgeEndLabelSizesById, edgeMiddleLabelSizesById = edgeMiddleLabelSizesById,
-            minBoxSizesById = room.minBoxSizesById, minimumGapByGraphId = room.minimumGapByGraphId
+            minBoxSizesById = room.minBoxSizesById, minimumGapByGraphId = room.minimumGapByGraphId,
+            portKeepOutsById = portKeepOutsById
         )
         var room = LabelRoomDemand()
         var result = pass(room)
@@ -532,7 +543,9 @@ class CompoundLayoutEngine(
         /** The smallest box of nodes and ports that grew in an earlier pass to hold their inside ports and labels. */
         minBoxSizesById: Map<String, GraphSize> = emptyMap(),
         /** The smallest gap between nodes of graph levels that widened it for MIDDLE labels in an earlier pass. */
-        minimumGapByGraphId: Map<String, Double> = emptyMap()
+        minimumGapByGraphId: Map<String, Double> = emptyMap(),
+        /** Port keep-out boxes by node id (see [layout]). */
+        portKeepOutsById: Map<String, List<CompoundRect>> = emptyMap()
     ): CompoundLayoutResult {
         val initialChildLayout = state.root.childLayout ?: config.defaultChildLayout
         val borderSizesById = mutableMapOf<String, GraphSize>()
@@ -554,6 +567,7 @@ class CompoundLayoutEngine(
             minBoxSizesById = minBoxSizesById,
             minimumGapByGraphId = minimumGapByGraphId,
             portLabelSizesById = portLabelSizesById,
+            portKeepOutsById = portKeepOutsById,
             knownBorderSides = knownBorderSides,
             borderSizesById = borderSizesById,
             allEdges = allEdges,
@@ -594,6 +608,7 @@ class CompoundLayoutEngine(
             nodeLayouts = nodeLayouts,
             graphLayouts = graphLayouts,
             portLabelSizesById = portLabelSizesById,
+            portKeepOutsById = portKeepOutsById,
             portLabelBounds = portLabelBounds
         )
         val resolvedEdgeEndpointsById = mutableMapOf<String, Pair<String, String>>()
@@ -1128,6 +1143,8 @@ class CompoundLayoutEngine(
         /** The smallest gap between nodes, by graph level, for levels that widened it for MIDDLE labels. */
         minimumGapByGraphId: Map<String, Double>,
         portLabelSizesById: Map<String, GraphSize>,
+        /** Port keep-out boxes by node id (see [layout]). */
+        portKeepOutsById: Map<String, List<CompoundRect>>,
         knownBorderSides: Map<String, BorderSide>,
         /** Collects the size of every port, for placing them after the layout. */
         borderSizesById: MutableMap<String, GraphSize>,
@@ -1155,6 +1172,7 @@ class CompoundLayoutEngine(
                     minBoxSizesById = minBoxSizesById,
                     minimumGapByGraphId = minimumGapByGraphId,
                     portLabelSizesById = portLabelSizesById,
+                    portKeepOutsById = portKeepOutsById,
                     knownBorderSides = knownBorderSides,
                     borderSizesById = borderSizesById,
                     allEdges = allEdges,
@@ -1216,9 +1234,10 @@ class CompoundLayoutEngine(
                 val req = sideRequirements(port.ports, knownBorderSides, ::sizeOf, borderFootprintsById, portLabelSizesById)
                 borderFootprintsById[port.id] = req.outside
                 val grown = minBoxSizesById[port.id] ?: GraphSize(0.0, 0.0)
+                val extra = keepOutExtra(portKeepOutsById[port.id].orEmpty(), req, base, 0.0)
                 GraphSize(
-                    maxOf(base.width, req.needed(1), req.needed(3), max(req.inside[0], req.inside[2]), grown.width),
-                    maxOf(base.height, req.needed(0), req.needed(2), max(req.inside[1], req.inside[3]), grown.height)
+                    maxOf(base.width, req.needed(1) + extra[1], req.needed(3) + extra[3], max(req.inside[0], req.inside[2]), grown.width),
+                    maxOf(base.height, req.needed(0) + extra[0], req.needed(2) + extra[2], max(req.inside[1], req.inside[3]), grown.height)
                 )
             }
             portSizesById[port.id] = size
@@ -1250,9 +1269,11 @@ class CompoundLayoutEngine(
             // for more, so the node is not made deep enough for both.
             val across = if (hostIsContainer) GraphSize(0.0, 0.0) else GraphSize(max(req.inside[0], req.inside[2]), max(req.inside[1], req.inside[3]))
             val grown = minBoxSizesById[hostId] ?: GraphSize(0.0, 0.0)
+            // Each side is also long enough for the parts of it its port keep-out boxes block.
+            val extra = keepOutExtra(portKeepOutsById[hostId].orEmpty(), req, ownSizesById.getValue(hostId), headerHeight)
             hostMinSizeById[hostId] = GraphSize(
-                maxOf(req.needed(1), req.needed(3), across.width, grown.width),
-                maxOf(req.needed(0) + headerHeight, req.needed(2) + headerHeight, across.height, grown.height)
+                maxOf(req.needed(1) + extra[1], req.needed(3) + extra[3], across.width, grown.width),
+                maxOf(req.needed(0) + extra[0], req.needed(2) + extra[2], across.height, grown.height)
             )
         }
         reserveSelfLoopRoom(nodes, allEdges, effectiveChildLayout.layerDirection, knownBorderSides, hostInsetsById)
@@ -1553,6 +1574,28 @@ class CompoundLayoutEngine(
         fun needed(i: Int) = if (counts[i] == 0) 0.0 else lengths[i] + gap * (counts[i] + 1)
     }
 
+    /**
+     * How much longer than [SideRequirements.needed] each side (left, top, right, bottom) of a host of [size] must be:
+     * [header] on the left and right sides (ports there stay below a container's header), and, on a side with ports,
+     * each part of it a port keep-out box in [boxes] blocks, beyond the header, with a gap.
+     *
+     * Only the parts of the boxes within [size] (the host's own size: its measured content, not grown for its ports)
+     * count. The boxes were measured in the host as last laid out, so a box whose size follows the host's size would
+     * otherwise grow the host again on every layout.
+     */
+    private fun keepOutExtra(boxes: List<CompoundRect>, req: SideRequirements, size: GraphSize, header: Double): List<Double> =
+        listOf(BorderSide.LEFT, BorderSide.TOP, BorderSide.RIGHT, BorderSide.BOTTOM).map { side ->
+            val i = sideIndex(side)
+            val base = if (BorderSide.LEFT == side || BorderSide.RIGHT == side) header else 0.0
+            if (0 == req.counts[i] || boxes.isEmpty()) {
+                base
+            } else {
+                val sideLength = if (BorderSide.LEFT == side || BorderSide.RIGHT == side) size.height else size.width
+                base + portKeepOutSpans(boxes, side, size.width, size.height, req.inside[i] + borderNodeGap, sideLength)
+                    .sumOf { span -> (min(span.end, sideLength) - max(span.start, base)).let { if (0.0 < it) it + borderNodeGap else 0.0 } }
+            }
+        }
+
     /** Ports whose side is not known yet (free, before the first pass chooses it) are left out. */
     private fun sideRequirements(
         ports: List<GraphLayoutCompoundPort>,
@@ -1613,6 +1656,8 @@ class CompoundLayoutEngine(
         nodeLayouts: MutableMap<String, CompoundNodeLayout>,
         graphLayouts: Map<String, CompoundGraphLayout>,
         portLabelSizesById: Map<String, GraphSize>,
+        /** Port keep-out boxes by node id (see [layout]). */
+        portKeepOutsById: Map<String, List<CompoundRect>>,
         /** Collects where the label of each port that has one is. */
         portLabelBounds: MutableMap<String, CompoundRect>
     ) {
@@ -1740,21 +1785,34 @@ class CompoundLayoutEngine(
                 // Along the side, a port's own ports on its ends take room too, and so does its label.
                 fun length(item: Item): Double = portAlong(item) +
                     footprint(item).let { if (horizontal) it[0] + it[2] else it[1] + it[3] } + labelRoom(item)
-                // Start of each node along the side: as near its ideal centre as possible, without overlaps, within the side.
-                val starts = DoubleArray(sorted.size)
-                sorted.forEachIndexed { i, item ->
+                // The parts of the side the host's port keep-out boxes block, for ports reaching as far into it as these do.
+                val blocked = portKeepOutsById[host.nodeId]?.let { boxes ->
+                    val reach = sorted.maxOf { item ->
+                        val (w, h) = borderSizesById.getValue(item.node.id)
+                        val depth = if (horizontal) h else w
+                        val labelInside = portLabelSizesById[item.node.id]
+                            ?.takeIf { PortLabelPlacement.INSIDE == item.node.labelPlacement }
+                            ?.let { if (horizontal) it.height else it.width } ?: 0.0
+                        max(depth - outsideDepth(depth, item.node.placement) + footprint(item)[(sideIndex(side) + 2) % 4], labelInside)
+                    } + borderNodeGap
+                    val origin = if (horizontal) host.globalX else host.globalY
+                    // A box leaving too little room at both ends of the side for even the shortest of these ports (for
+                    // example one that fills the node's width with a small inset) covers the whole side.
+                    val endRoom = sorted.minOf { length(it) } + 2 * borderNodeGap
+                    portKeepOutSpans(boxes, side, host.width, host.height, reach, if (horizontal) host.width else host.height, endRoom)
+                        .map { SideSpan(origin + it.start, origin + it.end) }
+                }.orEmpty()
+                // Start of each node along the side: as near its ideal centre as possible, without overlaps, within the
+                // side and clear of the blocked parts.
+                val starts = spreadAlongSide(
                     // The port (with its own ports) is centred on its ideal, with its label beside it.
-                    val wanted = item.ideal - (length(item) - labelRoom(item)) / 2.0 - labelRoomBefore(item)
-                    starts[i] = if (i == 0) max(lo, wanted) else max(wanted, starts[i - 1] + length(sorted[i - 1]) + borderNodeGap)
-                }
-                for (i in sorted.indices.reversed()) {
-                    val limit = if (i == sorted.lastIndex) hi else starts[i + 1] - borderNodeGap
-                    starts[i] = min(starts[i], limit - length(sorted[i]))
-                }
-                for (i in sorted.indices) {
-                    // When there is not enough room (e.g. before the host was enlarged), keep the order from the start.
-                    starts[i] = if (i == 0) max(starts[i], lo) else max(starts[i], starts[i - 1] + length(sorted[i - 1]) + borderNodeGap)
-                }
+                    wanted = sorted.map { item -> item.ideal - (length(item) - labelRoom(item)) / 2.0 - labelRoomBefore(item) },
+                    lengths = sorted.map { length(it) },
+                    lo = lo,
+                    hi = hi,
+                    gap = borderNodeGap,
+                    blocked = blocked,
+                )
                 sorted.forEachIndexed { i, item ->
                     val (w, h) = borderSizesById.getValue(item.node.id)
                     val depth = if (horizontal) h else w

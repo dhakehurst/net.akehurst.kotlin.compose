@@ -19,6 +19,9 @@ internal fun ContainerChildHostMetrics.roundedToWholeDp() = ContainerChildHostMe
 /** Rounds up to a whole dp, ignoring floating-point noise (100.0000001 stays 100). */
 internal fun ceilDp(v: Double): Double = kotlin.math.ceil(v - 1e-6)
 
+/** [v] rounded down to a whole dp, ignoring floating-point noise just below a whole number (see [ceilDp]). */
+internal fun floorDp(v: Double): Double = kotlin.math.floor(v + 1e-6)
+
 internal fun CompoundRect.scaledBy(f: Double) = CompoundRect(left * f, top * f, right * f, bottom * f)
 
 internal fun GraphPoint.scaledBy(f: Double) = GraphPoint(x * f, y * f)
